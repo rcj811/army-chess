@@ -1,0 +1,47 @@
+name: 測試、建置、部署
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 規則測試與電腦對戰模擬
+        run: npm test
+      - name: 建置
+        run: npm run build
+      - name: 上傳建置結果
+        uses: actions/upload-artifact@v5
+        with:
+          name: army-chess-web
+          path: dist
+      - name: 部署到 Firebase（網頁 + 資料庫規則）
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        if: ${{ env.SA != '' }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          # 專案 ID 直接從金鑰讀出來，換專案時不用改這個檔案
+          PID=$(node -e "const j=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(!j.private_key||!j.project_id)process.exit(2);process.stdout.write(j.project_id)" "$RUNNER_TEMP/sa.json") || { echo '::error::FIREBASE_SERVICE_ACCOUNT 不是有效的服務帳戶金鑰 JSON，請重新貼上整個 .json 檔內容'; exit 1; }
+          echo "Firebase 專案：$PID"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@13 deploy --only hosting --project "$PID" --non-interactive
+          npx --yes firebase-tools@13 deploy --only database --project "$PID" --non-interactive || { echo '::error::資料庫規則部署失敗：請確認 Firebase 主控台已建立 Realtime Database'; exit 1; }
+          echo "已部署版本：$(cat dist/version.txt)"
+          echo "網址：https://$PID.web.app"
+      - name: 尚未設定部署金鑰
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        if: ${{ env.SA == '' }}
+        run: echo "::warning::還沒設定 FIREBASE_SERVICE_ACCOUNT，這次只建置不部署。"

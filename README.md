@@ -1,0 +1,34 @@
+# 陸軍棋・3D 對戰
+
+台灣陸軍棋網頁版：3D 實體桌遊風棋盤、立式塑膠棋子，每種棋子攻擊和陣亡都有自己的特效。
+
+- 玩法：**暗棋（裁判制）**——各自布陣看不到對方，撞上由系統判勝負；**翻棋**——50 顆全部蓋著亂排，輪流翻或走
+- 本機：對電腦（簡單／普通／困難／大師）、同一台兩人（暗棋會遮蔽換人）、電腦對電腦觀戰
+- 線上：Google 登入、6 位數房號 + 密碼開房；斷線或超時由電腦立刻接手，重新連線自動交還
+- 電腦只看自己那一方看得到的資訊（不偷看），根據起始位置、移動、交戰結果推算暗子
+- 管理後台（網址加 `#admin`）：遊玩人數、對局紀錄、玩家留言評分
+
+## 開發
+
+```
+npm install
+npm test        # 規則測試 + 電腦對戰模擬
+npm run build   # 輸出到 dist/
+node test/sim.mjs 20 both master hard   # 比較兩個難度
+```
+
+本機測試（不連 Firebase）：開 `http://localhost:8080/?net=local`，開兩個分頁可以測連線對戰。
+
+## Firebase
+
+部署時程式會自動讀取 Firebase Hosting 提供的 `/__/firebase/init.json`，換專案不用改程式。
+GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署的專案就是金鑰所屬的專案。
+
+## 檔案
+
+- `src/rules.js` 規則引擎（純邏輯）
+- `src/ai.js` 電腦玩家（敵情推算＋抽樣推演）；`src/aiworker.js` 背景執行緒
+- `src/scene.js` 3D 場景與特效（Three.js）
+- `src/net.js` 房間連線；`src/cloud.js` 登入、紀錄、留言
+- `src/main.js` 畫面與流程
+- `database.rules.json` 資料庫安全規則（每位玩家只讀得到自己的畫面）

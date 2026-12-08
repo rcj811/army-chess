@@ -1,0 +1,22 @@
+{
+  "name": "army-chess",
+  "version": "1.0.0",
+  "description": "3D 陸軍棋（暗棋＋翻棋），Firebase 線上對戰",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node test/rules.test.mjs && node test/sim.mjs 4 both normal easy",
+    "build": "node build.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "esbuild": "^0.24.2",
+    "firebase": "^11.10.0",
+    "three": "^0.170.0"
+  },
+  "type": "module"
+}
