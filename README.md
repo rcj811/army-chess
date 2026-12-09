@@ -65,7 +65,9 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 
 ## 山水象棋（/xiangqi/）
 
-水墨山水風的 3D 中國象棋：網址 `rcj-boardgame-club.web.app/xiangqi/`。宣紙棋盤放在湖心水榭的紅木棋桌上，四周是水墨群峰、雲霧、涼亭、松樹、荷花、小舟、仙鶴與飄落的梅花。
+水墨山水風的 3D 中國象棋：網址 `rcj-boardgame-club.web.app/xiangqi/`。棋盤是一幅張大千式的潑墨潑彩山水（濃墨暈染＋石青石綠＋留白雲霧＋細筆點景＋題款印章），放在湖心水榭的紅木棋桌上；四周是潑彩群峰、雲霧、涼亭、松樹、荷花、小舟、仙鶴與飄落的梅花。
+
+- 棋子：朱紅漆與烏木黑漆、金色雙環與回紋、金屬金邊，毛筆金字；帥將較大、有火焰紋。配色參考 GitHub gbtami/pychess-variants 裡的 PlayOK 棋子（CC0），字型為 Yuji Boku（Google Fonts，SIL OFL），「傌」字由字型的「亻」與「馬」組合
 
 - 玩法：對電腦（入門／業餘／高手／國手）可選執紅或執黑、雙人同機、電腦對下觀棋；悔棋、提示、轉盤、中文棋譜（炮二平五）、認輸
 - 視角：預設「俯瞰」（棋盤塞滿畫面、好點選），按「山水」切成斜看風景
@@ -73,4 +75,4 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 規則：完整象棋規則（蹩馬腿、塞象眼、炮隔子打、兵過河橫走、帥將不照面）；將死或困斃判負；長將判負；同局面三次或 60 回合不吃子為和
 - 檔案：`src/rules.js` 規則（perft 驗證與標準值一致）、`src/ai.js` 電腦（alpha-beta＋迭代加深＋置換表＋空著裁剪＋靜態搜尋，架構參考 xqbase/xqwlight，程式自行撰寫）、`src/scene.js` 棋桌與動畫、`src/decor.js` 山水布景、`src/paint.js` 程式繪製的宣紙／山水／棋子字
 - 測試：`node xiangqi/test/rules.test.mjs`；難度比較：`node xiangqi/test/sim.mjs 2 hard normal 400`
-- 素材：山水、棋盤、棋子全部由程式繪製（畫法參考 LingDong-/shan-shui-inf，MIT）；書法字型為 GitHub lxgw/LxgwWenkaiTC「霞鶩文楷 TC」（SIL OFL 1.1），只保留用到的字，重新產生：`python3 scripts/xq-font.py LXGWWenKaiTC-Medium.ttf`
+- 素材：山水、棋盤、棋子全部由程式繪製（畫法參考 LingDong-/shan-shui-inf，MIT）；介面字型為 GitHub lxgw/LxgwWenkaiTC「霞鶩文楷 TC」（SIL OFL 1.1），棋子與大字用 Yuji Boku（SIL OFL 1.1），都只保留用到的字；重新產生：`python3 scripts/xq-font.py LXGWWenKaiTC-Medium.ttf`、`python3 scripts/xq-brush.py YujiBoku-Regular.ttf`；授權檔在 `xiangqi/public/fonts/`

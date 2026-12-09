@@ -33,7 +33,7 @@ export function buildDecor(scene, { lite = false } = {}) {
     const rr = rng(seed);
     const geo = new THREE.CylinderGeometry(rb * 0.08, rb, h, 22, 14, false);
     const p = geo.attributes.position; const cols = [];
-    const paperC = new THREE.Color(0xe8dfc6), mid = new THREE.Color(0x667062), inkC = new THREE.Color(0x1f2320), moss = new THREE.Color(0x4d5e48);
+    const paperC = new THREE.Color(0xe8dfc6), inkC = new THREE.Color(0x161a1c), azure = new THREE.Color(0x24679a), malach = new THREE.Color(0x2f8a6e);
     const ph = [rr() * 6, rr() * 6, rr() * 6];
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -43,7 +43,10 @@ export function buildDecor(scene, { lite = false } = {}) {
       const bump = 1 + Math.sin(a * 3 + ph[0]) * 0.12 + Math.sin(a * 7 + ph[1] + t * 5) * 0.07 + Math.sin(t * 9 + ph[2]) * 0.06;
       const rad = rb * prof * bump;
       p.setXYZ(i, Math.cos(a) * rad, y + (t > 0.97 ? Math.sin(a * 2) * h * 0.02 : 0), Math.sin(a) * rad);
-      const c = t > 0.55 ? inkC.clone().lerp(moss, Math.max(0, Math.sin(a * 5 + ph[0])) * 0.4) : t > 0.25 ? mid.clone().lerp(inkC, (t - 0.25) / 0.3) : paperC.clone().lerp(mid, t / 0.25);
+      // 潑彩：山頂濃墨，山腰石青／石綠滲開，山腳淡入雲霧
+      const k = Math.sin(a * 2 + ph[0] + t * 3) * 0.5 + 0.5;
+      const color = k > 0.5 ? azure.clone().lerp(malach, (k - 0.5) * 2) : azure.clone();
+      const c = t > 0.72 ? inkC.clone().lerp(color, (1 - t) * 1.2) : t > 0.3 ? color.clone().lerp(inkC, Math.max(0, (t - 0.55) * 2)) : paperC.clone().lerp(color, t / 0.3);
       c.lerp(paperC, rr() * 0.12);
       cols.push(c.r, c.g, c.b);
     }
@@ -102,7 +105,7 @@ export function buildDecor(scene, { lite = false } = {}) {
       b.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); b.rotation.y = -Math.atan2(z1 - z0, x1 - x0); g.add(b);
     }
   };
-  rail(-9.1, -7.4, -4, -7.4); rail(4, -7.4, 9.1, -7.4); rail(-9.1, -7.4, -9.1, 7.4); rail(9.1, -7.4, 9.1, 7.4);
+  // 圍欄拿掉了，水榭四面開闊
 
   // ===== 涼亭（左後方） =====
   const pav = new THREE.Group(); pav.position.set(-17.5, 0, -13); pav.rotation.y = 0.5; g.add(pav);

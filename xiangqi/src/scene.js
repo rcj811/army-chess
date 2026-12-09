@@ -1,12 +1,13 @@
 // 象棋 3D 場景：宣紙棋盤放在紅木棋桌上，四周是水榭、湖面與遠山
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { rowOf, colOf, side, pieceName, RED, BLACK, N, R, C, K } from './rules.js';
 import { boardTexture, pieceFace, bannerText, roundSeal, woodTexture, canvas, FONT } from './paint.js';
 import { buildDecor } from './decor.js';
 
 export const TOP = 1.25;                 // 棋盤表面高度
-const PR = 0.465, PH = 0.26;              // 棋子半徑、厚度
+const PR = 0.465, PH = 0.3;              // 棋子半徑、厚度
 const ease = k => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
 export const toWorld = (sq, h = TOP) => new THREE.Vector3(colOf(sq) - 4, h, rowOf(sq) - 4.5);
 const tex = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -40,7 +41,7 @@ export class Scene3D {
     this.trayN = { [RED]: 0, [BLACK]: 0 }; this.trayItems = [];
     if (onProgress) onProgress(0.1);
     // 等書法字型載入後再畫棋盤和棋子
-    const fontReady = (document.fonts ? Promise.race([document.fonts.load(`700 64px ${FONT}`, '帥將楚河'), new Promise(res => setTimeout(res, 3500))]) : Promise.resolve()).catch(() => {});
+    const fontReady = (document.fonts ? Promise.race([Promise.all([document.fonts.load(`700 64px ${FONT}`, '帥將楚河'), document.fonts.load(`400 64px 'XQBrush'`, '帥將楚河')]), new Promise(res => setTimeout(res, 3500))]) : Promise.resolve()).catch(() => {});
     this.ready = fontReady.then(() => {
       if (onProgress) onProgress(0.4);
       this.decor = buildDecor(sc, { lite: this.lite });
@@ -54,7 +55,10 @@ export class Scene3D {
     this.resize(); addEventListener('resize', () => this.resize());
     if (window.ResizeObserver) { let k0 = ''; new ResizeObserver(() => { const k = el.clientWidth + 'x' + el.clientHeight; if (k !== k0) { k0 = k; this.resize(); } }).observe(el); }
     this.clock = new THREE.Clock();
-    r.setAnimationLoop(() => this.frame());
+    r.setAnimationLoop(() => { try { this.frame(); } catch (e) { if (!this.errShown) { this.errShown = true; console.error(e); } } });
+    // 手機記憶體不夠時，系統可能收回 3D 繪圖環境；恢復後重新載入畫面
+    r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
+    r.domElement.addEventListener('webglcontextrestored', () => { if (this.lost) location.reload(); });
   }
 
   // 視角：top＝俯瞰（預設，好點選）；scenic＝斜看山水
@@ -104,7 +108,7 @@ export class Scene3D {
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x7a2418, roughness: 0.35 });
     const frame = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.32, 11.4), frameMat); frame.position.y = TOP - 0.17; frame.castShadow = true; frame.receiveShadow = true; sc.add(frame);
     const gold = new THREE.Mesh(new THREE.BoxGeometry(9.86, 0.04, 11.06), new THREE.MeshStandardMaterial({ color: 0xc8a24a, metalness: 0.7, roughness: 0.3 })); gold.position.y = TOP - 0.035; sc.add(gold);
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 10.8), new THREE.MeshStandardMaterial({ map: tex(boardTexture(this.lite ? 150 : 210)), roughness: 0.9 }));
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 10.8), new THREE.MeshLambertMaterial({ map: tex(boardTexture(this.lite ? 150 : 210)) }));
     face.rotation.x = -Math.PI / 2; face.position.y = TOP + 0.002; face.receiveShadow = true; sc.add(face);
     // 兩側的漆盤（放吃掉的子）
     const trayMat = new THREE.MeshStandardMaterial({ color: 0x1f1a17, roughness: 0.3 });
@@ -136,33 +140,44 @@ export class Scene3D {
   }
 
   buildMaterials() {
-    const side_ = tex(woodTexture(512, 64, { base: '#e2bf84', dark: '140,90,40', seed: 5, rings: 18 }));
-    side_.wrapS = THREE.RepeatWrapping;
-    this.bodyMat = new THREE.MeshStandardMaterial({ map: side_, roughness: 0.5 });
-    // 側面有一點弧度（像真的木頭棋子）
-    const prof = [];
-    const bev = 0.07;
+    // 環境反光：亮漆和金邊才會有光澤
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    const env = pm.fromScene(new RoomEnvironment(), 0.04).texture; // 只給漆身、金邊用，字面不反光
+    this.env = env;
+    // 側面輪廓：底部倒角、頂端一圈微微隆起的邊
+    const prof = [], bev = 0.06;
     prof.push(new THREE.Vector2(0, 0));
     for (let i = 0; i <= 6; i++) { const a = -Math.PI / 2 + (i / 6) * Math.PI / 2; prof.push(new THREE.Vector2(PR - bev + Math.cos(a) * bev, bev + Math.sin(a) * bev)); }
-    for (let i = 0; i <= 6; i++) { const a = (i / 6) * Math.PI / 2; prof.push(new THREE.Vector2(PR - bev + Math.cos(a) * bev, PH - bev + Math.sin(a) * bev)); }
-    prof.push(new THREE.Vector2(0, PH));
-    this.bodyGeo = new THREE.LatheGeometry(prof, 40);
-    this.capGeo = new THREE.CircleGeometry(PR - 0.06, 40);
+    for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; prof.push(new THREE.Vector2(PR - bev + Math.cos(a) * bev, PH - bev + Math.sin(a) * bev)); }
+    prof.push(new THREE.Vector2(PR - 0.07, PH - 0.012));
+    prof.push(new THREE.Vector2(0, PH - 0.012));
+    this.bodyGeo = new THREE.LatheGeometry(prof, 48);
+    this.capGeo = new THREE.CircleGeometry(PR - 0.065, 48);
+    this.lacquer = {
+      [RED]: new THREE.MeshPhysicalMaterial({ color: 0xa8120c, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, envMap: env, envMapIntensity: 0.45 }),
+      [BLACK]: new THREE.MeshPhysicalMaterial({ color: 0x24170e, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, envMap: env, envMapIntensity: 0.45 }),
+    };
+    this.goldMat = new THREE.MeshStandardMaterial({ color: 0xe0ad3e, metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 0.9 });
+    this.rimGeo = new THREE.TorusGeometry(PR - 0.045, 0.022, 10, 56);
+    this.bandGeo = new THREE.TorusGeometry(PR + 0.002, 0.011, 6, 56);
     this.faceTex = {};
-    this.ringRed = new THREE.MeshStandardMaterial({ color: 0xb3241c, roughness: 0.4 });
-    this.ringBlack = new THREE.MeshStandardMaterial({ color: 0x23211e, roughness: 0.4 });
-    this.ringGeo = new THREE.TorusGeometry(PR - 0.015, 0.018, 6, 40);
   }
   faceMat(p) {
-    if (!this.faceTex[p]) this.faceTex[p] = new THREE.MeshStandardMaterial({ map: tex(pieceFace(pieceName(p), p > 0)), roughness: 0.55 });
+    if (!this.faceTex[p]) {
+      const king = Math.abs(p) === K;
+      const t = tex(pieceFace(pieceName(p), p > 0, this.lite ? 256 : 512, king));
+      this.faceTex[p] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, metalness: 0 });
+    }
     return this.faceTex[p];
   }
   makePiece(p) {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(this.bodyGeo, this.bodyMat); body.castShadow = true; body.receiveShadow = true; g.add(body);
-    const cap = new THREE.Mesh(this.capGeo, this.faceMat(p)); cap.rotation.x = -Math.PI / 2; cap.position.y = PH + 0.001; g.add(cap);
-    const ring = new THREE.Mesh(this.ringGeo, p > 0 ? this.ringRed : this.ringBlack); ring.rotation.x = Math.PI / 2; ring.position.y = PH * 0.5; g.add(ring);
-    g.userData = { p, cap, lift: 0, glow: 0 };
+    const g = new THREE.Group(); const sd = p > 0 ? RED : BLACK;
+    const body = new THREE.Mesh(this.bodyGeo, this.lacquer[sd]); body.castShadow = true; body.receiveShadow = true; g.add(body);
+    const cap = new THREE.Mesh(this.capGeo, this.faceMat(p)); cap.rotation.x = -Math.PI / 2; cap.position.y = PH - 0.008; g.add(cap);
+    const rim = new THREE.Mesh(this.rimGeo, this.goldMat); rim.rotation.x = Math.PI / 2; rim.position.y = PH - 0.01; g.add(rim);
+    const band = new THREE.Mesh(this.bandGeo, this.goldMat); band.rotation.x = Math.PI / 2; band.position.y = PH * 0.42; g.add(band);
+    if (Math.abs(p) === K) { g.scale.set(1.07, 1.12, 1.07); const b2 = band.clone(); b2.position.y = PH * 0.22; g.add(b2); }
+    g.userData = { p, cap, lift: 0 };
     cap.rotation.z = this.view === RED ? 0 : Math.PI;
     return g;
   }

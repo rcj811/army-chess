@@ -106,3 +106,4 @@ button { font: inherit; cursor: pointer; color: inherit; }
   .bubble.show { transform: translateY(-50%) scale(1); }
   @keyframes pop { 0% { transform: translateY(-50%) scale(.6); } 70% { transform: translateY(-50%) scale(1.12); } }
 }
+@font-face { font-family: 'XQBrush'; src: url('fonts/xqbrush.woff2') format('woff2'); font-display: block; }
