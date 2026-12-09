@@ -64,12 +64,11 @@ kbd{background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:0 5px;
 
 <div id="menu" class="ov show"><div class="card">
   <h1>飛狼突擊隊</h1>
-  <div class="sub">ARMOR ALLEY · 直升機戰略對戰</div>
+  <div class="sub">ARMOR ALLEY · 直升機戰略 · 挑戰電腦指揮官</div>
   <div class="who" id="who"></div>
   <div class="row"><span>電腦難度</span><button class="seg dseg" data-d="0">簡單</button><button class="seg dseg on" data-d="1">普通</button><button class="seg dseg" data-d="2">困難</button></div>
   <div class="row"><span>玩家1操控</span><button class="seg cseg on" data-c="key">鍵盤</button><button class="seg cseg" data-c="mouse">滑鼠（原版 Mac）</button></div>
-  <button class="big" id="b1p">單人 vs 電腦</button>
-  <button class="big red" id="b2p">雙人同機對戰（分割畫面）</button>
+  <button class="big" id="b1p">🚁 開始作戰（vs 電腦）</button>
   <button class="big gray" id="bHelp">操作說明 / 規則</button>
   <a class="big club" href="../">🎲 回桌遊俱樂部</a>
   <label class="chk"><input type="checkbox" id="chkTouch"> 顯示觸控按鍵（搖桿＋射擊／炸彈／飛彈／傘兵）</label>
@@ -80,13 +79,12 @@ kbd{background:#1f2937;border:1px solid #4b5563;border-radius:4px;padding:0 5px;
   ・把<b>運輸車</b>開進敵方基地（原版玩法）　・摧毀敵方基地　・擊落敵方全部直升機（每方 5 架）
   <h3>⌨️ 鍵盤</h3>
   <table>
-   <tr><td></td><td><b style="color:#60a5fa">玩家1（藍）</b></td><td><b style="color:#f87171">玩家2（紅）</b></td></tr>
-   <tr><td>飛行</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>方向鍵</td></tr>
-   <tr><td>機槍</td><td><kbd>F</kbd> / <kbd>空白</kbd></td><td><kbd>Enter</kbd> / <kbd>/</kbd> / 數字<kbd>0</kbd></td></tr>
-   <tr><td>炸彈</td><td><kbd>G</kbd></td><td>右<kbd>Shift</kbd> / <kbd>.</kbd></td></tr>
-   <tr><td>智慧飛彈</td><td><kbd>H</kbd></td><td><kbd>,</kbd> / 數字<kbd>+</kbd></td></tr>
-   <tr><td>空投傘兵</td><td><kbd>J</kbd></td><td><kbd>M</kbd> / 數字<kbd>-</kbd></td></tr>
-   <tr><td>購買部隊</td><td><kbd>1</kbd>~<kbd>5</kbd></td><td><kbd>6</kbd>~<kbd>0</kbd> / 數字<kbd>1</kbd>~<kbd>5</kbd></td></tr>
+   <tr><td>飛行</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或 方向鍵</td></tr>
+   <tr><td>機槍</td><td><kbd>F</kbd> / <kbd>空白</kbd> / <kbd>Enter</kbd></td></tr>
+   <tr><td>炸彈</td><td><kbd>G</kbd> / 右<kbd>Shift</kbd></td></tr>
+   <tr><td>智慧飛彈</td><td><kbd>H</kbd> / <kbd>,</kbd></td></tr>
+   <tr><td>空投傘兵</td><td><kbd>J</kbd> / <kbd>M</kbd></td></tr>
+   <tr><td>購買部隊</td><td><kbd>1</kbd> 坦克 <kbd>2</kbd> 飛彈車 <kbd>3</kbd> 步兵 <kbd>4</kbd> 工兵 <kbd>5</kbd> 運輸車</td></tr>
   </table>
   <b>滑鼠（原版 Mac 操作）</b>：直升機跟著游標飛；按住<b>左鍵</b>機槍、<b>右鍵</b>或<kbd>Z</kbd>炸彈、<kbd>X</kbd>飛彈、<kbd>C</kbd>傘兵。<kbd>P</kbd>/<kbd>Esc</kbd> 暫停。
   <h3>🪖 部隊</h3>
@@ -1028,7 +1026,6 @@ $('chkTouch').checked=showTouch;$('chkTouch').onchange=e=>{showTouch=e.target.ch
 let lastMode='1p';
 function start(mode){unlockAudio();lastMode=mode;show('menu',false);show('over',false);show('pause',false);newGame(mode,diff)}
 $('b1p').onclick=()=>start('1p');
-$('b2p').onclick=()=>start('2p');
 $('bHelp').onclick=()=>{show('menu',false);show('help',true)};
 $('bHelpBack').onclick=()=>{show('help',false);show('menu',true)};
 function togglePause(){if(!S||S.mode==='ai'||S.over)return;paused=!paused;show('pause',paused);keys.clear()}

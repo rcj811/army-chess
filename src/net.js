@@ -25,8 +25,27 @@ export function getFirebase() {
   fbPromise.catch(() => { fbPromise = null; });
   return fbPromise;
 }
+// 目前登入的使用者（同網域的桌遊俱樂部登入過就會自動帶入）
+export async function currentUser() {
+  const { a, auth } = await getFirebase();
+  try { await auth.getRedirectResult(a); } catch { /* 沒有轉址登入 */ }
+  if (a.authStateReady) await a.authStateReady();
+  return a.currentUser;
+}
+// Google 登入：有大廳交過來的憑證就直接用，沒有就跳出登入視窗
+export async function googleSignIn(idToken) {
+  const { a, auth } = await getFirebase();
+  if (idToken) return (await auth.signInWithCredential(a, auth.GoogleAuthProvider.credential(idToken))).user;
+  const p = new auth.GoogleAuthProvider();
+  try { return (await auth.signInWithPopup(a, p)).user; }
+  catch (e) {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) { await auth.signInWithRedirect(a, p); return null; }
+    throw e;
+  }
+}
 export async function firebaseTransport() {
   const { a, auth, db, d } = await getFirebase();
+  if (a.authStateReady) await a.authStateReady();
   const user = a.currentUser || (await auth.signInAnonymously(a)).user;
   const r = p => db.ref(d, p);
   return {
@@ -148,7 +167,7 @@ export class Room {
     return room;
   }
 
-  static async join(t, code, password, name) {
+  static async join(t, code, password, name, game = 'army-chess') {
     code = String(code).trim();
     if (!/^\d{6}$/.test(code)) throw new Error('房號是 6 位數字');
     const lobby = await t.get(`lobby/${code}`);
@@ -157,6 +176,8 @@ export class Room {
     const room = new Room(t, code, key, name);
     const meta = await t.get(room.base + '/meta');
     if (!meta) throw new Error('密碼錯誤');
+    const kind = (meta.settings && meta.settings.game) || 'army-chess';
+    if (kind !== game) throw new Error(`這個房號是「${GAME_NAMES[kind] || kind}」的房間，請到那個遊戲加入`);
     await room.enter();
     return room;
   }
@@ -256,4 +277,5 @@ export class Room {
   async close() { await this.t.remove(this.base); await this.t.remove(`lobby/${this.code}`); }
 }
 export const ABANDON_MS = 30 * 60000, OVER_MS = 5 * 60000;
+const GAME_NAMES = { 'army-chess': '陸軍棋', watermelon: '西瓜棋', xiangqi: '山水象棋' };
 const toArr = v => (Array.isArray(v) ? v : v ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]) : []);

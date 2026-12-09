@@ -3,6 +3,7 @@ import { BLACK, WHITE, other, newGame, play, legalMoves, replay, count, NAMES, R
 import { LEVELS } from './ai.js';
 import { Scene3D } from './scene.js';
 import { sfx, sound, startAmbience } from './audio.js';
+import { createOnline } from '../../shared/online.js';
 
 const $ = id => document.getElementById(id);
 const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
@@ -14,7 +15,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ===== 設定 =====
 const cfg = Object.assign({ mode: 'ai', human: BLACK, level: 'normal', watchB: 'hard', watchW: 'normal', fast: false, names: ['玩家一', '玩家二'] }, store.get('cfg', {}));
-const saveCfg = () => store.set('cfg', cfg);
+if (cfg.mode === 'pvp') cfg.mode = 'ai';   // 同機輪流已改成線上房間
+const saveCfg = () => store.set('cfg', { ...cfg, mode: cfg.mode === 'online' ? 'ai' : cfg.mode });
 // 從桌遊俱樂部大廳進來時，網址 # 後面帶著暱稱（用完馬上從網址拿掉）
 let nick = store.get('nick', '');
 try {
@@ -50,9 +52,11 @@ function aiMove(g, level, time) {
 // ===== 對局狀態 =====
 let g = null, gen = 0, busy = false, sel = null, targets = [], first = BLACK;
 const isAI = c => cfg.mode === 'watch' || (cfg.mode === 'ai' && c !== cfg.human);
+const ON = () => cfg.mode === 'online';
+const myTurn = () => !ON() || (g && g.turn === online.myColor);
 const levelOf = c => cfg.mode === 'watch' ? (c === BLACK ? cfg.watchB : cfg.watchW) : cfg.level;
 function who(c) {
-  if (cfg.mode === 'pvp') return cfg.names[c === BLACK ? 0 : 1];
+  if (ON()) return (online.nameOf(c) || NAMES[c]) + (c === online.myColor ? '（你）' : '');
   if (cfg.mode === 'watch') return '電腦・' + LEVELS[levelOf(c)].name;
   return c === cfg.human ? (nick || '你') : '電腦・' + LEVELS[cfg.level].name;
 }
@@ -65,8 +69,8 @@ function hud() {
     el.querySelector('.dots').innerHTML = Array.from({ length: 6 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
     el.classList.toggle('turn', !g.over && g.turn === c);
   }
-  $('undo').disabled = busy || !g.history.length || cfg.mode === 'watch';
-  $('hint').disabled = busy || g.over || isAI(g.turn);
+  $('undo').disabled = busy || !g.history.length || cfg.mode === 'watch' || ON();
+  $('hint').disabled = busy || g.over || isAI(g.turn) || !myTurn();
   $('moves').textContent = `第 ${g.ply + 1} 手` + (g.quiet >= MAX_QUIET - 20 && !g.over ? `・再 ${MAX_QUIET - g.quiet} 手沒吃子就和局` : '');
 }
 function say(text, tone = '') {
@@ -76,7 +80,7 @@ function turnText() {
   if (g.over) return;
   const c = g.turn;
   if (isAI(c)) say(`${NAMES[c]}（${who(c)}）思考中…`, c === BLACK ? 'b' : 'w');
-  else if (cfg.mode === 'pvp') say(`輪到 ${who(c)}（${NAMES[c]}）`, c === BLACK ? 'b' : 'w');
+  else if (ON() && c !== online.myColor) say(`等 ${online.nameOf(c) || '對手'} 下棋…${online.oppOnline() ? '' : '（對方斷線中）'}`, c === BLACK ? 'b' : 'w');
   else say(`輪到你了！點你的${NAMES[c]}`, c === BLACK ? 'b' : 'w');
 }
 
@@ -112,8 +116,9 @@ async function next() {
   await doMove(m.from, m.to);
 }
 
-async function doMove(from, to) {
+async function doMove(from, to, fromNet) {
   const my = gen;
+  if (ON() && !fromNet) online.move(from, to, g.history.length);
   busy = true; sel = null; targets = []; scene.select(null); scene.showTargets([]); scene.showHint(null);
   let rec;
   try { rec = play(g, from, to); } catch (e) { busy = false; say(e.message, 'warn'); sfx.bad(); return; }
@@ -141,7 +146,12 @@ function finish() {
   if (!w) { title = '🤝 和局'; sub = REASONS[g.reason] || ''; tone = 'draw'; sfx.draw(); }
   else {
     const reason = g.reason === 'few' ? `${NAMES[other(w)]}只剩 ${count(g.board, other(w))} 顆` : g.reason === 'stuck' ? `${NAMES[other(w)]}被困住、無路可走` : REASONS[g.reason];
-    if (cfg.mode === 'ai') {
+    if (ON()) {
+      const won = w === online.myColor;
+      title = won ? '🎉 你贏了！' : `😵 ${online.nameOf(w) || '對手'} 贏了`; tone = won ? 'win' : 'lose';
+      won ? sfx.win() : sfx.lose();
+      sub = g.reason === 'resign' ? `${NAMES[other(w)]}認輸` : reason;
+    } else if (cfg.mode === 'ai') {
       const won = w === cfg.human;
       title = won ? '🎉 你贏了！' : '😵 電腦贏了';
       tone = won ? 'win' : 'lose';
@@ -156,6 +166,7 @@ function finish() {
   say(title.replace(/<[^>]+>/g, ''), tone);
   setTimeout(() => {
     $('resTitle').textContent = title; $('resSub').innerHTML = sub + `<br><small>共 ${g.ply} 手</small>`;
+    $('again').textContent = ON() ? '再來一局（交換先後）' : againText;
     $('result').className = 'modal ' + tone; $('result').hidden = false;
   }, w ? 1600 : 600);
 }
@@ -164,6 +175,7 @@ function finish() {
 scene.onPoint = pt => {
   if (!g || g.over || busy || isAI(g.turn)) return;
   sound.unlock();
+  if (!myTurn()) { say('還沒輪到你喔，等對手下完', 'warn'); return; }
   if (g.board[pt] === g.turn) {
     if (sel === pt) { sel = null; targets = []; scene.select(null); scene.showTargets([]); return; }
     sel = pt;
@@ -200,9 +212,13 @@ $('hint').onclick = async () => {
   if (my !== gen || !m) return;
   scene.showHint(m); say('藍色圈圈：建議這樣走', 'hint'); hud();
 };
-$('restart').onclick = () => { if (!g.history.length || confirm('重新開始這一局？')) startGame(); };
+$('restart').onclick = () => {
+  if (ON()) { if (g.over) online.rematch(); else if (confirm('要認輸嗎？（認輸後可以再來一局）')) online.resign(); return; }
+  if (!g.history.length || confirm('重新開始這一局？')) startGame();
+};
 $('view').onclick = () => { const cur = scene.camera.position.z >= 0 ? BLACK : WHITE; scene.viewFrom(other(cur)); };
-$('again').onclick = () => startGame();
+const againText = $('again').textContent;
+$('again').onclick = () => { if (ON()) { $('result').hidden = true; online.rematch(); say('等房主開新的一局…'); return; } startGame(); };
 $('toMenu').onclick = () => { $('result').hidden = true; openMenu(); };
 $('menuBtn').onclick = () => openMenu();
 $('rulesBtn').onclick = () => { $('rules').hidden = false; };
@@ -217,6 +233,7 @@ function openMenu() {
   m.hidden = false;
   const pick = (sel, val) => m.querySelectorAll(`[data-${sel}]`).forEach(b => b.classList.toggle('on', b.dataset[sel] === String(val)));
   const draw = () => {
+    $('go').textContent = cfg.mode === 'online' ? (online.inRoom ? '回到房間' : '建立／加入房間') : goText;
     pick('mode', cfg.mode); pick('human', cfg.human); pick('level', cfg.level); pick('wb', cfg.watchB); pick('ww', cfg.watchW);
     m.querySelectorAll('.only').forEach(el => { el.hidden = !el.classList.contains('for-' + cfg.mode); });
     $('fast').checked = cfg.fast;
@@ -231,24 +248,76 @@ function openMenu() {
   m.querySelectorAll('[data-ww]').forEach(b => b.onclick = () => { cfg.watchW = b.dataset.ww; sfx.select(); draw(); });
   $('fast').onchange = e => { cfg.fast = e.target.checked; };
   $('go').onclick = () => {
-    cfg.names = [$('n1').value.trim() || '玩家一', $('n2').value.trim() || '玩家二'];
-    saveCfg(); m.hidden = true; sound.unlock(); startGame();
+    sound.unlock();
+    if (cfg.mode === 'online') { m.hidden = true; online.open(); return; }
+    if (online.inRoom) { if (!confirm('這樣會離開線上房間，確定嗎？')) return; quietLeave = true; online.leave(); }
+    saveCfg(); m.hidden = true; startGame();
   };
+  $('go').textContent = cfg.mode === 'online' ? (online.inRoom ? '回到房間' : '建立／加入房間') : goText;
   $('menuClose').hidden = !g;
   $('menuClose').onclick = () => { m.hidden = true; };
   draw();
 }
 
+const goText = $('go').textContent;
 // 難度按鈕
 const lvBtns = (attr) => Object.entries(LEVELS).map(([k, v]) => `<button type="button" data-${attr}="${k}">${v.name}</button>`).join('');
 $('lvA').innerHTML = lvBtns('level'); $('lvB').innerHTML = lvBtns('wb'); $('lvW').innerHTML = lvBtns('ww');
 
+// ===== 線上房間 =====
+let quietLeave = false, netQ = null, netBusy = false, netGid = null;
+const online = createOnline({
+  game: 'watermelon', title: '西瓜棋', version: VERSION,
+  sides: [{ c: BLACK, name: '⚫ 黑籽' }, { c: WHITE, name: '⚪ 白籽' }],
+  newGame: () => newGame(BLACK), play: (gg, f, t) => play(gg, f, t), replay: mv => replay(BLACK, mv), other,
+  getNick: () => nick, setNick: n => { nick = n; store.set('nick', n); },
+  onState: st => { netQ = st; pumpNet(); },
+  onLeave: back => {
+    if (quietLeave) { quietLeave = false; return; }
+    if (cfg.mode === 'online') { cfg.mode = 'ai'; gen++; netGid = null; busy = false; g = newGame(BLACK); scene.stopParty(); scene.setBoard(g.board); scene.fillBowls([]); $('result').hidden = true; hud(); say(back ? '歡迎來到西瓜田！🍉' : '已離開房間', ''); }
+    openMenu();
+  },
+  onToast: t => say(t, 'warn'),
+});
+const same = (h, mv) => h.length <= mv.length && h.every((r, i) => r.from === mv[i][0] && r.to === mv[i][1]);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ON() && online.st) { netQ = online.st; pumpNet(); } });
+async function pumpNet() {
+  if (netBusy) return; netBusy = true;
+  try {
+    while (netQ) {
+      const st = netQ; netQ = null; const mv = st.moves || [];
+      if (cfg.mode !== 'online' || st.gid !== netGid || !same(g.history, mv) || document.hidden || mv.length - g.history.length > 2) {
+        cfg.mode = 'online'; $('menu').hidden = true; $('rules').hidden = true;
+        const fresh = st.gid !== netGid; netGid = st.gid;
+        gen++; busy = false; sel = null; targets = []; first = BLACK;
+        g = replay(BLACK, mv.map(([from, to]) => ({ from, to })));
+        scene.stopParty(); scene.setBoard(g.board); scene.fillBowls(g.history); scene.select(null); scene.showTargets([]); scene.showHint(null);
+        scene.showLast(g.history[g.history.length - 1] || null);
+        $('result').hidden = true; scene.viewFrom(online.myColor ?? BLACK);
+        if (fresh && !mv.length) { sfx.start(); startAmbience(); say(online.myColor === BLACK ? '你是黑籽，先走！' : '你是白籽，對手先走', online.myColor === BLACK ? 'b' : 'w'); await sleep(900); }
+        if (g.over) { finish(); continue; }
+      }
+      while (g.history.length < mv.length) {
+        while (busy) await sleep(60);
+        if (netQ) break;
+        const [f, t] = mv[g.history.length];
+        await doMove(f, t, true);
+      }
+      if (st.over && st.over.reason === 'resign' && !g.over) { gen++; busy = false; g.over = true; g.winner = st.over.winner; g.reason = 'resign'; finish(); }
+      hud(); if (!g.over && !busy) turnText();
+    }
+  } finally { netBusy = false; }
+}
+REASONS.resign = REASONS.resign || '對方認輸';
+
 // 先擺好開局畫面，再打開選單
 g = newGame(BLACK); scene.setBoard(g.board); hud(); say('歡迎來到西瓜田！🍉', '');
 openMenu();
+online.autoResume().then(ok => { if (ok) $('menu').hidden = true; });
 // 測試用：網址加 #auto 直接開始電腦對打
 if (location.hash === '#auto') { cfg.mode = 'watch'; cfg.fast = true; $('menu').hidden = true; startGame(); }
-window.__wm = { get g() { return g; }, scene, cfg };
+window.__wm = { get g() { return g; }, scene, cfg, online };
+window.__legal = () => legalMoves(g.board, g.turn).map(m => [m.from, m.to]);
 // 測試用：取得某個點在螢幕上的位置
 window.__wm.screenOf = (pt) => {
   const s = scene; const P = s.hits[pt].position.clone(); P.project(s.camera);

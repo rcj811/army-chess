@@ -3,6 +3,7 @@ import { RED, BLACK, K, newGame, play, legalMoves, genMoves, replay, REASONS, SI
 import { LEVELS } from './ai.js';
 import { Scene3D } from './scene.js';
 import { sfx, sound, startAmbience } from './audio.js';
+import { createOnline } from '../../shared/online.js';
 
 const $ = id => document.getElementById(id);
 const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
@@ -13,7 +14,8 @@ const store = {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const cfg = Object.assign({ mode: 'ai', human: RED, level: 'normal', watchR: 'hard', watchB: 'normal', fast: false, names: ['紅方棋士', '黑方棋士'] }, store.get('cfg', {}));
-const saveCfg = () => store.set('cfg', cfg);
+if (cfg.mode === 'pvp') cfg.mode = 'ai';   // 同機輪流已改成線上房間
+const saveCfg = () => store.set('cfg', { ...cfg, mode: cfg.mode === 'online' ? 'ai' : cfg.mode });
 // 從桌遊俱樂部大廳進來時，網址 # 後面帶著暱稱（用完馬上從網址拿掉）
 let nick = store.get('nick', '');
 try {
@@ -46,9 +48,11 @@ function aiMove(g, level, time) {
 // ===== 對局狀態 =====
 let g = null, gen = 0, busy = false, sel = null, targets = [];
 const isAI = c => cfg.mode === 'watch' || (cfg.mode === 'ai' && c !== cfg.human);
+const ON = () => cfg.mode === 'online';
+const myTurn = () => !ON() || (g && g.turn === online.myColor);
 const levelOf = c => (cfg.mode === 'watch' ? (c === RED ? cfg.watchR : cfg.watchB) : cfg.level);
 function who(c) {
-  if (cfg.mode === 'pvp') return cfg.names[c === RED ? 0 : 1];
+  if (ON()) return (online.nameOf(c) || SIDE_NAME[c]) + (c === online.myColor ? '（你）' : '');
   if (cfg.mode === 'watch') return '電腦・' + LEVELS[levelOf(c)].name;
   return c === cfg.human ? (nick || '你') : '電腦・' + LEVELS[cfg.level].name;
 }
@@ -61,8 +65,8 @@ function hud() {
     el.querySelector('.caps').innerHTML = capturedBy(c).map(p => `<i class="${p > 0 ? 'r' : 'b'}">${pieceName(p)}</i>`).join('');
     el.classList.toggle('turn', !g.over && g.turn === c);
   }
-  $('undo').disabled = busy || !g.history.length || cfg.mode === 'watch';
-  $('hint').disabled = busy || g.over || isAI(g.turn);
+  $('undo').disabled = busy || !g.history.length || cfg.mode === 'watch' || ON();
+  $('hint').disabled = busy || g.over || isAI(g.turn) || !myTurn();
   const last = g.history[g.history.length - 1];
   const round = Math.floor(g.ply / 2) + 1;
   $('moves').textContent = (last ? `${SIDE_NAME[last.by][0]}：${last.text}` : '開局') + `・第 ${round} 回合` + (g.quiet >= MAX_QUIET - 20 && !g.over ? `・再 ${Math.ceil((MAX_QUIET - g.quiet) / 2)} 回合不吃子就和` : '');
@@ -74,7 +78,7 @@ function turnText() {
   const c = g.turn, tone = c === RED ? 'r' : 'b';
   const chk = g.check ? '（被將軍！）' : '';
   if (isAI(c)) say(`${SIDE_NAME[c]}（${who(c)}）思考中…${chk}`, tone);
-  else if (cfg.mode === 'pvp') say(`輪到 ${who(c)}（${SIDE_NAME[c]}）${chk}`, g.check ? 'warn' : tone);
+  else if (ON() && c !== online.myColor) say(`等 ${online.nameOf(c) || '對手'} 落子…${online.oppOnline() ? '' : '（對方斷線中）'}`, tone);
   else say(g.check ? '被將軍了！快解將' : '輪到你了，請落子', g.check ? 'warn' : tone);
 }
 
@@ -110,8 +114,9 @@ async function next() {
   await doMove(m.from, m.to);
 }
 
-async function doMove(from, to) {
+async function doMove(from, to, fromNet) {
   const my = gen;
+  if (ON() && !fromNet) online.move(from, to, g.history.length);
   busy = true; sel = null; targets = []; scene.select(null); scene.showTargets([], g.board); scene.showHint(null);
   let rec;
   try { rec = play(g, from, to); } catch (e) { busy = false; say(e.message, 'warn'); sfx.bad(); hud(); return; }
@@ -134,7 +139,12 @@ function finish() {
   if (!w) { title = '🤝 和局'; sub = reason; tone = 'draw'; sfx.draw(); }
   else {
     if (g.reason === 'mate') scene.banner('絕殺', w === RED ? '#b3241c' : '#1c1a17', 1.4);
-    if (cfg.mode === 'ai') {
+    if (ON()) {
+      const won = w === online.myColor;
+      title = won ? '🎉 你贏了！' : `😵 ${online.nameOf(w) || '對手'} 贏了`; tone = won ? 'win' : 'lose';
+      won ? sfx.win() : sfx.lose();
+      sub = `${SIDE_NAME[w]}勝・${reason}`;
+    } else if (cfg.mode === 'ai') {
       const won = w === cfg.human;
       title = won ? '🎉 你贏了！' : '😵 電腦贏了'; tone = won ? 'win' : 'lose';
       won ? sfx.win() : sfx.lose();
@@ -146,6 +156,7 @@ function finish() {
   say(title.replace(/<[^>]+>/g, ''), tone);
   setTimeout(() => {
     $('resTitle').textContent = title; $('resSub').innerHTML = sub + `<br><small>共 ${Math.ceil(g.ply / 2)} 回合</small>`;
+    $('again').textContent = ON() ? '再來一局（交換先後）' : againText;
     $('result').className = 'modal ' + tone; $('result').hidden = false;
   }, w ? 2400 : 900);
 }
@@ -154,6 +165,7 @@ function finish() {
 scene.onPoint = sq => {
   if (!g || g.over || busy || isAI(g.turn)) return;
   sound.unlock();
+  if (!myTurn()) { say('還沒輪到你，等對手落子', 'warn'); return; }
   const p = g.board[sq];
   if (p && side(p) === g.turn) {
     if (sel === sq) { sel = null; targets = []; scene.select(null); scene.showTargets([], g.board); return; }
@@ -204,14 +216,18 @@ $('hint').onclick = async () => {
   if (my !== gen || !m) return;
   scene.showHint(m); say(`藍圈建議：${pieceName(g.board[m.from])}這樣走`, 'hint'); hud();
 };
-$('restart').onclick = () => { if (!g.history.length || confirm('重新開始這一局？')) startGame(); };
+$('restart').onclick = () => {
+  if (ON()) { if (g.over) online.rematch(); else if (confirm('要認輸嗎？（認輸後可以再來一局）')) online.resign(); return; }
+  if (!g.history.length || confirm('重新開始這一局？')) startGame();
+};
 $('view').onclick = () => scene.viewFrom(scene.view === RED ? BLACK : RED);
 // 視角：俯瞰（好下棋）／山水（斜看風景）
 let camMode = store.get('cam', 'top');
 const drawCam = () => { $('cam').innerHTML = camMode === 'top' ? '🏞️<span>山水</span>' : '⬇️<span>俯瞰</span>'; $('cam').title = camMode === 'top' ? '切換成斜看山水' : '切換成俯瞰棋盤'; };
 scene.setCamMode(camMode); drawCam();
 $('cam').onclick = () => { camMode = camMode === 'top' ? 'scenic' : 'top'; store.set('cam', camMode); scene.setCamMode(camMode); drawCam(); sfx.select(); };
-$('again').onclick = () => startGame();
+const againText = $('again').textContent;
+$('again').onclick = () => { if (ON()) { $('result').hidden = true; online.rematch(); say('等房主開新的一局…'); return; } startGame(); };
 $('toMenu').onclick = () => { $('result').hidden = true; openMenu(); };
 $('menuBtn').onclick = () => openMenu();
 $('rulesBtn').onclick = () => { $('rules').hidden = false; };
@@ -220,8 +236,9 @@ $('recBtn').onclick = () => { drawRecord(); $('record').hidden = false; };
 $('recClose').onclick = () => { $('record').hidden = true; };
 $('resign').onclick = () => {
   if (!g || g.over || busy) return;
-  const me = cfg.mode === 'ai' ? cfg.human : g.turn;
+  const me = cfg.mode === 'ai' ? cfg.human : ON() ? online.myColor : g.turn;
   if (cfg.mode === 'watch' || !confirm(`${SIDE_NAME[me]}要認輸嗎？`)) return;
+  if (ON()) { $('record').hidden = true; online.resign(); return; }
   $('record').hidden = true; gen++; g.over = true; g.winner = -me; g.reason = 'resign'; busy = false; finish();
 };
 const drawSnd = () => { $('snd').innerHTML = (sound.on ? '🔊' : '🔇') + '<span>音效</span>'; $('mus').innerHTML = (sound.music ? '🎵' : '🔕') + '<span>音樂</span>'; $('mus').classList.toggle('off', !sound.music); };
@@ -235,6 +252,7 @@ function openMenu() {
   const m = $('menu'); m.hidden = false;
   const pick = (k, val) => m.querySelectorAll(`[data-${k}]`).forEach(b => b.classList.toggle('on', b.dataset[k] === String(val)));
   const draw = () => {
+    $('go').textContent = cfg.mode === 'online' ? (online.inRoom ? '回到房間' : '建立／加入房間') : goText;
     pick('mode', cfg.mode); pick('human', cfg.human); pick('level', cfg.level); pick('wr', cfg.watchR); pick('wb', cfg.watchB);
     m.querySelectorAll('.only').forEach(el => { el.hidden = !el.classList.contains('for-' + cfg.mode); });
     $('fast').checked = cfg.fast; $('n1').value = cfg.names[0]; $('n2').value = cfg.names[1];
@@ -248,18 +266,70 @@ function openMenu() {
   m.querySelectorAll('[data-wb]').forEach(b => b.onclick = () => { cfg.watchB = b.dataset.wb; sfx.select(); draw(); });
   $('fast').onchange = e => { cfg.fast = e.target.checked; };
   $('go').onclick = () => {
-    cfg.names = [$('n1').value.trim() || '紅方棋士', $('n2').value.trim() || '黑方棋士'];
-    saveCfg(); m.hidden = true; sound.unlock(); startGame();
+    sound.unlock();
+    if (cfg.mode === 'online') { m.hidden = true; online.open(); return; }
+    if (online.inRoom) { if (!confirm('這樣會離開線上房間，確定嗎？')) return; quietLeave = true; online.leave(); }
+    saveCfg(); m.hidden = true; startGame();
   };
+  $('go').textContent = cfg.mode === 'online' ? (online.inRoom ? '回到房間' : '建立／加入房間') : goText;
   $('menuClose').hidden = !g || !g.history.length;
   $('menuClose').onclick = () => { m.hidden = true; };
   draw();
 }
+const goText = $('go').textContent;
 const lvBtns = attr => Object.entries(LEVELS).map(([k, v]) => `<button type="button" data-${attr}="${k}">${v.name}</button>`).join('');
 $('lvA').innerHTML = lvBtns('level'); $('lvR').innerHTML = lvBtns('wr'); $('lvB').innerHTML = lvBtns('wb');
+
+// ===== 線上房間 =====
+let quietLeave = false, netQ = null, netBusy = false, netGid = null;
+const online = createOnline({
+  game: 'xiangqi', title: '山水象棋', version: VERSION,
+  sides: [{ c: RED, name: '紅方' }, { c: BLACK, name: '黑方' }],
+  newGame: () => newGame(RED), play: (gg, f, t) => play(gg, f, t), replay: mv => replay(RED, mv), other: c => -c,
+  getNick: () => nick, setNick: n => { nick = n; store.set('nick', n); },
+  onState: st => { netQ = st; pumpNet(); },
+  onLeave: back => {
+    if (quietLeave) { quietLeave = false; return; }
+    if (cfg.mode === 'online') { cfg.mode = 'ai'; gen++; netGid = null; busy = false; g = newGame(RED); scene.stopParty(); scene.setBoard(g.board); scene.fillTrays([]); $('result').hidden = true; hud(); drawRecord(); say(back ? '山水之間，對弈一局 🍵' : '已離開房間'); }
+    openMenu();
+  },
+  onToast: t => say(t, 'warn'),
+});
+const same = (h, mv) => h.length <= mv.length && h.every((r, i) => r.from === mv[i][0] && r.to === mv[i][1]);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ON() && online.st) { netQ = online.st; pumpNet(); } });
+async function pumpNet() {
+  if (netBusy) return; netBusy = true;
+  try {
+    while (netQ) {
+      const st = netQ; netQ = null; const mv = st.moves || [];
+      if (cfg.mode !== 'online' || st.gid !== netGid || !same(g.history, mv) || document.hidden || mv.length - g.history.length > 2) {
+        cfg.mode = 'online'; $('menu').hidden = true; $('rules').hidden = true; $('record').hidden = true;
+        const fresh = st.gid !== netGid; netGid = st.gid;
+        gen++; busy = false; sel = null; targets = [];
+        await scene.ready;
+        g = replay(RED, mv.map(([from, to]) => ({ from, to })));
+        scene.stopParty(); scene.setBoard(g.board); scene.fillTrays(g.history); scene.select(null); scene.showTargets([], g.board); scene.showHint(null);
+        scene.showLast(g.history[g.history.length - 1] || null);
+        $('result').hidden = true; scene.viewFrom(online.myColor ?? RED); drawRecord();
+        if (fresh && !mv.length) { sfx.start(); startAmbience(); say(online.myColor === RED ? '你執紅方，請先行' : '你執黑方，對手先行', online.myColor === RED ? 'r' : 'b'); await sleep(900); }
+        if (g.over) { finish(); continue; }
+      }
+      while (g.history.length < mv.length) {
+        while (busy) await sleep(60);
+        if (netQ) break;
+        const [f, t] = mv[g.history.length];
+        await doMove(f, t, true);
+      }
+      if (st.over && st.over.reason === 'resign' && !g.over) { gen++; busy = false; g.over = true; g.winner = st.over.winner; g.reason = 'resign'; finish(); }
+      hud(); if (!g.over && !busy) turnText();
+    }
+  } finally { netBusy = false; }
+}
 
 // 先擺好開局，再打開選單
 g = newGame(RED); scene.setBoard(g.board); hud(); drawRecord(); say('山水之間，對弈一局 🍵');
 openMenu(); startAmbience();
+online.autoResume().then(ok => { if (ok) $('menu').hidden = true; });
 if (location.hash === '#auto') { cfg.mode = 'watch'; cfg.fast = true; $('menu').hidden = true; startGame(); }
-window.__xq = { get g() { return g; }, scene, cfg, sound, screenOf: sq => scene.screenOf(sq), START, K };
+window.__legal = () => legalMoves(g.pos).map(m => [m & 127, m >> 7]);
+window.__xq = { get g() { return g; }, scene, cfg, sound, online, screenOf: sq => scene.screenOf(sq), START, K };

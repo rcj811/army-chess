@@ -20,6 +20,15 @@ const store = {
   del(k) { try { localStorage.removeItem('ac_' + k); } catch { /* 無法存取 */ } },
 };
 const params = new URLSearchParams(location.search);
+// 邀請連結 ?room=房號#pw=密碼：讀出密碼後從網址拿掉
+const INVITE_PW = (() => {
+  const m = location.hash.match(/(?:^#|&)pw=([^&]*)/);
+  let pw = '';
+  if (m) { history.replaceState(null, '', location.pathname + location.search); try { pw = decodeURIComponent(m[1]); } catch { /* 格式不對 */ } }
+  // 要轉址去 Google 登入時密碼會不見，先記在這個分頁裡
+  try { if (pw) sessionStorage.setItem('ac_invite', JSON.stringify([params.get('room'), pw])); else { const v = JSON.parse(sessionStorage.getItem('ac_invite') || 'null'); if (v && v[0] === params.get('room')) pw = v[1]; } } catch { /* 無法存取 */ }
+  return pw;
+})();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clone = o => JSON.parse(JSON.stringify(o));
 const LV = k => (LEVELS[k] ? LEVELS[k].name : '普通');
@@ -99,7 +108,7 @@ function route(rejoin) {
   if (location.hash === '#admin') { showAdmin(); return; }
   if (!G.cloud.user) { showLogin(rejoin); return; }
   if (rejoin) { showHome(); doJoin(rejoin.code, rejoin.password, store.get('name', '玩家')); return; }
-  if (params.get('room')) showJoin(params.get('room')); else showHome();
+  if (params.get('room')) showJoin(params.get('room'), INVITE_PW); else showHome();
 }
 window.addEventListener('hashchange', () => { if (G.cloud && location.hash === '#admin' && !inGame()) route(); });
 const inGame = () => (G.mode === 'local' || G.mode === 'online-game') && G.view && G.view.phase !== 'over';
@@ -167,8 +176,9 @@ function showHome() {
     <div class="title">陸軍棋</div>
     <div class="sub">3D 立體・暗棋裁判制 × 翻棋</div>
     <div><label for="nm">你的暱稱（可以自己改）</label><input id="nm" maxlength="12" value="${esc(name)}"></div>
-    <button class="primary" id="local">本機對戰（對電腦／同一台兩人）</button>
-    <div class="row"><button id="create">建立房間</button><button id="join">加入房間</button></div>
+    <button class="primary" id="local">對電腦（練習）</button>
+    <div class="row"><button id="create">🌐 建立房間</button><button id="join">🚪 加入房間</button></div>
+    <div class="small" style="text-align:center">跟朋友對戰：建立房間後把邀請連結傳給朋友，點開就能進房</div>
     ${last ? `<button class="ghost" id="rejoin" style="visibility:hidden">回到上次的房間 ${esc(last.code)}</button>` : ''}
     <div class="row"><button class="ghost" id="rules">📖 規則說明</button><button class="ghost" id="haudio">🎵 音樂與音效</button><button class="ghost" id="fb">💬 留言評分</button></div>
     <button class="ghost" id="club">🎲 回桌遊俱樂部（更多遊戲）</button>
@@ -202,7 +212,7 @@ function optionsHTML(cfg, kind, disabled = false) {
   const seg = (id, list, cur) => `<div class="seg" id="${id}">${list.map(([v, l]) => `<button ${d} data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   return `<label>玩法</label>${seg('o-mode', [['dark', '暗棋（裁判制）'], ['flip', '翻棋']], cfg.mode)}
     <div class="small">${cfg.mode === 'dark' ? '各自布陣，看不到對方的棋。撞上時由系統當裁判，只告訴你誰贏。' : '50 顆棋全部蓋著亂排，輪流「翻一顆」或「走一步」。第一個翻的人拿到翻出來的顏色。'}</div>
-    ${kind === 'local' ? `<label>對手</label>${seg('o-opp', [['ai', '電腦'], ['human', '同一台兩人'], ['watch', '電腦對電腦（觀戰）']], cfg.opp)}` : ''}
+    ${kind === 'local' ? `<label>對手</label>${seg('o-opp', [['ai', '電腦'], ['watch', '電腦對電腦（觀戰）']], cfg.opp)}` : ''}
     ${kind === 'local' && cfg.opp !== 'human' ? `<label>${cfg.opp === 'watch' ? '紅方電腦難度' : '電腦難度'}</label>${seg('o-level', Object.keys(LEVELS).map(k => [k, LEVELS[k].name]), cfg.level)}` : ''}
     ${kind === 'local' && cfg.opp === 'watch' ? `<label>藍方電腦難度</label>${seg('o-levelB', Object.keys(LEVELS).map(k => [k, LEVELS[k].name]), cfg.levelB)}` : ''}
     ${(kind === 'local' && cfg.opp === 'ai') || kind === 'online' ? `<label>${kind === 'online' ? '房主（你）執' : '你執'}${cfg.mode === 'flip' ? '（翻棋時代表先後手）' : ''}</label>${seg('o-side', [['red', '紅方・先手'], ['blue', '藍方・後手'], ['rand', '隨機']], cfg.side)}` : ''}
@@ -217,11 +227,12 @@ function bindOptions(cfg, redraw) {
 }
 function showSetup(kind) {
   const cfg = { ...SETUP_DEFAULT, ...store.get('setup', {}) };
+  if (cfg.opp === 'human') cfg.opp = 'ai';   // 同一台兩人已改成線上房間
   if (cfg.rv !== 2) { cfg.revealFlag = true; cfg.rv = 2; }   // 之前版本預設不亮，改回傳統規則
   const me = store.get('name', '玩家');
   const draw = () => {
     $ui.innerHTML = `<div class="screen"><div class="card">
-      <h2>${kind === 'local' ? '本機對戰' : '建立房間'}</h2>
+      <h2>${kind === 'local' ? '對電腦' : '建立房間'}</h2>
       ${optionsHTML(cfg, kind)}
       ${kind === 'online' ? `<label>對手</label><div class="seg" id="o-seat">${[['open', '等朋友加入'], ...Object.keys(LEVELS).map(k => [k, '電腦' + LEVELS[k].name])].map(([v, l]) => `<button data-v="${v}" class="${(cfg.seat || 'open') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <label for="pw">房間密碼（4～12 字）</label><input id="pw" maxlength="12" placeholder="朋友要輸入這組密碼才能進來" value="${esc(G.pwDraft || '')}">` : ''}
@@ -706,13 +717,13 @@ function gameOver(v) {
 }
 
 // ======================= 連線房間 =======================
-function showJoin(code) {
+function showJoin(code, pw0 = '') {
   stopGame();
   $ui.innerHTML = `<div class="screen"><div class="card stack">
     <h2>加入房間</h2>
     <div><label for="nm">你的暱稱</label><input id="nm" maxlength="12" value="${esc(defaultName())}"></div>
     <div><label for="code">房號</label><input id="code" inputmode="numeric" maxlength="6" value="${esc(code)}" placeholder="6 位數字"></div>
-    <div><label for="pw">密碼</label><input id="pw" maxlength="12"></div>
+    <div><label for="pw">密碼</label><input id="pw" maxlength="12" value="${esc(pw0)}"></div>
     <div class="err" id="err"></div>
     <div class="row"><button class="ghost" id="back">返回</button><button class="primary" id="go">加入</button></div>
   </div></div>`;
@@ -723,6 +734,7 @@ function showJoin(code) {
     store.set('name', nmEl.value.trim());
     await doJoin(document.getElementById('code').value, document.getElementById('pw').value.trim(), store.get('name'));
   });
+  if (code && pw0 && document.getElementById('nm').value.trim()) document.getElementById('go').click();
 }
 async function doJoin(code, pw, name) {
   const err = document.getElementById('err');
@@ -789,7 +801,8 @@ function renderLobby() {
   $ui.innerHTML = `<div class="screen"><div class="card">
     <div class="small" style="text-align:center">房號</div>
     <div class="code num">${esc(r.code)}</div>
-    <div class="row"><button id="copy">複製邀請（網址、房號${G.password ? '、密碼' : ''}）</button></div>
+    <div class="row"><button id="copy">📋 複製／分享邀請連結</button></div>
+    <div class="small" style="text-align:center">密碼：${esc(G.password || '')}　朋友點連結就能直接進房</div>
     <label for="rn">你的暱稱</label><div class="row"><input id="rn" maxlength="12" value="${esc(r.name)}"><button class="mini" id="rnbtn" style="flex:0 0 auto">改名</button></div>
     <label>玩家</label>
     ${r.seats.map((s, i) => {
@@ -816,7 +829,9 @@ function renderLobby() {
   });
   if (host) bindOptions(cfg, () => r.setSettings({ mode: cfg.mode, side: cfg.side, quietLimit: cfg.quietLimit, showFights: cfg.showFights, revealFlag: cfg.revealFlag, moveSec: cfg.moveSec }));
   on('copy', async () => {
-    const text = `一起來下陸軍棋！\n網址：${url}?room=${r.code}\n房號：${r.code}${G.password ? '\n密碼：' + G.password : ''}`;
+    const link = `${url}?room=${r.code}${G.password ? '#pw=' + encodeURIComponent(G.password) : ''}`;
+    const text = `一起來下陸軍棋！點連結直接進房：\n${link}\n（房號：${r.code}${G.password ? '・密碼：' + G.password : ''}）`;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: '陸軍棋', text }); return; } catch { /* 取消就改用複製 */ } }
     try { await navigator.clipboard.writeText(text); toast('已複製，貼給朋友吧！'); } catch { toast('無法自動複製，請手動告訴朋友房號'); }
   });
   on('rnbtn', async () => { const v = document.getElementById('rn').value.trim(); if (v) { store.set('name', v); await r.rename(v); toast('暱稱已更新'); } });

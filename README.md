@@ -76,3 +76,7 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 檔案：`src/rules.js` 規則（perft 驗證與標準值一致）、`src/ai.js` 電腦（alpha-beta＋迭代加深＋置換表＋空著裁剪＋靜態搜尋，架構參考 xqbase/xqwlight，程式自行撰寫）、`src/scene.js` 棋桌與動畫、`src/decor.js` 山水布景、`src/paint.js` 程式繪製的宣紙／山水／棋子字
 - 測試：`node xiangqi/test/rules.test.mjs`；難度比較：`node xiangqi/test/sim.mjs 2 hard normal 400`
 - 素材：山水、棋盤、棋子全部由程式繪製（畫法參考 LingDong-/shan-shui-inf，MIT）；介面字型為 GitHub lxgw/LxgwWenkaiTC「霞鶩文楷 TC」（SIL OFL 1.1），棋子與大字用 Yuji Boku（SIL OFL 1.1），都只保留用到的字；重新產生：`python3 scripts/xq-font.py LXGWWenKaiTC-Medium.ttf`、`python3 scripts/xq-brush.py YujiBoku-Regular.ttf`；授權檔在 `xiangqi/public/fonts/`
+
+## 線上房間（西瓜棋、山水象棋共用）
+
+`shared/online.js`：沿用陸軍棋的房間程式（`src/net.js`）與資料庫規則。房號＋密碼，或點邀請連結 `?room=房號#pw=密碼` 直接進房；房主的裝置驗證每一步，雙方畫面同步；重新整理會自動回到房間；可認輸、再來一局（交換先後）。這兩款和陸軍棋都已拿掉「同一台輪流」，保留對電腦。本機測試：網址加 `?net=local`，同一個瀏覽器開兩個分頁。
