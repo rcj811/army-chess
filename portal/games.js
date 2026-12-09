@@ -24,11 +24,17 @@ export const GAMES = [
     cat: ['strategy'], players: '2 人', time: '15～40 分', modes: ['電腦對手', '線上房間', '暗棋', '翻棋'],
     badge: '新遊戲', added: '2026-12-08',
   },
+  {
+    id: 'watermelon', name: '西瓜棋', sub: 'Q 版農場', icon: '🍉',
+    desc: '切開的大西瓜就是棋盤，Q 版西瓜子在農田裡對決！把對方圍到無路可走就能吃掉。',
+    url: 'watermelon/', img: 'img/watermelon.webp', color: '#e8394a',
+    cat: ['puzzle', 'family', 'strategy'], players: '2 人', time: '5～15 分', modes: ['電腦對手', '雙人同機', '3D 立體'],
+    badge: '新遊戲', added: '2026-12-09',
+  },
 ];
 
 // 還沒上架、先放在架上的預告（空格會自動補「新遊戲開發中」）
 export const COMING = [
-  { icon: '🃏', name: '神秘新遊戲', hint: '開發中，敬請期待' },
   { icon: '♟️', name: '下一款桌遊', hint: '想玩什麼？留言告訴我' },
 ];
 

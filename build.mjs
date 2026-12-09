@@ -30,3 +30,24 @@ html = html.replace('src="app.js"', `src="${app}"`).replace('href="style.css"', 
 writeFileSync('dist/index.html', html);
 console.log('entry', app);
 writeFileSync('dist/version.txt', VERSION + '\n');
+
+// ===== 桌遊俱樂部網站（dist-portal）：大廳首頁 + 西瓜棋 /watermelon/ =====
+rmSync('dist-portal', { recursive: true, force: true }); mkdirSync('dist-portal');
+cpSync('portal', 'dist-portal', { recursive: true });
+cpSync('watermelon/public', 'dist-portal/watermelon', { recursive: true });
+const ww = await esbuild.build({
+  entryPoints: { aiworker: 'watermelon/src/aiworker.js' }, bundle: true, format: 'esm', outdir: 'dist-portal/watermelon', minify: true, target: ['es2020'],
+  entryNames: 'chunks/[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const WM_WORKER = Object.keys(ww.metafile.outputs).find(f => /aiworker-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/watermelon/', '');
+const wr = await esbuild.build({
+  define: { __VERSION__: JSON.stringify(VERSION), __AIWORKER__: JSON.stringify(WM_WORKER) },
+  entryPoints: { app: 'watermelon/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/watermelon',
+  minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const wmApp = Object.keys(wr.metafile.outputs).find(f => /watermelon\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/watermelon/', '');
+let wmHtml = readFileSync('dist-portal/watermelon/index.html', 'utf8');
+wmHtml = wmHtml.replace('src="app.js"', `src="${wmApp}"`).replace('href="style.css"', `href="style.css?v=${wmApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
+writeFileSync('dist-portal/watermelon/index.html', wmHtml);
+writeFileSync('dist-portal/version.txt', VERSION + '\n');
+console.log('西瓜棋', wmApp, WM_WORKER);

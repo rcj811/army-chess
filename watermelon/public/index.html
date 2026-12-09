@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>西瓜棋｜桌遊俱樂部</title>
+<meta name="description" content="Q 版 3D 西瓜棋：西瓜當棋盤、西瓜子當棋子，雙人同樂或跟電腦對戰。">
+<meta name="theme-color" content="#5fae4a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 22a28 28 0 0 0 56 0z' fill='%232f7d32'/%3E%3Cpath d='M9 22a23 23 0 0 0 46 0z' fill='%23f03c4d'/%3E%3Cellipse cx='22' cy='31' rx='2.5' ry='4' fill='%23222'/%3E%3Cellipse cx='32' cy='37' rx='2.5' ry='4' fill='%23222'/%3E%3Cellipse cx='42' cy='31' rx='2.5' ry='4' fill='%23222'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"></div>
+
+<header class="top">
+  <div class="player b" id="pB"><span class="seed"></span><div><div class="who">黑籽</div><div class="dots"></div></div></div>
+  <div class="mid">
+    <div class="logo">🍉 西瓜棋</div>
+    <div class="moves" id="moves"></div>
+  </div>
+  <div class="player w" id="pW"><span class="seed"></span><div><div class="who">白籽</div><div class="dots"></div></div></div>
+</header>
+<div class="bubble" id="bubble"></div>
+
+<nav class="bar">
+  <a class="btn" href="../" title="回桌遊俱樂部">🏠<span>大廳</span></a>
+  <button class="btn" id="menuBtn" type="button">🎮<span>選單</span></button>
+  <button class="btn" id="undo" type="button">↩️<span>悔棋</span></button>
+  <button class="btn" id="hint" type="button">💡<span>提示</span></button>
+  <button class="btn" id="restart" type="button">🔄<span>重來</span></button>
+  <button class="btn" id="view" type="button">🎥<span>視角</span></button>
+  <button class="btn" id="rulesBtn" type="button">📖<span>規則</span></button>
+  <button class="btn" id="snd" type="button">🔊</button>
+</nav>
+<div class="ver" id="ver"></div>
+
+<div class="modal" id="menu" hidden>
+  <div class="card">
+    <button class="x" id="menuClose" type="button" aria-label="關閉">✕</button>
+    <h1>🍉 西瓜棋</h1>
+    <p class="lead">西瓜田裡的瓜子大作戰！把對方的瓜子圍到無路可走就能吃掉。</p>
+    <div class="modes">
+      <button type="button" data-mode="ai"><b>🤖 對電腦</b><small>挑戰四種難度</small></button>
+      <button type="button" data-mode="pvp"><b>👫 雙人同樂</b><small>同一台輪流下</small></button>
+      <button type="button" data-mode="watch"><b>🍿 電腦對打</b><small>看電腦怎麼下</small></button>
+    </div>
+    <div class="only for-ai">
+      <div class="row"><label>我執</label><div class="seg"><button type="button" data-human="1">⚫ 黑籽（先手）</button><button type="button" data-human="2">⚪ 白籽（後手）</button></div></div>
+      <div class="row"><label>難度</label><div class="seg" id="lvA"></div></div>
+      <div class="rec" id="rec"></div>
+    </div>
+    <div class="only for-pvp">
+      <div class="row"><label>⚫ 黑籽</label><input id="n1" maxlength="8"></div>
+      <div class="row"><label>⚪ 白籽</label><input id="n2" maxlength="8"></div>
+    </div>
+    <div class="only for-watch">
+      <div class="row"><label>⚫ 黑籽</label><div class="seg" id="lvB"></div></div>
+      <div class="row"><label>⚪ 白籽</label><div class="seg" id="lvW"></div></div>
+      <div class="row"><label></label><label class="chk"><input type="checkbox" id="fast"> 快轉</label></div>
+    </div>
+    <button class="go" id="go" type="button">開始下棋！</button>
+  </div>
+</div>
+
+<div class="modal" id="rules" hidden>
+  <div class="card">
+    <button class="x" id="rulesClose" type="button" aria-label="關閉">✕</button>
+    <h2>📖 西瓜棋怎麼玩</h2>
+    <ol class="rules">
+      <li>棋盤是一顆切開的大西瓜，上面有 <b>21 個點</b>，用線連起來。</li>
+      <li>雙方各有 <b>6 顆瓜子</b>：黑籽在下方、白籽在上方，<b>黑籽先走</b>。</li>
+      <li>輪到你時，選一顆自己的瓜子，<b>沿著線走一步</b>到相鄰的空點（綠圈就是可以走的地方）。</li>
+      <li>走完後，如果對方的瓜子（或連在一起的一群）<b>四周都被堵住、沒有空點可走</b>，就被圍吃掉，一次可以吃好幾顆！</li>
+      <li>把對方吃到<b>只剩 2 顆</b>，或讓對方<b>無路可走</b>，你就贏了。</li>
+      <li>連續 80 手都沒人吃子，或同一個局面出現第三次，算和局。</li>
+    </ol>
+    <p class="tip">💡 小技巧：大圓上的點只有 3 條路，最容易被圍；中間的點有 4 條路比較安全。</p>
+  </div>
+</div>
+
+<div class="modal" id="result" hidden>
+  <div class="card">
+    <h2 id="resTitle"></h2>
+    <p id="resSub"></p>
+    <div class="btns"><button class="go" id="again" type="button">再來一局</button><button class="go alt" id="toMenu" type="button">換模式</button></div>
+  </div>
+</div>
+
+<div id="loading"><div class="melon">🍉</div><div class="lt">西瓜田準備中…</div><div class="lbar"><i id="loadbar"></i></div></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

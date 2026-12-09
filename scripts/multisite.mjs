@@ -7,10 +7,13 @@ const game = Array.isArray(cfg.hosting) ? cfg.hosting[0] : cfg.hosting;
 cfg.hosting = [
   { ...game, site: pid },
   {
-    site: portal, public: 'portal', ignore: ['**/.*'],
+    site: portal, public: 'dist-portal', ignore: ['**/.*'],
     headers: [
       { source: '**', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
       { source: 'img/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
+      { source: 'watermelon/models/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
+      { source: 'watermelon/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: 'watermelon/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     ],
   },
 ];

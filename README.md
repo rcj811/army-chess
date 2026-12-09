@@ -44,3 +44,13 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 
 `portal/` 資料夾是遊戲大廳首頁（純 HTML/CSS/JS，不用建置），部署到同一個 Firebase 專案的第二個網站 `rcj-boardgame-club.web.app`。
 **要加新遊戲**：在 `portal/games.js` 的 `GAMES` 陣列加一筆，封面圖放到 `portal/img/`，推送後自動上線。
+
+## 西瓜棋（/watermelon/）
+
+`watermelon/` 是放在桌遊俱樂部網站底下的 Q 版 3D 西瓜棋：網址 `rcj-boardgame-club.web.app/watermelon/`。
+
+- 玩法：對電腦（簡單／普通／困難／大師）、雙人同機、電腦對打觀戰；悔棋、提示、轉視角
+- 規則：21 點、各 6 子，沿線走一步；把對方（相連的一群）圍到沒有空點就吃掉，可一次吃多顆；對方剩 2 子或無路可走就贏；80 手沒吃子或同局面出現 3 次為和局
+- 檔案：`src/rules.js` 規則、`src/ai.js` 電腦（alpha-beta 搜尋）、`src/scene.js` 西瓜棋盤與動畫、`src/seeds.js` Q 版瓜子、`src/farm.js` 農田與農夫
+- 測試：`node watermelon/test/rules.test.mjs`；難度比較：`node watermelon/test/sim.mjs 6 hard normal`
+- 素材（CC0）：Kenney「Mini Characters」Q 版農夫、「Nature Kit」作物／柵欄／樹、「Food Kit」西瓜，取自 GitHub series-ai/jam-ready-assets；西瓜棋盤、瓜子、拖拉機、稻草人、草帽、鋤頭、澆水壺由程式繪製
