@@ -32,3 +32,10 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - `src/net.js` 房間連線；`src/cloud.js` 登入、紀錄、留言
 - `src/main.js` 畫面與流程
 - `database.rules.json` 資料庫安全規則（每位玩家只讀得到自己的畫面）
+
+## 素材來源（皆為 CC0 公有領域，可自由使用）
+
+- Q 版士兵、工兵動作模型：Quaternius「Toon Shooter Game Kit」
+- 坦克：Quaternius「Tank Pack」；飛機：Quaternius「Airplane Pack」；炸彈：Quaternius「Platformer Pack」
+- 木箱：Kenney「Platformer Kit」
+- 無人機、飛彈發射車、地雷、軍旗、戰場布景由程式繪製

@@ -62,11 +62,15 @@ window.__R = R;
 let scene;
 function boot() {
   scene = new Scene3D(document.getElementById('stage'));
-  if (store.get('lowPower', false)) scene.setLowPower(true);
+  if (store.get('lowPower', matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600)) scene.setLowPower(true);   // 手機預設省電模式
   window.__scene = scene;
   scene.onCellClick = cell => onCell(cell);
   scene.onCellHold = cell => onHold(cell);
-  document.getElementById('loading').remove();
+  scene.onStep = (rail, first) => { if (rail) { if (first) sfx.rail(); } else sfx.step(); };
+  scene.onAmbient = name => { if (sfx[name] && !document.hidden) sfx[name](); };
+  const ld = document.getElementById('loading');
+  scene.onProgress = p => { ld.textContent = `載入戰場 ${Math.round(p * 100)}%`; };
+  scene.ready.then(() => ld.remove());
   // 首頁背景：示範布陣
   const demo = R.createGame({ mode: 'dark', players: [{ name: 'A' }, { name: 'B' }] });
   scene.preview = [aiSetup('hard'), null];
@@ -331,9 +335,11 @@ async function present(v, fast, opt) {
   const ev = v.ev;
   if (ev && ev.n === v.seq && !opt.cover) {
     render(true);
-    if (!fast) { eventSound(ev, v, 'start'); }
-    await scene.play(ev, prev, v, fast);
-    if (!fast) { eventSound(ev, v, 'end'); eventBanner(ev, v); }
+    await scene.play(ev, prev, v, fast, {
+      onCharge: () => sfx.charge(), onFlip: () => sfx.pop(), onDig: () => sfx.dig(),
+      onImpact: () => eventSound(ev, v, 'impact'), onResult: () => { eventSound(ev, v, 'result'); eventBanner(ev, v); },
+    });
+    if (!fast && ev.kind === 'resign') eventBanner(ev, v);
   } else scene.sync(v, viewSeat === 'all' ? 0 : viewSeat);
   if (v.phase === 'play' && prev.phase === 'setup') { sfx.bugle(); banner('⚔️', '開戰！', `${v.players[0].name}（紅）先走`, '#c8322b'); setMood('battle'); }
   render();
@@ -598,21 +604,23 @@ function tickTimer() {
 
 // ===== 事件的聲音與文字 =====
 function eventSound(ev, v, when) {
-  if (ev.kind === 'flip') { if (when === 'start') sfx.flip(); return; }
-  if (ev.kind === 'move') { if (when === 'start') (ev.path && ev.path.length > 2 ? sfx.rail() : sfx.step()); return; }
   if (ev.kind !== 'attack') return;
   const aT = v.pieces[ev.id].t, dT = v.pieces[ev.did].t;
-  if (when === 'start') { if (ev.path && ev.path.length > 2) sfx.rail(); setTimeout(() => sfx.charge(), ev.path && ev.path.length > 2 ? 250 : 0); return; }
-  const me = mySeatNow(); const myC = v.colorOf && me >= 0 ? v.colorOf[me] : null;
+  if (when === 'impact') {
+    if (aT === R.BOMB || dT === R.BOMB) sfx.boom();
+    else if (dT === R.MINE && ev.res === 'D') sfx.mine();
+    else if (dT === R.MINE && ev.res === 'A') sfx.dig();
+    else if (aT === 10 || aT === 11) sfx.zap();
+    else sfx.clash();
+    return;
+  }
+  // 結果：倒下的「咚」＋自己這邊輸贏的音效
   if (ev.res === 'F') { sfx.flag(); return; }
-  if (aT === R.BOMB || dT === R.BOMB) sfx.boom();
-  else if (dT === R.MINE && ev.res === 'D') sfx.mine();
-  else if (dT === R.MINE && ev.res === 'A') sfx.dig();
-  else if (aT === 10 || aT === 11) sfx.zap();
-  else sfx.clash();
-  if (myC == null) return;
+  setTimeout(() => sfx.ko(), 150);
+  const me = mySeatNow(); const myC = v.colorOf && me >= 0 ? v.colorOf[me] : null;
+  if (myC == null) { setTimeout(() => sfx.cheer(), 700); return; }
   const iAtk = v.pieces[ev.id].c === myC;
-  setTimeout(() => { if (ev.res === 'T') sfx.tie(); else if ((ev.res === 'A') === iAtk) sfx.win(); else sfx.lose(); }, 350);
+  setTimeout(() => { if (ev.res === 'T') sfx.tie(); else if ((ev.res === 'A') === iAtk) sfx.cheer(); else sfx.lose(); }, 650);
 }
 function eventBanner(ev, v) {
   if (ev.kind !== 'attack') { if (ev.kind === 'resign') banner('🏳️', `${v.players[ev.seat].name} 投降`, '', '#555'); return; }

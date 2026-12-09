@@ -81,6 +81,14 @@ export const sfx = {
   victory() { [523, 523, 523, 659, 784, 659, 784, 1046].forEach((f, i) => tone(f, i === 7 ? 0.9 : 0.2, { type: 'square', vol: 0.08, at: [0, .15, .3, .45, .7, .95, 1.1, 1.3][i] })); },
   defeat() { tone(300, 1.2, { type: 'sawtooth', vol: 0.1, slide: 0.3 }); },
   turn() { tone(988, 0.3, { type: 'sine', vol: 0.18 }); tone(1319, 0.45, { type: 'sine', vol: 0.13, at: 0.1 }); },
+  ko() { tone(600, 0.08, { type: 'square', vol: 0.1 }); tone(300, 0.5, { type: 'triangle', vol: 0.14, slide: 0.35, at: 0.06 }); },
+  cheer() { [660, 880, 1100].forEach((f, i) => tone(f, 0.12, { type: 'square', vol: 0.06, at: i * 0.08 })); noise(0.3, { at: 0.05, freq: 2500, q: 0.8, vol: 0.12 }); },
+  pop() { tone(300, 0.12, { type: 'sine', vol: 0.25, slide: 3 }); noise(0.06, { freq: 3000, vol: 0.2 }); },
+  alert() { tone(1200, 0.07, { type: 'square', vol: 0.06 }); tone(1600, 0.09, { type: 'square', vol: 0.06, at: 0.08 }); },
+  cannon() { noise(0.7, { freq: 400, sweep: 0.2, q: 0.6, vol: 0.18, type: 'lowpass' }); tone(60, 0.4, { type: 'sine', vol: 0.12, slide: 0.5 }); },
+  missile() { noise(2.2, { freq: 900, sweep: 2.5, q: 0.8, vol: 0.08 }); },
+  farboom() { noise(1.2, { freq: 260, sweep: 0.3, q: 0.6, vol: 0.14, type: 'lowpass' }); },
+  jet() { noise(4, { freq: 1500, sweep: 0.3, q: 0.5, vol: 0.05 }); },
   bugle() { [392, 523, 659, 784, 659, 784].forEach((f, i) => tone(f, i === 5 ? 0.6 : 0.16, { type: 'square', vol: 0.06, at: i * 0.14 })); },
 };
 
