@@ -31,6 +31,13 @@ export const GAMES = [
     cat: ['puzzle', 'family', 'strategy'], players: '2 人', time: '5～15 分', modes: ['電腦對手', '雙人同機', '3D 立體'],
     badge: '新遊戲', added: '2026-12-09',
   },
+  {
+    id: 'armor-alley', name: '飛狼突擊隊', sub: 'Armor Alley', icon: '🚁',
+    desc: '駕駛直升機、花錢派出坦克、飛彈車、步兵、工兵——護送運輸車衝進敵方基地！重現 1990 經典即時戰略。',
+    url: 'armor/', img: 'img/armor-alley.webp', color: '#3b82f6',
+    cat: ['strategy', 'party'], players: '1～2 人', time: '5～20 分', modes: ['電腦對手', '雙人同機', '即時戰略'],
+    badge: '新遊戲', added: '2026-12-09',
+  },
 ];
 
 // 還沒上架、先放在架上的預告（空格會自動補「新遊戲開發中」）

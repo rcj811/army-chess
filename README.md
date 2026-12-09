@@ -54,3 +54,11 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 檔案：`src/rules.js` 規則、`src/ai.js` 電腦（alpha-beta 搜尋）、`src/scene.js` 西瓜棋盤與動畫、`src/seeds.js` Q 版瓜子、`src/farm.js` 農田與農夫
 - 測試：`node watermelon/test/rules.test.mjs`；難度比較：`node watermelon/test/sim.mjs 6 hard normal`
 - 素材（CC0）：Kenney「Mini Characters」Q 版農夫、「Nature Kit」作物／柵欄／樹、「Food Kit」西瓜，取自 GitHub series-ai/jam-ready-assets；西瓜棋盤、瓜子、拖拉機、稻草人、草帽、鋤頭、澆水壺由程式繪製
+
+## 飛狼突擊隊（/armor/）
+
+致敬 1990《Armor Alley》的橫向捲軸直升機即時戰略，單一檔案 `armor/index.html`（Canvas 2D，每秒 120 次固定步長模擬），建置時直接複製到 `dist-portal/armor/`。
+
+- 單人 vs 電腦（簡單／普通／困難）、雙人同機分割畫面；鍵盤、原版 Mac 式滑鼠跟隨、手機觸控搖桿
+- 原版要素：坦克、飛彈車、步兵（佔碉堡）、工兵（修／搶砲台）、運輸車（衝進敵方基地獲勝、干擾敵方雷達）、防空氣球與鋼索、傘兵空投、智慧追蹤飛彈、躲雲失鎖、坦克輾步兵、停機坪補給
+- 測試：瀏覽器主控台 `__test.newGame('ai',1); __test.sim(600)` 可快速跑電腦對電腦

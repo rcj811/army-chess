@@ -49,5 +49,8 @@ const wmApp = Object.keys(wr.metafile.outputs).find(f => /watermelon\/app-[A-Z0-
 let wmHtml = readFileSync('dist-portal/watermelon/index.html', 'utf8');
 wmHtml = wmHtml.replace('src="app.js"', `src="${wmApp}"`).replace('href="style.css"', `href="style.css?v=${wmApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
 writeFileSync('dist-portal/watermelon/index.html', wmHtml);
+// 飛狼突擊隊（單一 HTML，不需打包）
+cpSync('armor', 'dist-portal/armor', { recursive: true });
+writeFileSync('dist-portal/armor/index.html', readFileSync('dist-portal/armor/index.html', 'utf8').replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
 writeFileSync('dist-portal/version.txt', VERSION + '\n');
 console.log('西瓜棋', wmApp, WM_WORKER);
