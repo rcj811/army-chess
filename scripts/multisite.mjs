@@ -1,0 +1,18 @@
+// 部署前把 firebase.json 改成兩個網站：陸軍棋（專案預設網站）＋ 桌遊俱樂部
+// 用法：node scripts/multisite.mjs <專案ID> <大廳網站ID>
+import fs from 'fs';
+const [pid, portal] = process.argv.slice(2);
+const cfg = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
+const game = Array.isArray(cfg.hosting) ? cfg.hosting[0] : cfg.hosting;
+cfg.hosting = [
+  { ...game, site: pid },
+  {
+    site: portal, public: 'portal', ignore: ['**/.*'],
+    headers: [
+      { source: '**', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+      { source: 'img/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
+    ],
+  },
+];
+fs.writeFileSync('firebase.json', JSON.stringify(cfg, null, 2));
+console.log('firebase.json 已設定兩個網站：', pid, portal);

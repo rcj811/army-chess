@@ -36,10 +36,17 @@ jobs:
           PID=$(node -e "const j=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(!j.private_key||!j.project_id)process.exit(2);process.stdout.write(j.project_id)" "$RUNNER_TEMP/sa.json") || { echo '::error::FIREBASE_SERVICE_ACCOUNT 不是有效的服務帳戶金鑰 JSON，請重新貼上整個 .json 檔內容'; exit 1; }
           echo "Firebase 專案：$PID"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          # 桌遊俱樂部（遊戲大廳）放在同一個專案的第二個網站；第一次部署時自動建立
+          PORTAL_SITE=rcj-boardgame-club
+          if ! npx --yes firebase-tools@13 hosting:sites:get "$PORTAL_SITE" --project "$PID" --non-interactive >/dev/null 2>&1; then
+            npx --yes firebase-tools@13 hosting:sites:create "$PORTAL_SITE" --project "$PID" --non-interactive || { echo "::error::無法建立網站 $PORTAL_SITE（名稱可能被別人用了），請改 deploy.yml 裡的 PORTAL_SITE"; exit 1; }
+          fi
+          node scripts/multisite.mjs "$PID" "$PORTAL_SITE"
           npx --yes firebase-tools@13 deploy --only hosting --project "$PID" --non-interactive
           npx --yes firebase-tools@13 deploy --only database --project "$PID" --non-interactive || { echo '::error::資料庫規則部署失敗：請確認 Firebase 主控台已建立 Realtime Database'; exit 1; }
           echo "已部署版本：$(cat dist/version.txt)"
-          echo "網址：https://$PID.web.app"
+          echo "陸軍棋網址：https://$PID.web.app"
+          echo "桌遊俱樂部網址：https://$PORTAL_SITE.web.app"
       - name: 尚未設定部署金鑰
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

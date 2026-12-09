@@ -39,3 +39,8 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 坦克：Quaternius「Tank Pack」；飛機：Quaternius「Airplane Pack」；炸彈：Quaternius「Platformer Pack」
 - 木箱：Kenney「Platformer Kit」
 - 無人機、飛彈發射車、地雷、軍旗、戰場布景由程式繪製
+
+## 桌遊俱樂部（遊戲大廳）
+
+`portal/` 資料夾是遊戲大廳首頁（純 HTML/CSS/JS，不用建置），部署到同一個 Firebase 專案的第二個網站 `rcj-boardgame-club.web.app`。
+**要加新遊戲**：在 `portal/games.js` 的 `GAMES` 陣列加一筆，封面圖放到 `portal/img/`，推送後自動上線。

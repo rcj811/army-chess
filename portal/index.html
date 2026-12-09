@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>桌遊俱樂部｜免費線上桌遊</title>
+<meta name="description" content="桌遊俱樂部：台灣大富翁、3D 陸軍棋……免費線上桌遊，可以跟電腦或朋友一起玩。">
+<meta name="theme-color" content="#0f3a2a">
+<meta property="og:title" content="桌遊俱樂部">
+<meta property="og:description" content="免費線上桌遊，跟電腦或朋友一起玩！">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='10' fill='%23fff' stroke='%23c8322b' stroke-width='4'/%3E%3Ccircle cx='22' cy='22' r='5' fill='%23c8322b'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23c8322b'/%3E%3Ccircle cx='42' cy='42' r='5' fill='%23c8322b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="felt" aria-hidden="true"></div>
+<div class="props" id="props" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="marquee">
+    <div class="bulbs" id="bulbs" aria-hidden="true"></div>
+    <div class="sign">
+      <div class="kicker">★ 歡迎光臨 ★</div>
+      <h1>桌遊俱樂部</h1>
+      <p class="tagline">免費線上桌遊・跟電腦或朋友一起玩</p>
+    </div>
+  </div>
+  <div class="dice-pair" aria-hidden="true">
+    <div class="die" id="die1"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6"></i></div>
+    <div class="die d2" id="die2"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6"></i></div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <a class="lucky" href="#" id="lucky">🎰 今天玩什麼？隨機挑一款！</a>
+</header>
+
+<main>
+  <section id="recentWrap" class="shelf-wrap" hidden>
+    <h2 class="shelf-title"><span>🕹️</span> 最近玩過</h2>
+    <div class="recent" id="recent"></div>
+  </section>
+
+  <section class="shelf-wrap">
+    <div class="shelf-head">
+      <h2 class="shelf-title"><span>🎮</span> 遊戲架</h2>
+      <nav class="chips" id="cats" aria-label="分類"></nav>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-row">
+    <span>🎲 更多遊戲陸續上架中</span>
+    <button class="sound" id="sound" type="button" aria-label="音效開關">🔊 音效</button>
+  </div>
+  <div class="small">遊戲中的 3D 模型部分來自 Quaternius、Kenney（CC0 公有領域）</div>
+</footer>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+// 桌遊俱樂部的遊戲清單 ── 以後要加新遊戲，在這個陣列加一筆就好
+// 欄位說明：
+//   id      英文代號（不重複）
+//   name    遊戲名稱            sub   副標題
+//   desc    一兩句介紹          url   遊戲網址
+//   img     封面圖（放在 img/ 資料夾，建議 880×540 的 .webp）
+//   color   主題色（卡片邊框、按鈕）   icon  沒有封面圖時顯示的圖示
+//   cat     分類：strategy 策略、family 家庭、party 派對、puzzle 益智（可多個）
+//   players 人數              time  一局大約多久
+//   modes   玩法標籤          badge 角標（熱門、新遊戲…，可省略）
+//   added   上架日期（YYYY-MM-DD，30 天內會自動顯示「新上架」）
+export const GAMES = [
+  {
+    id: 'monopoly', name: '台灣大富翁', sub: '現金流', icon: '🎲',
+    desc: '走遍台灣各縣市買地蓋房子，還要學會投資理財——被動收入超過每月支出就贏！',
+    url: 'https://taiwan-monopoly-7ddd6.web.app/', img: 'img/monopoly.webp', color: '#e0a21e',
+    cat: ['family', 'strategy'], players: '2～6 人', time: '30～90 分', modes: ['電腦對手', '線上房間', '3D 立體'],
+    badge: '熱門', added: '2026-12-01',
+  },
+  {
+    id: 'army-chess', name: '陸軍棋', sub: '3D 戰場', icon: '🪖',
+    desc: 'Q 版士兵在戰場上布陣廝殺！暗棋裁判制或翻棋，奪下對方軍旗就贏。',
+    url: 'https://army-chess-knox.web.app/', img: 'img/army-chess.webp', color: '#c8322b',
+    cat: ['strategy'], players: '2 人', time: '15～40 分', modes: ['電腦對手', '線上房間', '暗棋', '翻棋'],
+    badge: '新遊戲', added: '2026-12-08',
+  },
+];
+
+// 還沒上架、先放在架上的預告（空格會自動補「新遊戲開發中」）
+export const COMING = [
+  { icon: '🃏', name: '神秘新遊戲', hint: '開發中，敬請期待' },
+  { icon: '♟️', name: '下一款桌遊', hint: '想玩什麼？留言告訴我' },
+];
+
+export const CATS = [['all', '全部'], ['strategy', '策略'], ['family', '家庭'], ['party', '派對'], ['puzzle', '益智']];
