@@ -1,6 +1,6 @@
-// 山水布景：水榭平台、湖面、遠山長卷、奇峰、涼亭、松樹、太湖石、荷花、小舟、仙鶴、落花、雲霧
+// 山水布景：湖面、遠山長卷、奇峰、涼亭、松樹、太湖石、荷花、小舟、仙鶴、落花、雲霧
 import * as THREE from 'three';
-import { panorama, woodTexture, rng, canvas } from './paint.js';
+import { panorama, rng, canvas } from './paint.js';
 
 const tex = (cv, srgb = true) => { const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const lam = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
@@ -21,10 +21,10 @@ export function buildDecor(scene, { lite = false } = {}) {
 
   // ===== 湖面 =====
   const [wc, wg] = canvas(512, 512);
-  wg.fillStyle = '#d3d6c6'; wg.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 240; i++) { wg.strokeStyle = `rgba(70,80,70,${0.05 + r() * 0.12})`; wg.lineWidth = 1 + r() * 1.5; const x = r() * 512, y = r() * 512, l = 20 + r() * 70; wg.beginPath(); wg.moveTo(x, y); wg.quadraticCurveTo(x + l / 2, y - 3, x + l, y); wg.stroke(); }
+  wg.fillStyle = '#ebe7dd'; wg.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 240; i++) { wg.strokeStyle = `rgba(40,40,38,${0.03 + r() * 0.08})`; wg.lineWidth = 1 + r() * 1.5; const x = r() * 512, y = r() * 512, l = 20 + r() * 70; wg.beginPath(); wg.moveTo(x, y); wg.quadraticCurveTo(x + l / 2, y - 3, x + l, y); wg.stroke(); }
   const wt = tex(wc); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(26, 26);
-  const water = new THREE.Mesh(new THREE.CircleGeometry(150, 64), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.25, metalness: 0.1, color: 0xe6e8dc }));
+  const water = new THREE.Mesh(new THREE.CircleGeometry(150, 64), new THREE.MeshLambertMaterial({ map: wt, color: 0xffffff }));
   water.rotation.x = -Math.PI / 2; water.position.y = -0.9; water.receiveShadow = true; g.add(water);
   upd.push((t) => { wt.offset.set(t * 0.004, t * 0.002); });
 
@@ -84,35 +84,15 @@ export function buildDecor(scene, { lite = false } = {}) {
   ring(lite ? 11 : 15, 27, 40, 10, 26, 300);
   ring(lite ? 9 : 13, 55, 85, 22, 42, 700);
 
-  // ===== 水榭平台（木頭地板＋紅欄杆） =====
-  const plank = tex(woodTexture(512, 512, { base: '#8a5a36', dark: '50,28,12', seed: 11, rings: 70 }));
-  plank.wrapS = plank.wrapT = THREE.RepeatWrapping; plank.repeat.set(3, 3);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(18.6, 0.5, 15.2), std(0xffffff, { map: plank, roughness: 0.8 }));
-  deck.position.y = -0.25; deck.receiveShadow = true; g.add(deck);
-  const stone = std(0x9a978c, { roughness: 0.95 });
-  for (const [x, z] of [[-8.6, -6.8], [8.6, -6.8], [-8.6, 6.8], [8.6, 6.8], [0, -6.8], [0, 6.8]]) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 2, 10), stone); p.position.set(x, -1.4, z); g.add(p);
-  }
-  const lacquer = std(0x8e1f17, { roughness: 0.45 });
-  const railY = 0.55;
-  const rail = (x0, z0, x1, z1) => {
-    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.round(len / 2);
-    for (let i = 0; i <= n; i++) {
-      const k = i / n, post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.2, 0.22), lacquer);
-      post.position.set(x0 + (x1 - x0) * k, 0.6, z0 + (z1 - z0) * k); post.castShadow = true; g.add(post);
-    }
-    for (const y of [railY, 1.1]) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(len, 0.12, 0.12), lacquer);
-      b.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); b.rotation.y = -Math.atan2(z1 - z0, x1 - x0); g.add(b);
-    }
-  };
-  // 圍欄拿掉了，水榭四面開闊
+  // （水榭木平台已拿掉：棋盤直接浮在雲水之上）
+  const stone = std(0x8f8c84, { roughness: 0.95 });
+  const lacquer = std(0x34312d, { roughness: 0.6 });   // 涼亭柱子改墨色
 
   // ===== 涼亭（左後方） =====
   const pav = new THREE.Group(); pav.position.set(-17.5, 0, -13); pav.rotation.y = 0.5; g.add(pav);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 1.2, 6), stone); base.position.y = -0.4; pav.add(base);
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 4.2, 8), lacquer); c.position.set(Math.cos(a) * 3.3, 2.3, Math.sin(a) * 3.3); c.castShadow = true; pav.add(c); }
-  const roofMat = std(0x2c2f2c, { roughness: 0.7, side: THREE.DoubleSide });
+  const roofMat = std(0x232321, { roughness: 0.7, side: THREE.DoubleSide });
   const roofGeo = new THREE.ConeGeometry(5.2, 2.6, 6, 4, true);
   { // 屋簷往上翹
     const p = roofGeo.attributes.position;
@@ -120,20 +100,20 @@ export function buildDecor(scene, { lite = false } = {}) {
     roofGeo.computeVertexNormals();
   }
   const roof = new THREE.Mesh(roofGeo, roofMat); roof.position.y = 5.6; roof.castShadow = true; pav.add(roof);
-  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), std(0xc9a43b, { metalness: 0.6, roughness: 0.3 })); tip.position.y = 7.05; pav.add(tip);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), std(0x2a2826)); tip.position.y = 7.05; pav.add(tip);
   const plaque = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.6, 0.08), lacquer); plaque.position.set(0, 4.1, 3.0); pav.add(plaque);
 
   // ===== 松樹（右後方，水墨風） =====
   const pine = (x, z, s) => {
     const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); g.add(t);
     const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.6, 2, 0.2), new THREE.Vector3(-0.4, 4, -0.1), new THREE.Vector3(0.8, 6.2, 0.3), new THREE.Vector3(2.2, 7.4, 0.2)]);
-    const trunk = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.32, 8), std(0x4a3a2c, { roughness: 1 })); trunk.castShadow = true; t.add(trunk);
+    const trunk = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.32, 8), std(0x2e2b28, { roughness: 1 })); trunk.castShadow = true; t.add(trunk);
     const leafMat = std(0x262a26, { roughness: 1, flatShading: true });
     const pads = [[2.4, 7.5, 0.2, 2.4], [-0.6, 6.1, 0.2, 2.0], [1.4, 5.2, -0.5, 1.7], [-1.2, 4.2, 0.4, 1.5], [3.8, 7.2, 0.4, 1.4], [0.6, 8.1, -0.2, 1.6]];
     for (const [px, py, pz, ps] of pads) {
       const pad = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), leafMat);
       pad.scale.set(ps * 1.3, ps * 0.32, ps); pad.position.set(px, py, pz); pad.castShadow = true; t.add(pad);
-      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, ps * 1.2, 5), std(0x4a3a2c)); br.position.set(px * 0.7, py - 0.15, pz * 0.7); br.rotation.z = -Math.atan2(px, 3) * 0.8; t.add(br);
+      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, ps * 1.2, 5), std(0x2e2b28)); br.position.set(px * 0.7, py - 0.15, pz * 0.7); br.rotation.z = -Math.atan2(px, 3) * 0.8; t.add(br);
     }
     return t;
   };
@@ -141,7 +121,7 @@ export function buildDecor(scene, { lite = false } = {}) {
   upd.push(t => { p1.rotation.z = Math.sin(t * 0.6) * 0.008; p2.rotation.z = Math.sin(t * 0.7 + 1) * 0.01; });
 
   // ===== 太湖石 =====
-  const rockMat = std(0x8f8e86, { roughness: 1, flatShading: true });
+  const rockMat = std(0x6c6a65, { roughness: 1, flatShading: true });
   const rock = (x, y, z, s, seed) => {
     const geo = new THREE.IcosahedronGeometry(1, 2); const p = geo.attributes.position; const rr = rng(seed);
     for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i); const k = 0.7 + Math.sin(v.x * 3 + seed) * 0.15 + Math.cos(v.y * 4 + seed) * 0.12 + rr() * 0.12; v.multiplyScalar(k); v.y *= 1.6; p.setXYZ(i, v.x, v.y, v.z); }
@@ -151,8 +131,8 @@ export function buildDecor(scene, { lite = false } = {}) {
   rock(11.4, 0.3, -6.2, 1.4, 3); rock(12.4, -0.2, -3.6, 0.8, 7); rock(-11.2, -0.2, -2, 1.2, 5); rock(-11.8, -0.4, 9.6, 1.6, 9); rock(12.6, -0.3, 9.2, 1.1, 11); rock(-12.4, -0.3, -8.8, 0.9, 13);
 
   // ===== 荷花荷葉 =====
-  const leafMat = std(0x5e6a5a, { roughness: 0.9, side: THREE.DoubleSide });
-  const petalMat = std(0xf2b8c0, { roughness: 0.7, side: THREE.DoubleSide });
+  const leafMat = std(0x4c524c, { roughness: 0.95, side: THREE.DoubleSide });
+  const petalMat = std(0xf3e4e2, { roughness: 0.8, side: THREE.DoubleSide });
   const lotusSpots = [];
   for (let i = 0; i < (lite ? 26 : 44); i++) {
     const a = r() * Math.PI * 2, d = 10.5 + r() * 14;
@@ -164,7 +144,7 @@ export function buildDecor(scene, { lite = false } = {}) {
     if (r() < 0.4) {
       const fl = new THREE.Group(); fl.position.set(x + 0.4, -0.7, z + 0.3); g.add(fl);
       for (let k = 0; k < 8; k++) { const pt = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6, 0, Math.PI), petalMat); pt.scale.set(0.6, 1.4, 0.6); pt.position.set(Math.cos(k * 0.785) * 0.18, 0.3, Math.sin(k * 0.785) * 0.18); pt.rotation.set(Math.sin(k * 0.785) * 0.5, k * 0.785, -Math.cos(k * 0.785) * 0.5); fl.add(pt); }
-      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.08, 0.1, 10), std(0xd9c24a)); core.position.y = 0.35; fl.add(core);
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.08, 0.1, 10), std(0xb9b29a)); core.position.y = 0.35; fl.add(core);
     }
   }
   upd.push(t => { lotusSpots.forEach((l, i) => { l.position.y = -0.86 + Math.sin(t * 0.8 + i) * 0.015; }); });
@@ -231,8 +211,8 @@ export function buildDecor(scene, { lite = false } = {}) {
 
   // ===== 梅花瓣飄落 =====
   const [pc, pg] = canvas(64, 64);
-  pg.fillStyle = '#f4c6cc'; pg.beginPath(); pg.ellipse(32, 32, 26, 16, 0.5, 0, 6.28); pg.fill();
-  pg.fillStyle = 'rgba(200,60,80,.5)'; pg.beginPath(); pg.arc(30, 32, 5, 0, 6.28); pg.fill();
+  pg.fillStyle = '#e9e4de'; pg.beginPath(); pg.ellipse(32, 32, 26, 16, 0.5, 0, 6.28); pg.fill();
+  pg.fillStyle = 'rgba(60,58,55,.45)'; pg.beginPath(); pg.arc(30, 32, 5, 0, 6.28); pg.fill();
   const NPET = lite ? 60 : 140;
   const pgeo = new THREE.BufferGeometry(); const pp = new Float32Array(NPET * 3); const pv = [];
   for (let i = 0; i < NPET; i++) { pp[i * 3] = (r() - 0.5) * 34; pp[i * 3 + 1] = r() * 14; pp[i * 3 + 2] = (r() - 0.5) * 26; pv.push([0.2 + r() * 0.4, r() * 6, 0.4 + r() * 0.5]); }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { rowOf, colOf, side, pieceName, RED, BLACK, N, R, C, K } from './rules.js';
-import { boardTexture, pieceFace, bannerText, roundSeal, woodTexture, canvas, FONT } from './paint.js';
+import { boardTexture, pieceFace, bannerText, roundSeal, canvas, FONT } from './paint.js';
 import { buildDecor } from './decor.js';
 
 export const TOP = 1.25;                 // 棋盤表面高度
@@ -22,8 +22,8 @@ export class Scene3D {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02;
     el.appendChild(r.domElement);
     const sc = this.scene = new THREE.Scene();
-    sc.background = new THREE.Color(0xefebe2);
-    sc.fog = new THREE.Fog(0xefebe2, 48, 175);
+    sc.background = new THREE.Color(0xeeeae0);
+    sc.fog = new THREE.Fog(0xeeeae0, 40, 160);
     const cam = this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
     cam.position.set(0, 9.4, 14.4);
     const ctl = this.controls = new OrbitControls(cam, r.domElement);
@@ -92,51 +92,27 @@ export class Scene3D {
   }
 
   // ===== 紅木棋桌 + 宣紙棋盤 + 收子漆盤 =====
+  // ===== 棋盤：像一幅裱好的畫，浮在雲水之上（不用木頭） =====
   buildTable() {
     const sc = this.scene;
-    const rosewood = tex(woodTexture(1024, 512, { base: '#5a2a1c', dark: '25,8,4', seed: 21, rings: 90 }));
-    const woodMat = new THREE.MeshStandardMaterial({ map: rosewood, roughness: 0.42, metalness: 0.05 });
-    // 桌面
-    const top = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.35, 12.6), woodMat); top.position.y = 0.72; top.castShadow = true; top.receiveShadow = true; sc.add(top);
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(15.9, 0.14, 13.0), woodMat); lip.position.y = 0.52; sc.add(lip);
-    // 桌腳（馬蹄足）
-    for (const [x, z] of [[-7.3, -5.8], [7.3, -5.8], [-7.3, 5.8], [7.3, 5.8]]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.9, 10), woodMat); leg.position.set(x, 0.1, z); leg.castShadow = true; sc.add(leg);
-      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 6), woodMat); foot.position.set(x + Math.sign(x) * 0.08, -0.32, z + Math.sign(z) * 0.08); foot.scale.y = 0.6; sc.add(foot);
-    }
-    // 棋盤：厚木框 + 宣紙面
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x7a2418, roughness: 0.35 });
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.32, 11.4), frameMat); frame.position.y = TOP - 0.17; frame.castShadow = true; frame.receiveShadow = true; sc.add(frame);
-    const gold = new THREE.Mesh(new THREE.BoxGeometry(9.86, 0.04, 11.06), new THREE.MeshStandardMaterial({ color: 0xc8a24a, metalness: 0.7, roughness: 0.3 })); gold.position.y = TOP - 0.035; sc.add(gold);
+    // 裱邊：淡米色綾布＋墨色細邊
+    const silk = new THREE.MeshStandardMaterial({ color: 0xd8d1c0, roughness: 0.9 });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(10.3, 0.22, 11.5), silk); frame.position.y = TOP - 0.12; frame.castShadow = true; frame.receiveShadow = true; sc.add(frame);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(9.86, 0.04, 11.06), new THREE.MeshStandardMaterial({ color: 0x2a2826, roughness: 0.8 })); edge.position.y = TOP - 0.035; sc.add(edge);
     const face = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 10.8), new THREE.MeshLambertMaterial({ map: tex(boardTexture(this.lite ? 150 : 210)) }));
     face.rotation.x = -Math.PI / 2; face.position.y = TOP + 0.002; face.receiveShadow = true; sc.add(face);
-    // 兩側的漆盤（放吃掉的子）
-    const trayMat = new THREE.MeshStandardMaterial({ color: 0x1f1a17, roughness: 0.3 });
-    const rim = new THREE.MeshStandardMaterial({ color: 0x8e1f17, roughness: 0.4 });
+    // 兩側放吃掉棋子的宣紙小冊頁（取代木盤）
+    const [pc, pg] = canvas(256, 512);
+    pg.fillStyle = '#f1ede3'; pg.fillRect(0, 0, 256, 512);
+    for (let i = 0; i < 300; i++) { pg.fillStyle = `rgba(120,100,70,${Math.random() * 0.06})`; pg.fillRect(Math.random() * 256, Math.random() * 512, 2, 2); }
+    pg.strokeStyle = 'rgba(30,28,25,.85)'; pg.lineWidth = 5; pg.strokeRect(10, 10, 236, 492); pg.lineWidth = 1.5; pg.strokeRect(20, 20, 216, 472);
+    const matMat = new THREE.MeshLambertMaterial({ map: tex(pc) });
     this.trays = {};
     for (const [s, x, z] of [[RED, 6.35, 2.6], [BLACK, -6.35, -2.6]]) {
-      const tr = new THREE.Group(); tr.position.set(x, 0.9, z); sc.add(tr);
-      const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 4.6), trayMat); b.receiveShadow = true; tr.add(b);
-      for (const [w, d, px, pz] of [[2.4, 0.1, 0, 2.35], [2.4, 0.1, 0, -2.35], [0.1, 4.8, 1.15, 0], [0.1, 4.8, -1.15, 0]]) {
-        const e = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, d), rim); e.position.set(px, 0.08, pz); tr.add(e);
-      }
+      const tr = new THREE.Group(); tr.position.set(x, TOP - 0.16, z); sc.add(tr);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 4.6), [silk, silk, matMat, silk, silk, silk]); m.castShadow = true; m.receiveShadow = true; tr.add(m);
       this.trays[s] = tr;
     }
-    // 桌上的茶具（裝飾）
-    const porcelain = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.25 });
-    const blue = new THREE.MeshStandardMaterial({ color: 0x2b4f8a, roughness: 0.3 });
-    const pot = new THREE.Group(); pot.position.set(-6.4, 0.9, 4.3); sc.add(pot);
-    const potB = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), porcelain); potB.scale.y = 0.8; potB.position.y = 0.38; potB.castShadow = true; pot.add(potB);
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.035, 6, 24), blue); band.rotation.x = Math.PI / 2; band.position.y = 0.4; pot.add(band);
-    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 6), blue); lid.position.y = 0.78; lid.scale.y = 0.6; pot.add(lid);
-    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 0.5, 8), porcelain); spout.position.set(0.55, 0.45, 0); spout.rotation.z = -0.9; pot.add(spout);
-    for (let i = 0; i < 2; i++) { const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.14, 0.22, 14), porcelain); cup.position.set(-5.6 + i * 0.5, 1.01, 5.2 - i * 0.2); cup.castShadow = true; sc.add(cup); }
-    // 香爐冒煙
-    const censer = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.4, 3 * 6), new THREE.MeshStandardMaterial({ color: 0x8a6a2a, metalness: 0.7, roughness: 0.35 }));
-    censer.position.set(6.6, 1.1, -4.6); censer.castShadow = true; sc.add(censer);
-    const [sc2, sg] = canvas(64, 64); const gr = sg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(120,120,115,.5)'); gr.addColorStop(1, 'rgba(120,120,115,0)'); sg.fillStyle = gr; sg.fillRect(0, 0, 64, 64);
-    const smokeMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(sc2), transparent: true, depthWrite: false });
-    this.smoke = Array.from({ length: 10 }, (_, i) => { const s = new THREE.Sprite(smokeMat.clone()); s.userData.t = i / 10; sc.add(s); return s; });
   }
 
   buildMaterials() {
