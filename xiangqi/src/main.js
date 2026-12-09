@@ -206,6 +206,11 @@ $('hint').onclick = async () => {
 };
 $('restart').onclick = () => { if (!g.history.length || confirm('重新開始這一局？')) startGame(); };
 $('view').onclick = () => scene.viewFrom(scene.view === RED ? BLACK : RED);
+// 視角：俯瞰（好下棋）／山水（斜看風景）
+let camMode = store.get('cam', 'top');
+const drawCam = () => { $('cam').innerHTML = camMode === 'top' ? '🏞️<span>山水</span>' : '⬇️<span>俯瞰</span>'; $('cam').title = camMode === 'top' ? '切換成斜看山水' : '切換成俯瞰棋盤'; };
+scene.setCamMode(camMode); drawCam();
+$('cam').onclick = () => { camMode = camMode === 'top' ? 'scenic' : 'top'; store.set('cam', camMode); scene.setCamMode(camMode); drawCam(); sfx.select(); };
 $('again').onclick = () => startGame();
 $('toMenu').onclick = () => { $('result').hidden = true; openMenu(); };
 $('menuBtn').onclick = () => openMenu();
@@ -219,7 +224,8 @@ $('resign').onclick = () => {
   if (cfg.mode === 'watch' || !confirm(`${SIDE_NAME[me]}要認輸嗎？`)) return;
   $('record').hidden = true; gen++; g.over = true; g.winner = -me; g.reason = 'resign'; busy = false; finish();
 };
-const drawSnd = () => { $('snd').textContent = sound.on ? '🔊' : '🔇'; };
+const drawSnd = () => { $('snd').innerHTML = (sound.on ? '🔊' : '🔇') + '<span>音效</span>'; $('mus').innerHTML = (sound.music ? '🎵' : '🔕') + '<span>音樂</span>'; $('mus').classList.toggle('off', !sound.music); };
+$('mus').onclick = () => { sound.toggleMusic(); drawSnd(); };
 $('snd').onclick = () => { sound.toggle(); sound.unlock(); drawSnd(); sfx.select(); };
 drawSnd();
 addEventListener('pointerdown', () => sound.unlock(), { once: true });
@@ -254,6 +260,6 @@ $('lvA').innerHTML = lvBtns('level'); $('lvR').innerHTML = lvBtns('wr'); $('lvB'
 
 // 先擺好開局，再打開選單
 g = newGame(RED); scene.setBoard(g.board); hud(); drawRecord(); say('山水之間，對弈一局 🍵');
-openMenu();
+openMenu(); startAmbience();
 if (location.hash === '#auto') { cfg.mode = 'watch'; cfg.fast = true; $('menu').hidden = true; startGame(); }
-window.__xq = { get g() { return g; }, scene, cfg, screenOf: sq => scene.screenOf(sq), START, K };
+window.__xq = { get g() { return g; }, scene, cfg, sound, screenOf: sq => scene.screenOf(sq), START, K };

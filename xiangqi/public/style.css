@@ -99,3 +99,10 @@ button { font: inherit; cursor: pointer; color: inherit; }
   .bubble { top: calc(max(8px, env(safe-area-inset-top)) + 64px); font-size: 15px; }
   .moves { max-width: 34vw; font-size: 12px; }
 }
+
+/* 橫向畫面：提示放到棋盤左邊的空白處，不要蓋到棋子 */
+@media (min-aspect-ratio: 5/4) {
+  .bubble { top: 50%; left: max(12px, env(safe-area-inset-left)); transform: translateY(-50%) scale(.9); white-space: normal; max-width: min(23vw, 300px); text-align: center; line-height: 1.4; }
+  .bubble.show { transform: translateY(-50%) scale(1); }
+  @keyframes pop { 0% { transform: translateY(-50%) scale(.6); } 70% { transform: translateY(-50%) scale(1.12); } }
+}

@@ -1,5 +1,6 @@
 // 音效：全部用程式合成（古箏撥弦、木頭落子、銅鑼）
-let ac = null, on = true, zhengTimer = null;
+import { music } from './music.js';
+let ac = null, on = true;
 try { on = localStorage.getItem('xq_sound') !== '0'; } catch { /* 無痕 */ }
 const ctx = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; };
 let unlocked = false;
@@ -59,20 +60,25 @@ export const sfx = {
   draw: () => [2, 4, 2].forEach((n, i) => pluck(PENTA[n], 0.16, i * 0.2)),
 };
 
-// 背景：偶爾撥幾個古箏音，像有人在遠處彈琴
+// 背景音樂（古箏、竹笛、琵琶）
+let musicOn = true;
+try { musicOn = localStorage.getItem('xq_music') !== '0'; } catch { /* 無痕 */ }
+let wantMusic = false;
 export function startAmbience() {
-  if (zhengTimer) return;
-  const play = () => {
-    if (on && unlocked && !document.hidden) {
-      const n = 2 + Math.floor(Math.random() * 4); let k = Math.floor(Math.random() * 5);
-      for (let i = 0; i < n; i++) { k = Math.max(0, Math.min(PENTA.length - 1, k + Math.floor(Math.random() * 3) - 1)); pluck(PENTA[k] / (Math.random() < 0.3 ? 2 : 1), 0.06, i * (0.25 + Math.random() * 0.3), 0.997); }
-    }
-    zhengTimer = setTimeout(play, 5000 + Math.random() * 7000);
-  };
-  zhengTimer = setTimeout(play, 2500);
+  wantMusic = true;
+  if (musicOn && unlocked) { try { music.start(ctx()); } catch { /* 不支援 */ } }
 }
+document.addEventListener('visibilitychange', () => {
+  if (!ac) return;
+  if (document.hidden) ac.suspend(); else ac.resume();
+});
 export const sound = {
   get on() { return on; },
   toggle() { on = !on; try { localStorage.setItem('xq_sound', on ? '1' : '0'); } catch { /* 無痕 */ } },
-  unlock() { unlocked = true; try { ctx(); } catch { /* 不支援 */ } },
+  unlock() { unlocked = true; try { ctx(); if (wantMusic && musicOn) music.start(ac); } catch { /* 不支援 */ } },
+  get music() { return musicOn; },
+  toggleMusic() {
+    musicOn = !musicOn; try { localStorage.setItem('xq_music', musicOn ? '1' : '0'); } catch { /* 無痕 */ }
+    if (musicOn) { unlocked = true; wantMusic = true; music.start(ctx()); } else music.stop();
+  },
 };

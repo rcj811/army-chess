@@ -6,7 +6,7 @@ import { boardTexture, pieceFace, bannerText, roundSeal, woodTexture, canvas, FO
 import { buildDecor } from './decor.js';
 
 export const TOP = 1.25;                 // 棋盤表面高度
-const PR = 0.43, PH = 0.24;              // 棋子半徑、厚度
+const PR = 0.465, PH = 0.26;              // 棋子半徑、厚度
 const ease = k => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
 export const toWorld = (sq, h = TOP) => new THREE.Vector3(colOf(sq) - 4, h, rowOf(sq) - 4.5);
 const tex = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -57,21 +57,34 @@ export class Scene3D {
     r.setAnimationLoop(() => this.frame());
   }
 
+  // 視角：top＝俯瞰（預設，好點選）；scenic＝斜看山水
+  setCamMode(m) { this.camMode = m; this.camK = null; this.resize(); }
   resize() {
     const w = this.el.clientWidth || innerWidth, h = this.el.clientHeight || innerHeight;
     this.renderer.setSize(w, h); this.camera.aspect = w / h;
     const asp = w / h, portrait = asp < 0.9;
-    // 橫的畫面：斜斜地看，後面的山水才看得到；直立手機：比較俯視，棋盤放大到剛好塞滿寬度
-    const fov = portrait ? 46 : 44; this.camera.fov = fov; this.camera.updateProjectionMatrix();
-    const pitch = portrait ? 0.86 : 0.5;
-    const hf = Math.atan(Math.tan(fov * Math.PI / 360) * asp);
-    let dist = portrait ? 5.9 / Math.tan(hf) : Math.max(15.5, 6.4 / Math.tan(hf));
-    if (!portrait) dist = Math.max(dist, 7.2 / Math.tan(fov * Math.PI / 360) * 0.95);
     const c = this.controls; const sgn = this.view === BLACK ? -1 : 1;
-    c.target.set(0, TOP + (portrait ? 0 : 1.1), (portrait ? -2.4 : -0.6) * sgn);
-    this.camera.position.set(0, TOP + Math.sin(pitch) * dist, c.target.z + Math.cos(pitch) * dist * sgn);
+    let fov, pitch, dist, tz, ty = TOP;
+    if (this.camMode !== 'scenic') {
+      // 俯瞰：棋盤（含木框）剛好塞滿畫面，上下留給資訊列和按鈕列
+      fov = 36; pitch = 1.36;
+      const v = Math.tan(fov * Math.PI / 360), hf = Math.atan(v * asp);
+      const topPx = portrait ? 120 : 64, botPx = portrait ? 96 : 86;
+      const usable = Math.max(0.5, 1 - (topPx + botPx) / h);
+      const dv = (11.6 / 2) / (v * usable), dh = (10.5 / 2) / Math.tan(hf);
+      dist = Math.max(dv, dh);
+      tz = ((botPx - topPx) / h) * dist * v; // 讓棋盤在上下兩列之間置中
+    } else {
+      fov = portrait ? 46 : 44; pitch = portrait ? 0.86 : 0.5;
+      const hf = Math.atan(Math.tan(fov * Math.PI / 360) * asp);
+      dist = portrait ? 5.9 / Math.tan(hf) : Math.max(15.5, 6.4 / Math.tan(hf), (asp > 1.55 ? 7.9 : 7.2) / Math.tan(fov * Math.PI / 360) * 0.95);
+      tz = portrait ? -2.4 : asp > 1.55 ? 0.6 : -0.6; ty = TOP + (portrait ? 0 : 1.1);
+    }
+    this.camera.fov = fov; this.camera.updateProjectionMatrix();
+    c.target.set(0, ty, tz * sgn);
+    this.camera.position.set(0, ty + Math.sin(pitch) * dist, c.target.z + Math.cos(pitch) * dist * sgn);
     c.minDistance = dist * 0.55; c.maxDistance = dist * 1.6;
-    this.camTZ = c.target.z * sgn;
+    this.camTZ = tz;
   }
 
   // ===== 紅木棋桌 + 宣紙棋盤 + 收子漆盤 =====

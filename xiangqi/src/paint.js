@@ -190,8 +190,9 @@ export function boardTexture(PX = 200) {
   // 楚河　漢界（毛筆字）
   g.fillStyle = 'rgba(30,24,18,.88)'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `700 ${PX * 0.62}px ${FONT}`;
-  const txt = (s, x) => { g.save(); g.translate(x, Y(4.5)); g.fillText(s, 0, 0); g.restore(); };
-  txt('楚', X(1.5)); txt('河', X(2.6)); txt('漢', X(5.4)); txt('界', X(6.5));
+  // 跟真的棋盤一樣：「楚河」朝紅方、「漢界」轉過來朝黑方
+  const txt = (s, x, flip) => { g.save(); g.translate(x, Y(4.5)); if (flip) g.rotate(Math.PI); g.fillText(s, 0, 0); g.restore(); };
+  txt('楚', X(1.5)); txt('河', X(2.6)); txt('漢', X(6.5), true); txt('界', X(5.4), true);
   // 角落的小印章
   seal(g, W - PX * 0.62, H - PX * 0.5, PX * 0.34, '弈');
   return cv;
@@ -214,9 +215,9 @@ export function pieceFace(ch, red, size = 256) {
   const col = red ? '#b3241c' : '#1c1a17';
   // 刻線圓圈
   g.lineWidth = size * 0.025; g.strokeStyle = col; g.globalAlpha = 0.85;
-  g.beginPath(); g.arc(c, c, size * 0.4, 0, 6.28); g.stroke(); g.globalAlpha = 1;
+  g.beginPath(); g.arc(c, c, size * 0.42, 0, 6.28); g.stroke(); g.globalAlpha = 1;
   // 字：先畫一點亮邊做出刻痕感
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${size * 0.56}px ${FONT}`;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${size * 0.64}px ${FONT}`;
   g.fillStyle = 'rgba(255,245,220,.8)'; g.fillText(ch, c + 2, c + size * 0.03 + 2);
   g.fillStyle = col; g.fillText(ch, c, c + size * 0.03);
   return cv;

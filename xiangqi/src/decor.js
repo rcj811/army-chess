@@ -37,7 +37,7 @@ export function buildDecor(scene, { lite = false } = {}) {
     const ph = [rr() * 6, rr() * 6, rr() * 6];
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const t = (y + h / 2) / h; const a = Math.atan2(z, x);
+      const t = Math.min(1, Math.max(0, (y + h / 2) / h)); const a = Math.atan2(z, x);
       // 桂林石峰：上面窄而圓，中段有凹凸，往下撐開
       const prof = Math.pow(1 - t, 0.55) * 0.92 + 0.08;
       const bump = 1 + Math.sin(a * 3 + ph[0]) * 0.12 + Math.sin(a * 7 + ph[1] + t * 5) * 0.07 + Math.sin(t * 9 + ph[2]) * 0.06;
@@ -83,10 +83,10 @@ export function buildDecor(scene, { lite = false } = {}) {
   // ===== 水榭平台（木頭地板＋紅欄杆） =====
   const plank = tex(woodTexture(512, 512, { base: '#8a5a36', dark: '50,28,12', seed: 11, rings: 70 }));
   plank.wrapS = plank.wrapT = THREE.RepeatWrapping; plank.repeat.set(3, 3);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(24, 0.5, 19), std(0xffffff, { map: plank, roughness: 0.8 }));
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(18.6, 0.5, 15.2), std(0xffffff, { map: plank, roughness: 0.8 }));
   deck.position.y = -0.25; deck.receiveShadow = true; g.add(deck);
   const stone = std(0x9a978c, { roughness: 0.95 });
-  for (const [x, z] of [[-11, -8.5], [11, -8.5], [-11, 8.5], [11, 8.5], [0, -8.5], [0, 8.5]]) {
+  for (const [x, z] of [[-8.6, -6.8], [8.6, -6.8], [-8.6, 6.8], [8.6, 6.8], [0, -6.8], [0, 6.8]]) {
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 2, 10), stone); p.position.set(x, -1.4, z); g.add(p);
   }
   const lacquer = std(0x8e1f17, { roughness: 0.45 });
@@ -102,7 +102,7 @@ export function buildDecor(scene, { lite = false } = {}) {
       b.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); b.rotation.y = -Math.atan2(z1 - z0, x1 - x0); g.add(b);
     }
   };
-  rail(-11.8, -9.3, -4, -9.3); rail(4, -9.3, 11.8, -9.3); rail(-11.8, -9.3, -11.8, 9.3); rail(11.8, -9.3, 11.8, 9.3);
+  rail(-9.1, -7.4, -4, -7.4); rail(4, -7.4, 9.1, -7.4); rail(-9.1, -7.4, -9.1, 7.4); rail(9.1, -7.4, 9.1, 7.4);
 
   // ===== 涼亭（左後方） =====
   const pav = new THREE.Group(); pav.position.set(-17.5, 0, -13); pav.rotation.y = 0.5; g.add(pav);
@@ -133,7 +133,7 @@ export function buildDecor(scene, { lite = false } = {}) {
     }
     return t;
   };
-  const p1 = pine(16, -12, 1.25); const p2 = pine(-15, 9, 0.8); p2.rotation.y = 2.2; const p3 = pine(20, 4, 0.9); p3.rotation.y = 3.6;
+  const p1 = pine(12.6, -9.8, 1.25); const p2 = pine(-12.2, 8.6, 0.8); p2.rotation.y = 2.2; const p3 = pine(13.2, 4.5, 0.9); p3.rotation.y = 3.6;
   upd.push(t => { p1.rotation.z = Math.sin(t * 0.6) * 0.008; p2.rotation.z = Math.sin(t * 0.7 + 1) * 0.01; });
 
   // ===== 太湖石 =====
@@ -144,16 +144,16 @@ export function buildDecor(scene, { lite = false } = {}) {
     geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, rockMat); m.position.set(x, y, z); m.scale.setScalar(s); m.rotation.y = seed; m.castShadow = true; m.receiveShadow = true; g.add(m);
   };
-  rock(13.5, 0.5, -5, 1.4, 3); rock(14.6, 0.1, -3.4, 0.8, 7); rock(-14, -0.2, -2, 1.2, 5); rock(-13.2, -0.4, 13, 1.6, 9);
+  rock(11.4, 0.3, -6.2, 1.4, 3); rock(12.4, -0.2, -3.6, 0.8, 7); rock(-11.2, -0.2, -2, 1.2, 5); rock(-11.8, -0.4, 9.6, 1.6, 9); rock(12.6, -0.3, 9.2, 1.1, 11); rock(-12.4, -0.3, -8.8, 0.9, 13);
 
   // ===== 荷花荷葉 =====
   const leafMat = std(0x4f7a46, { roughness: 0.9, side: THREE.DoubleSide });
   const petalMat = std(0xf2b8c0, { roughness: 0.7, side: THREE.DoubleSide });
   const lotusSpots = [];
-  for (let i = 0; i < (lite ? 18 : 34); i++) {
-    const a = r() * Math.PI * 2, d = 14 + r() * 12;
+  for (let i = 0; i < (lite ? 26 : 44); i++) {
+    const a = r() * Math.PI * 2, d = 10.5 + r() * 14;
     const x = Math.cos(a) * d * 1.1, z = Math.sin(a) * d;
-    if (Math.abs(x) < 12.5 && Math.abs(z) < 10) continue;
+    if (Math.abs(x) < 10 && Math.abs(z) < 8.2) continue;
     const leaf = new THREE.Mesh(new THREE.CircleGeometry(0.9 + r() * 0.8, 16, 0.3, Math.PI * 1.85), leafMat);
     leaf.rotation.x = -Math.PI / 2; leaf.rotation.z = r() * 6; leaf.position.set(x, -0.86, z); g.add(leaf);
     lotusSpots.push(leaf);
