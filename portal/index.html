@@ -31,6 +31,7 @@
     <div class="die" id="die1"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6"></i></div>
     <div class="die d2" id="die2"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6"></i></div>
   </div>
+  <section class="player" id="player" aria-live="polite"><div class="pl-loading">🎟️ 讀取會員資料中…</div></section>
   <div class="stats" id="stats"></div>
   <a class="lucky" href="#" id="lucky">🎰 今天玩什麼？隨機挑一款！</a>
 </header>
@@ -59,6 +60,7 @@
 </footer>
 
 <canvas id="confetti" aria-hidden="true"></canvas>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

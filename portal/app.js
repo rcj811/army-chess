@@ -1,5 +1,6 @@
 // 桌遊俱樂部首頁：依 games.js 自動排出遊戲架
 import { GAMES, COMING, CATS } from './games.js';
+import { initAuth, signIn, signOut, tokenForGame, gameUrl } from './auth.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,6 +26,69 @@ const soundBtn = $('sound');
 const drawSound = () => { soundBtn.textContent = soundOn ? '🔊 音效' : '🔇 音效'; };
 soundBtn.onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); drawSound(); blip(880); };
 drawSound();
+
+function toast(t, ms = 2600) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; $('toasts').appendChild(el); setTimeout(() => el.remove(), ms); }
+
+// ===== 會員：Google 登入與暱稱 =====
+let user = null;
+const NICK_A = ['快樂', '無敵', '神算', '閃電', '幸運', '飛天', '雷霆', '常勝', '超級', '酷炫'];
+const NICK_B = ['玩家', '棋王', '大富翁', '司令', '骰子王', '小兵', '軍師', '冠軍', '高手', '旅人'];
+const getNick = () => store.get('nick', '') || '';
+const inApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+function drawPlayer(err = '') {
+  const el = $('player');
+  if (!user) {
+    el.innerHTML = `<div class="pl-hi"><b>🎟️ 會員登入</b><span>在這裡用 Google 登入一次，進每一款遊戲都會自動登入，不用再登入。</span></div>
+      <p class="pl-note">登入只用來記錄你玩過幾局和留言，不會公開你的 Email。</p>
+      <button class="btn gbtn" id="glogin" type="button"><span class="g">G</span> 使用 Google 帳號登入</button>
+      ${inApp ? '<div class="pl-err">你現在是在 LINE／Facebook 等 App 裡面開啟，Google 不允許在這裡登入。請點右上角選單，選「用預設瀏覽器開啟」再登入。</div>' : ''}
+      <div class="pl-err" id="plerr">${err}</div>`;
+    $('glogin').onclick = async () => {
+      const b = $('glogin'); b.disabled = true; blip(700);
+      try {
+        const u = await signIn(); if (!u) return;
+        user = u;
+        if (!getNick()) store.set('nick', (u.name || '').slice(0, 12) || NICK_A[Math.floor(Math.random() * 10)] + NICK_B[Math.floor(Math.random() * 10)]);
+        fanfare(); drawPlayer(); toast(`歡迎，${user.name}！`);
+        const r = $('player').getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + 30);
+      } catch (e) {
+        console.error(e); b.disabled = false;
+        const m = { 'auth/popup-closed-by-user': '登入視窗被關掉了，請再試一次', 'auth/network-request-failed': '網路連線失敗，請再試一次', 'auth/unauthorized-domain': '這個網址還沒被允許登入，請通知管理員（Firebase 授權網域）', 'auth/operation-not-allowed': '伺服器還沒開啟 Google 登入，請通知管理員' }[e.code];
+        $('plerr').textContent = m || '登入失敗：' + (e.code || e.message || e);
+      }
+    };
+    return;
+  }
+  const nick = getNick();
+  el.innerHTML = `<div class="pl-row">${user.photo ? `<img src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">` : '<span class="av">👤</span>'}
+      <div class="pl-hi"><b>歡迎回來，${esc(nick || user.name)}！</b><span>${esc(user.email)}・進遊戲會自動登入</span></div>
+      <button class="btn ghost" id="logout" type="button">登出</button></div>
+    <div class="pl-nick"><label for="nick">遊戲暱稱</label><input id="nick" maxlength="12" value="${esc(nick)}" placeholder="其他玩家看到的名字"><button class="btn gold" id="nicksave" type="button">儲存</button><button class="btn ghost" id="nickrand" type="button" title="隨機取名">🎲</button></div>`;
+  const save = () => { const v = $('nick').value.trim(); if (!v) { toast('暱稱不能空白'); return; } store.set('nick', v); blip(880); toast('暱稱已儲存，進遊戲會自動帶入'); drawPlayer(); };
+  $('nicksave').onclick = save;
+  $('nick').onkeydown = e => { if (e.key === 'Enter') save(); };
+  $('nickrand').onclick = () => { $('nick').value = NICK_A[Math.floor(Math.random() * 10)] + NICK_B[Math.floor(Math.random() * 10)]; blip(400 + Math.random() * 400); };
+  $('logout').onclick = async () => { if (!confirm('確定要登出嗎？')) return; await signOut(); user = null; drawPlayer(); };
+}
+// 進遊戲：還沒在這台裝置的這款遊戲登入過，就把 Google 憑證交給遊戲；之後遊戲自己會記住
+async function launch(g, x, y) {
+  if (!user) {
+    const p = $('player'); p.classList.remove('attn'); void p.offsetWidth; p.classList.add('attn');
+    p.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('請先在上面用 Google 登入'); blip(200, 0.15, 'square', 0.05); return false;
+  }
+  const nick = $('nick') && $('nick').value.trim() ? $('nick').value.trim() : getNick();
+  if (nick) store.set('nick', nick);
+  const linked = store.get('linked', {}); const mine = linked[user.uid] || {};
+  const data = { n: nick, u: user.email };
+  if (!mine[g.id]) {
+    try { const t = await tokenForGame(user); if (!t) return false; data.t = t; }
+    catch (e) { console.error(e); toast('無法取得登入資料，遊戲裡可以再按一次 Google 登入'); }
+  }
+  remember(g.id); fanfare(); confetti(x, y);
+  if (data.t) { mine[g.id] = true; linked[user.uid] = mine; store.set('linked', linked); }
+  setTimeout(() => { location.href = gameUrl(g.url, data); }, 550);
+  return true;
+}
 
 // ===== 招牌燈泡 =====
 function bulbs() {
@@ -110,10 +174,9 @@ function bindBoxes() {
     el.addEventListener('pointerleave', () => { el.style.setProperty('--ry', '0deg'); el.style.setProperty('--rx', '0deg'); });
     el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') blip(740, 0.05); });
     el.addEventListener('click', e => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) { remember(el.dataset.id); return; }
-      e.preventDefault(); remember(el.dataset.id); fanfare(); confetti(e.clientX, e.clientY);
-      el.style.transform = 'perspective(900px) scale(.96)';
-      setTimeout(() => { location.href = el.href; }, 550);
+      e.preventDefault();
+      const g = GAMES.find(x => x.id === el.dataset.id);
+      launch(g, e.clientX, e.clientY).then(ok => { if (ok) el.style.transform = 'perspective(900px) scale(.96)'; });
     });
   });
 }
@@ -124,7 +187,7 @@ function drawRecent() {
   const r = store.get('recent', []).map(id => GAMES.find(g => g.id === id)).filter(Boolean);
   $('recentWrap').hidden = !r.length;
   $('recent').innerHTML = r.map(g => `<a class="rcard" href="${esc(g.url)}" style="--c:${esc(g.color)}">${g.img ? `<img src="${esc(g.img)}" alt="">` : `<span style="font-size:30px">${esc(g.icon)}</span>`}<div><b>${esc(g.name)}</b><small>再玩一次 ▶</small></div></a>`).join('');
-  $('recent').querySelectorAll('a').forEach(a => a.addEventListener('click', () => blip(880)));
+  $('recent').querySelectorAll('a').forEach((a, i) => a.addEventListener('click', e => { e.preventDefault(); launch(r[i], e.clientX, e.clientY); }));
 }
 
 // ===== 隨機挑一款 =====
@@ -160,6 +223,17 @@ function tick() {
 
 // ===== 開始 =====
 drawCats(); drawGrid(); drawRecent();
+// 遊戲那邊說登入不見了（?relink=遊戲代號），下次進那款遊戲時重新交出登入資料
+const relink = new URLSearchParams(location.search).get('relink');
+initAuth().then(r => {
+  user = r.user; drawPlayer();
+  if (relink) {
+    const linked = store.get('linked', {}); if (user && linked[user.uid]) { delete linked[user.uid][relink]; store.set('linked', linked); }
+    const g = GAMES.find(x => x.id === relink);
+    if (g) toast(user ? `再點一次「${g.name}」就會自動登入` : `請先登入，再點「${g.name}」`, 4000);
+    history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).get('net') ? '?net=local' : ''));
+  }
+}).catch(e => { console.error(e); user = null; drawPlayer('無法連線到登入伺服器：' + (e.message || e)); });
 requestAnimationFrame(() => { bulbs(); props(); });
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { bulbs(); props(); drawGrid(); }, 200); });
 // 從遊戲按上一頁回來時，重新整理「最近玩過」

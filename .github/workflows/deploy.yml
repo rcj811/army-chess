@@ -42,6 +42,7 @@ jobs:
             npx --yes firebase-tools@13 hosting:sites:create "$PORTAL_SITE" --project "$PID" --non-interactive || { echo "::error::無法建立網站 $PORTAL_SITE（名稱可能被別人用了），請改 deploy.yml 裡的 PORTAL_SITE"; exit 1; }
           fi
           node scripts/multisite.mjs "$PID" "$PORTAL_SITE"
+          npm i --no-save --silent google-auth-library@9 && node scripts/auth-setup.mjs "$PID" "$PORTAL_SITE.web.app" || echo "::warning::登入設定步驟沒有完成"
           npx --yes firebase-tools@13 deploy --only hosting --project "$PID" --non-interactive
           npx --yes firebase-tools@13 deploy --only database --project "$PID" --non-interactive || { echo '::error::資料庫規則部署失敗：請確認 Firebase 主控台已建立 Realtime Database'; exit 1; }
           echo "已部署版本：$(cat dist/version.txt)"

@@ -37,6 +37,30 @@ h1{font-size:clamp(44px,11vw,92px);font-weight:900;line-height:1.05;letter-spaci
 .lucky{display:inline-block;text-decoration:none;font-weight:900;font-size:16px;padding:12px 22px;border-radius:999px;color:var(--ink);background:linear-gradient(180deg,#ffe27a,var(--gold2));box-shadow:0 5px 0 #8a5a00,var(--shadow);transition:transform .12s}
 .lucky:hover{transform:translateY(-2px)}.lucky:active{transform:translateY(3px);box-shadow:0 2px 0 #8a5a00}
 
+/* 會員卡 */
+.player{width:min(620px,100%);background:linear-gradient(135deg,#fff8e6,#f3e2b8);color:var(--ink);border-radius:18px;padding:16px 18px;box-shadow:0 6px 0 rgba(0,0,0,.25),var(--shadow);border:3px solid var(--gold2);position:relative;text-align:left}
+.player::before{content:"MEMBER";position:absolute;top:-12px;left:18px;background:var(--red);color:#fff;font-weight:900;font-size:11px;letter-spacing:.2em;padding:3px 10px;border-radius:999px}
+.player.attn{animation:shake .5s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pl-loading{font-weight:700;color:var(--muted)}
+.pl-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pl-row img,.pl-row .av{width:52px;height:52px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);object-fit:cover;display:grid;place-items:center;background:#e9d6a8;font-size:26px}
+.pl-hi{flex:1;min-width:150px}
+.pl-hi b{font-size:18px;font-weight:900;display:block}
+.pl-hi span{font-size:13px;color:var(--muted)}
+.pl-nick{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.pl-nick label{font-weight:900;font-size:14px}
+.pl-nick input{flex:1;min-width:140px;font:inherit;font-size:16px;font-weight:700;padding:9px 12px;border-radius:10px;border:2px solid #d8c69a;background:#fff;color:var(--ink)}
+.btn{font:inherit;font-weight:900;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-size:15px;background:#2a1d12;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.btn.ghost{background:transparent;color:var(--muted);box-shadow:none;text-decoration:underline;padding:6px 8px}
+.btn.gold{background:linear-gradient(180deg,#ffe27a,var(--gold2));color:var(--ink);box-shadow:0 3px 0 #8a5a00}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-size:17px;padding:13px;background:#fff;color:#333;border:2px solid #ddd;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.gbtn .g{font-weight:900;font-size:20px;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pl-note{font-size:13px;color:var(--muted);margin:8px 0 10px}
+.pl-err{color:var(--red);font-weight:700;font-size:14px;margin-top:8px}
+.toasts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:60;align-items:center;pointer-events:none}
+.toast{background:rgba(20,12,6,.92);color:#fff;font-weight:700;padding:10px 18px;border-radius:999px;box-shadow:var(--shadow);animation:deal .3s both}
+
 /* 3D 骰子 */
 .dice-pair{position:absolute;right:max(4%,calc(50% - 520px));top:40px;display:flex;gap:18px;perspective:600px}
 .die{width:54px;height:54px;position:relative;transform-style:preserve-3d;animation:roll 9s linear infinite}
@@ -103,7 +127,7 @@ main{max-width:1180px;margin:0 auto;padding:10px 16px 40px}
 
 /* 最近玩過 */
 .recent{display:flex;gap:12px;overflow-x:auto;padding:12px 2px 6px}
-.rcard{flex:0 0 auto;display:flex;align-items:center;gap:10px;text-decoration:none;background:rgba(0,0,0,.35);border:2px solid var(--c);border-radius:14px;padding:8px 14px 8px 8px;transition:transform .12s}
+.rcard{flex:0 0 auto;cursor:pointer;display:flex;align-items:center;gap:10px;text-decoration:none;background:rgba(0,0,0,.35);border:2px solid var(--c);border-radius:14px;padding:8px 14px 8px 8px;transition:transform .12s}
 .rcard:hover{transform:translateY(-3px)}
 .rcard img{width:64px;height:40px;object-fit:cover;border-radius:8px}
 .rcard b{font-weight:900}.rcard small{display:block;font-size:12px;opacity:.7}
