@@ -132,6 +132,8 @@ export class Scene3D {
     this.ray = new THREE.Raycaster(); this.ptr = new THREE.Vector2();
     this.bindInput();
     this.resize(); addEventListener('resize', () => this.resize());
+    // 畫面容器尺寸一變就調整（Safari 有時樣式還沒套用就先建立畫面，只靠視窗 resize 會卡在 150 像素高）
+    if (window.ResizeObserver) { let k0 = ''; new ResizeObserver(() => { const k = this.el.clientWidth + 'x' + this.el.clientHeight; if (k !== k0) { k0 = k; this.resize(); } }).observe(this.el); }
     this.clock = new THREE.Clock();
     this.ready = loadFarmModels(base, onProgress).then(m => { this.farm = buildFarm(sc, m); }).catch(e => console.warn(e));
     r.setAnimationLoop(() => this.frame());

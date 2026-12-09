@@ -79,6 +79,8 @@ export class Scene3D {
     ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 6; ctl.maxDistance = 34; ctl.maxPolarAngle = 1.35; ctl.minPolarAngle = 0.05;
     this.setViewer(0, true);
     this.resize(); window.addEventListener('resize', () => this.resize());
+    // 畫面容器尺寸一變就調整（Safari 有時樣式還沒套用就先建立畫面，只靠視窗 resize 會卡在 150 像素高）
+    if (window.ResizeObserver) { let k0 = ''; new ResizeObserver(() => { const k = this.container.clientWidth + 'x' + this.container.clientHeight; if (k !== k0) { k0 = k; this.resize(); } }).observe(this.container); }
 
     // 載入模型、搭戰場
     this.ready = loadModels('models/', p => { if (this.onProgress) this.onProgress(p); }).then(m => {

@@ -96,9 +96,12 @@ async function launch(g, x, y) {
 }
 
 // ===== 招牌燈泡 =====
+let bulbSize = '';
 function bulbs() {
-  const el = $('bulbs'); el.innerHTML = '';
+  const el = $('bulbs');
   const w = el.clientWidth, h = el.clientHeight, gap = 26;
+  if (bulbSize === w + 'x' + h) return;   // 招牌大小沒變就不重排
+  bulbSize = w + 'x' + h; el.innerHTML = '';
   const pts = [];
   for (let x = 0; x <= w; x += gap) pts.push([x, 0], [x, h]);
   for (let y = gap; y < h; y += gap) pts.push([0, y], [w, y]);
@@ -115,9 +118,12 @@ const SVG = {
   tank: () => `<svg width="80" height="48" viewBox="0 0 80 48"><rect x="6" y="26" width="68" height="16" rx="8" fill="#3b4a2c"/><rect x="12" y="16" width="52" height="14" rx="4" fill="#5a7040"/><rect x="26" y="6" width="24" height="12" rx="4" fill="#6b8450"/><rect x="48" y="9" width="30" height="5" rx="2" fill="#3b4a2c"/>${[14, 26, 38, 50, 62].map(x => `<circle cx="${x}" cy="34" r="5" fill="#222"/>`).join('')}</svg>`,
   house: () => `<svg width="46" height="42" viewBox="0 0 46 42"><path d="M4 20L23 4l19 16v20H4z" fill="#2f8a57" stroke="#1d5a38" stroke-width="2"/><rect x="18" y="26" width="10" height="14" fill="#1d5a38"/></svg>`,
 };
+// 固定的亂數：每次排出來的位置都一樣，不會一捲動就全部換位置
+function seeded(n) { return () => { n = (n * 16807) % 2147483647; return (n - 1) / 2147483646; }; }
 function props() {
   const el = $('props'); el.innerHTML = '';
   const W = innerWidth, H = Math.max(innerHeight, document.body.scrollHeight);
+  const rnd = seeded(20261209);
   const kinds = [['chip', '#c8322b'], ['chip', '#2456a8'], ['chip', '#2f8a57'], ['meeple', '#e0a21e'], ['meeple', '#c8322b'], ['card', '#c8322b', '♥'], ['card', '#222', '♠'], ['coin'], ['coin'], ['pawn', '#8a3ab8'], ['tank'], ['house'], ['chip', '#222'], ['meeple', '#2456a8']];
   const n = W < 700 ? 9 : 18;
   for (let i = 0; i < n; i++) {
@@ -125,11 +131,11 @@ function props() {
     const d = document.createElement('div'); d.className = 'prop'; d.innerHTML = SVG[k](a, b);
     // 放在左右兩側，避開中間的遊戲架
     const side = i % 2 ? 1 : 0;
-    const x = side ? W - 20 - Math.random() * Math.max(60, (W - 1180) / 2 + 40) : Math.random() * Math.max(60, (W - 1180) / 2 + 40) - 20;
-    d.style.left = x + 'px'; d.style.top = (60 + Math.random() * (H - 140)) + 'px';
-    d.style.transform = `rotate(${Math.round(Math.random() * 60 - 30)}deg)`;
-    d.style.setProperty('--r2', Math.round(Math.random() * 20 - 10) + 'deg');
-    d.style.animationDelay = (-Math.random() * 7) + 's'; d.style.animationDuration = (5 + Math.random() * 5) + 's';
+    const x = side ? W - 20 - rnd() * Math.max(60, (W - 1180) / 2 + 40) : rnd() * Math.max(60, (W - 1180) / 2 + 40) - 20;
+    d.style.left = x + 'px'; d.style.top = (60 + rnd() * (H - 140)) + 'px';
+    d.style.transform = `rotate(${Math.round(rnd() * 60 - 30)}deg)`;
+    d.style.setProperty('--r2', Math.round(rnd() * 20 - 10) + 'deg');
+    d.style.animationDelay = (-rnd() * 7) + 's'; d.style.animationDuration = (5 + rnd() * 5) + 's';
     d.style.opacity = W < 700 ? 0.5 : 0.9;
     el.appendChild(d);
   }
@@ -167,8 +173,10 @@ function drawGrid() {
   for (let k = 0; k < slots; k++) { const c = COMING[k % Math.max(1, COMING.length)] || { icon: '❓', name: '新遊戲開發中', hint: '敬請期待' }; html += `<div class="soon" style="animation-delay:${(list.length + k) * 0.09}s"><div class="q">${esc(c.icon)}</div><b>${esc(c.name)}</b><span>${esc(c.hint)}</span></div>`; }
   if (!list.length) html = '<div class="soon"><div class="q">🔍</div><b>這個分類還沒有遊戲</b><span>之後會陸續增加</span></div>';
   $('grid').innerHTML = html;
+  gridCols = cols;
   bindBoxes();
 }
+let gridCols = 0;
 function bindBoxes() {
   document.querySelectorAll('.box').forEach(el => {
     el.addEventListener('pointermove', e => {
@@ -240,6 +248,18 @@ initAuth().then(r => {
   }
 }).catch(e => { console.error(e); user = null; drawPlayer('無法連線到登入伺服器：' + (e.message || e)); });
 requestAnimationFrame(() => { bulbs(); props(); });
-let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { bulbs(); props(); drawGrid(); }, 200); });
+// 手機、平板捲動時網址列會縮起來，瀏覽器會當成「視窗變高」：
+// 只有寬度真的改變（轉向、拉視窗）才重排，而且遊戲卡片只有欄數變了才重畫，避免看起來像整頁重新整理
+let rt, lastW = innerWidth;
+addEventListener('resize', () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => {
+    if (Math.abs(innerWidth - lastW) < 2) return;
+    lastW = innerWidth;
+    bulbs(); props();
+    const cols = Math.max(1, Math.floor(($('grid').clientWidth + 26) / 326));
+    if (cols !== gridCols) drawGrid();
+  }, 250);
+});
 // 從遊戲按上一頁回來時，重新整理「最近玩過」
 addEventListener('pageshow', () => { drawRecent(); document.querySelectorAll('.box').forEach(b => { b.style.transform = ''; }); });
