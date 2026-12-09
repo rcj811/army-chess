@@ -116,7 +116,8 @@ export class Scene3D {
     const ctl = this.controls = new OrbitControls(cam, r.domElement);
     ctl.target.set(0, TOP - 0.6, 0.4); ctl.enableDamping = true; ctl.dampingFactor = 0.08;
     ctl.minDistance = 8; ctl.maxDistance = 42; ctl.maxPolarAngle = Math.PI * 0.44; ctl.minPolarAngle = 0.12;
-    ctl.enablePan = false;
+    ctl.enablePan = false; ctl.enableRotate = false; // 畫面固定不能轉、不能拖，只能用滾輪／雙指縮放遠近
+    ctl.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN };
     // 光
     sc.add(new THREE.HemisphereLight(0xdff3ff, 0x6a8f4a, 1.1));
     const sun = this.sun = new THREE.DirectionalLight(0xfff3d6, 2.2);
