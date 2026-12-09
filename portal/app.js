@@ -30,7 +30,7 @@ drawSound();
 function toast(t, ms = 2600) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; $('toasts').appendChild(el); setTimeout(() => el.remove(), ms); }
 
 // ===== 會員：Google 登入與暱稱 =====
-let user = null;
+let user = null, nickEditing = false;
 const NICK_A = ['快樂', '無敵', '神算', '閃電', '幸運', '飛天', '雷霆', '常勝', '超級', '酷炫'];
 const NICK_B = ['玩家', '棋王', '大富翁', '司令', '骰子王', '小兵', '軍師', '冠軍', '高手', '旅人'];
 const getNick = () => store.get('nick', '') || '';
@@ -60,15 +60,21 @@ function drawPlayer(err = '') {
     return;
   }
   const nick = getNick();
+  // 存好的暱稱只顯示、不能直接改；按 ✏️ 才進入修改
+  const editing = !nick || nickEditing;
   el.innerHTML = `<div class="pl-row">${user.photo ? `<img src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">` : '<span class="av">👤</span>'}
       <div class="pl-hi"><b>歡迎回來，${esc(nick || user.name)}！</b><span>${esc(user.email)}・進遊戲會自動登入</span></div>
       <button class="btn ghost" id="logout" type="button">登出</button></div>
-    <div class="pl-nick"><label for="nick">遊戲暱稱</label><input id="nick" maxlength="12" value="${esc(nick)}" placeholder="其他玩家看到的名字"><button class="btn gold" id="nicksave" type="button">儲存</button><button class="btn ghost" id="nickrand" type="button" title="隨機取名">🎲</button></div>`;
-  const save = () => { const v = $('nick').value.trim(); if (!v) { toast('暱稱不能空白'); return; } store.set('nick', v); blip(880); toast('暱稱已儲存，進遊戲會自動帶入'); drawPlayer(); };
+    ${editing
+    ? `<div class="pl-nick"><label for="nick">遊戲暱稱</label><input id="nick" maxlength="12" value="${esc(nick)}" placeholder="其他玩家看到的名字"><button class="btn gold" id="nicksave" type="button">儲存</button><button class="btn ghost" id="nickrand" type="button" title="隨機取名" aria-label="隨機取名">🎲</button>${nick ? '<button class="btn ghost" id="nickcancel" type="button">取消</button>' : ''}</div>`
+    : `<div class="pl-nick"><label>遊戲暱稱</label><span class="nick-show">${esc(nick)}</span><button class="btn ghost pencil" id="nickedit" type="button" title="修改暱稱" aria-label="修改暱稱">✏️</button></div>`}`;
+  $('logout').onclick = async () => { if (!confirm('確定要登出嗎？')) return; await signOut(); user = null; nickEditing = false; drawPlayer(); };
+  if (!editing) { $('nickedit').onclick = () => { nickEditing = true; blip(700); drawPlayer(); const i = $('nick'); i.focus(); i.select(); }; return; }
+  const save = () => { const v = $('nick').value.trim(); if (!v) { toast('暱稱不能空白'); return; } store.set('nick', v); nickEditing = false; blip(880); toast('暱稱已儲存，進遊戲會自動帶入'); drawPlayer(); };
   $('nicksave').onclick = save;
-  $('nick').onkeydown = e => { if (e.key === 'Enter') save(); };
+  $('nick').onkeydown = e => { if (e.key === 'Enter') save(); if (e.key === 'Escape' && nick) { nickEditing = false; drawPlayer(); } };
   $('nickrand').onclick = () => { $('nick').value = NICK_A[Math.floor(Math.random() * 10)] + NICK_B[Math.floor(Math.random() * 10)]; blip(400 + Math.random() * 400); };
-  $('logout').onclick = async () => { if (!confirm('確定要登出嗎？')) return; await signOut(); user = null; drawPlayer(); };
+  if ($('nickcancel')) $('nickcancel').onclick = () => { nickEditing = false; drawPlayer(); };
 }
 // 進遊戲：還沒在這台裝置的這款遊戲登入過，就把 Google 憑證交給遊戲；之後遊戲自己會記住
 async function launch(g, x, y) {
@@ -76,8 +82,7 @@ async function launch(g, x, y) {
     const p = $('player'); p.classList.remove('attn'); void p.offsetWidth; p.classList.add('attn');
     p.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('請先在上面用 Google 登入'); blip(200, 0.15, 'square', 0.05); return false;
   }
-  const nick = $('nick') && $('nick').value.trim() ? $('nick').value.trim() : getNick();
-  if (nick) store.set('nick', nick);
+  const nick = getNick() || user.name;
   const linked = store.get('linked', {}); const mine = linked[user.uid] || {};
   const data = { n: nick, u: user.email };
   if (!mine[g.id]) {

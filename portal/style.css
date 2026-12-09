@@ -56,6 +56,8 @@ h1{font-size:clamp(44px,11vw,92px);font-weight:900;line-height:1.05;letter-spaci
 .btn.gold{background:linear-gradient(180deg,#ffe27a,var(--gold2));color:var(--ink);box-shadow:0 3px 0 #8a5a00}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-size:17px;padding:13px;background:#fff;color:#333;border:2px solid #ddd;box-shadow:0 4px 0 rgba(0,0,0,.15)}
 .gbtn .g{font-weight:900;font-size:20px;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nick-show{flex:1;min-width:120px;font-size:18px;font-weight:900;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.55);border:2px dashed #d8c69a}
+.pencil{font-size:20px;text-decoration:none!important;padding:6px 10px!important}
 .pl-note{font-size:13px;color:var(--muted);margin:8px 0 10px}
 .pl-err{color:var(--red);font-weight:700;font-size:14px;margin-top:8px}
 .toasts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:60;align-items:center;pointer-events:none}
