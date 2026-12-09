@@ -69,5 +69,22 @@ let xqHtml = readFileSync('dist-portal/xiangqi/index.html', 'utf8');
 xqHtml = xqHtml.replace('src="app.js"', `src="${xqApp}"`).replace('href="style.css"', `href="style.css?v=${xqApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
 writeFileSync('dist-portal/xiangqi/index.html', xqHtml);
 console.log('山水象棋', xqApp, XQ_WORKER);
+// 方塊領地 /blocks/
+cpSync('blocks/public', 'dist-portal/blocks', { recursive: true });
+const bw = await esbuild.build({
+  entryPoints: { aiworker: 'blocks/src/aiworker.js' }, bundle: true, format: 'esm', outdir: 'dist-portal/blocks', minify: true, target: ['es2020'],
+  entryNames: 'chunks/[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const BK_WORKER = Object.keys(bw.metafile.outputs).find(f => /aiworker-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/blocks/', '');
+const br = await esbuild.build({
+  define: { __VERSION__: JSON.stringify(VERSION), __AIWORKER__: JSON.stringify(BK_WORKER) },
+  entryPoints: { app: 'blocks/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/blocks',
+  minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const bkApp = Object.keys(br.metafile.outputs).find(f => /blocks\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/blocks/', '');
+let bkHtml = readFileSync('dist-portal/blocks/index.html', 'utf8');
+bkHtml = bkHtml.replace('src="app.js"', `src="${bkApp}"`).replace('href="style.css"', `href="style.css?v=${bkApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
+writeFileSync('dist-portal/blocks/index.html', bkHtml);
+console.log('方塊領地', bkApp, BK_WORKER);
 writeFileSync('dist-portal/version.txt', VERSION + '\n');
 console.log('西瓜棋', wmApp, WM_WORKER);

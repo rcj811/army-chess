@@ -277,5 +277,5 @@ export class Room {
   async close() { await this.t.remove(this.base); await this.t.remove(`lobby/${this.code}`); }
 }
 export const ABANDON_MS = 30 * 60000, OVER_MS = 5 * 60000;
-const GAME_NAMES = { 'army-chess': '陸軍棋', watermelon: '西瓜棋', xiangqi: '山水象棋' };
+const GAME_NAMES = { 'army-chess': '陸軍棋', watermelon: '西瓜棋', xiangqi: '山水象棋', blocks: '方塊領地' };
 const toArr = v => (Array.isArray(v) ? v : v ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]) : []);

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>方塊領地｜桌遊俱樂部</title>
+<meta name="description" content="方塊領地：用 21 種方塊搶地盤，同色只能角碰角！跟電腦或朋友線上對戰，俄羅斯方塊風格。">
+<meta name="theme-color" content="#0b1030">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='18' height='18' fill='%233d8bff'/%3E%3Crect x='23' y='4' width='18' height='18' fill='%233d8bff'/%3E%3Crect x='23' y='23' width='18' height='18' fill='%23ff9a1f'/%3E%3Crect x='42' y='42' width='18' height='18' fill='%23ffd02a'/%3E%3Crect x='42' y='23' width='18' height='18' fill='%23ff4d5e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<header class="top">
+  <div class="logo"><span>方</span><span>塊</span><span>領</span><span>地</span></div>
+  <div class="players" id="players"></div>
+</header>
+<div class="bubble" id="bubble"></div>
+
+<main id="play">
+  <div class="boardWrap" id="boardWrap"><canvas id="board"></canvas></div>
+  <section class="side" id="side">
+    <div class="ctrl">
+      <button class="cb" id="rot" type="button" title="旋轉（R）">⟳<span>旋轉</span></button>
+      <button class="cb" id="flip" type="button" title="翻面（F）">⇋<span>翻面</span></button>
+      <button class="cb ok" id="place" type="button" title="放下（Enter）">✔<span>放下</span></button>
+      <button class="cb" id="cancel" type="button" title="取消（Esc）">✕<span>取消</span></button>
+    </div>
+    <div class="trayHead" id="trayHead"></div>
+    <div class="tray" id="tray"></div>
+  </section>
+</main>
+
+<nav class="bar">
+  <a class="btn" href="../" title="回桌遊俱樂部">🏠<span>大廳</span></a>
+  <button class="btn" id="menuBtn" type="button">🎮<span>選單</span></button>
+  <button class="btn" id="undo" type="button">↩️<span>悔棋</span></button>
+  <button class="btn" id="hint" type="button">💡<span>提示</span></button>
+  <button class="btn" id="restart" type="button">🔄<span>重來</span></button>
+  <button class="btn" id="rulesBtn" type="button">📖<span>規則</span></button>
+  <button class="btn" id="snd" type="button">🎵<span>音樂</span></button>
+</nav>
+<div class="ver" id="ver"></div>
+
+<div class="modal" id="menu" hidden>
+  <div class="card">
+    <button class="x" id="menuClose" type="button" aria-label="關閉">✕</button>
+    <h1 class="neon">方塊領地</h1>
+    <p class="lead">用 21 種方塊搶地盤！同色只能<b>角碰角</b>，堵住對手、放下最多格的人獲勝。</p>
+    <div class="modes">
+      <button type="button" data-mode="ai"><b>🤖 對電腦</b><small>四種難度</small></button>
+      <button type="button" data-mode="online"><b>🌐 線上房間</b><small>跟朋友對戰</small></button>
+      <button type="button" data-mode="watch"><b>🍿 電腦對打</b><small>看電腦怎麼下</small></button>
+    </div>
+    <div class="only for-ai for-watch">
+      <div class="row"><label>人數</label><div class="seg" id="npSeg"><button type="button" data-np="2">👥 雙人 14×14</button><button type="button" data-np="4">🎉 四人 20×20</button></div></div>
+    </div>
+    <div class="only for-ai">
+      <div class="row np2"><label>我是</label><div class="seg"><button type="button" data-human="1"><i class="sw" style="background:#3d8bff"></i>藍方（先）</button><button type="button" data-human="2"><i class="sw" style="background:#ff9a1f"></i>橘方（後）</button></div></div>
+      <div class="row np4"><label>我是</label><div class="sm"><i class="sw" style="background:#3d8bff"></i>藍方（先），對手是三個電腦</div></div>
+      <div class="row"><label>難度</label><div class="seg" id="lvA"></div></div>
+      <div class="rec" id="rec"></div>
+    </div>
+    <div class="only for-online"><p class="lead" style="margin:6px 0">雙人 14×14。開一間房，把房號、密碼或連結傳給朋友，各用自己的手機或電腦對戰。</p></div>
+    <div class="only for-watch">
+      <div class="row"><label>電腦</label><div class="seg" id="lvW"></div></div>
+      <div class="row"><label></label><label class="chk"><input type="checkbox" id="fast"> 快轉</label></div>
+    </div>
+    <button class="go" id="go" type="button">開始！</button>
+  </div>
+</div>
+
+<div class="modal" id="rules" hidden>
+  <div class="card">
+    <button class="x" id="rulesClose" type="button" aria-label="關閉">✕</button>
+    <h2>📖 方塊領地怎麼玩</h2>
+    <ol class="rules">
+      <li>每人有 <b>21 塊</b>不同形狀的方塊（1～5 格，共 89 格）。</li>
+      <li>第一塊要<b>蓋住自己的起點</b>（雙人是棋盤上的兩個 ★，四人是四個角落）。</li>
+      <li>之後每塊都要跟<b>自己的方塊角碰角</b>，但<b>不能邊碰邊</b>。跟別人的顏色怎麼碰都可以。</li>
+      <li>放不下就自動跳過；大家都放不下時遊戲結束。</li>
+      <li>得分＝放上去的格數；21 塊全放完 <b>+15</b>，最後一塊是單格再 <b>+5</b>。分數最高的贏！</li>
+    </ol>
+    <h3>操作</h3>
+    <ul class="rules">
+      <li>點下面的方塊，它會自動出現在一個能放的位置（虛線框）。</li>
+      <li>手機：在棋盤上<b>拖曳</b>移動，<b>點一下方塊</b>或按 ✔ 放下；再點一次托盤裡的方塊可以旋轉。</li>
+      <li>電腦：滑鼠移動、點擊放下；<b>R</b> 或滾輪旋轉、<b>F</b> 翻面、右鍵旋轉、<b>Esc</b> 取消。</li>
+      <li>發光的小點是你可以「長出去」的角。</li>
+    </ul>
+    <p class="tip">💡 小技巧：先放大塊、往中間衝，把角留給自己、把對手的角堵住！</p>
+  </div>
+</div>
+
+<div class="modal" id="result" hidden>
+  <div class="card">
+    <h2 id="resTitle"></h2>
+    <div id="resList" class="resList"></div>
+    <div class="btns"><button class="go" id="again" type="button">再來一局</button><button class="go alt" id="toMenu" type="button">換模式</button></div>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

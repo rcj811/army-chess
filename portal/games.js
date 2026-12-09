@@ -39,6 +39,13 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-09',
   },
   {
+    id: 'blocks', name: '方塊領地', sub: '方塊搶地盤', icon: '🧱',
+    desc: '用 21 種俄羅斯方塊形狀搶地盤！同色只能角碰角，堵住對手、放下最多格的人獲勝。雙人或四人大混戰。',
+    url: 'blocks/', img: 'img/blocks.webp', color: '#3d8bff',
+    cat: ['strategy', 'family', 'puzzle'], players: '2～4 人', time: '10～20 分', modes: ['電腦對手', '線上房間', '四人混戰'],
+    badge: '新遊戲', added: '2026-12-09',
+  },
+  {
     id: 'armor-alley', name: '飛狼突擊隊', sub: 'Armor Alley', icon: '🚁',
     desc: '駕駛直升機、花錢派出坦克、飛彈車、步兵、工兵——護送運輸車衝進敵方基地！重現 1990 經典即時戰略。',
     url: 'armor/', img: 'img/armor-alley.webp', color: '#3b82f6',
