@@ -22,8 +22,8 @@ export class Scene3D {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.02;
     el.appendChild(r.domElement);
     const sc = this.scene = new THREE.Scene();
-    sc.background = new THREE.Color(0xe8dfc6);
-    sc.fog = new THREE.Fog(0xe8dfc6, 48, 175);
+    sc.background = new THREE.Color(0xefebe2);
+    sc.fog = new THREE.Fog(0xefebe2, 48, 175);
     const cam = this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
     cam.position.set(0, 9.4, 14.4);
     const ctl = this.controls = new OrbitControls(cam, r.domElement);
@@ -153,13 +153,14 @@ export class Scene3D {
     prof.push(new THREE.Vector2(0, PH - 0.012));
     this.bodyGeo = new THREE.LatheGeometry(prof, 48);
     this.capGeo = new THREE.CircleGeometry(PR - 0.065, 48);
+    // 經典款：紅方象牙白、黑方墨黑石；側面稍深一點的邊
     this.lacquer = {
-      [RED]: new THREE.MeshPhysicalMaterial({ color: 0xa8120c, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, envMap: env, envMapIntensity: 0.45 }),
-      [BLACK]: new THREE.MeshPhysicalMaterial({ color: 0x24170e, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, envMap: env, envMapIntensity: 0.45 }),
+      [RED]: new THREE.MeshPhysicalMaterial({ color: 0xe9e2d3, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25, envMap: env, envMapIntensity: 0.3 }),
+      [BLACK]: new THREE.MeshPhysicalMaterial({ color: 0x2a2826, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.25, envMap: env, envMapIntensity: 0.3 }),
     };
-    this.goldMat = new THREE.MeshStandardMaterial({ color: 0xe0ad3e, metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 0.9 });
-    this.rimGeo = new THREE.TorusGeometry(PR - 0.045, 0.022, 10, 56);
-    this.bandGeo = new THREE.TorusGeometry(PR + 0.002, 0.011, 6, 56);
+    this.rimMat = { [RED]: new THREE.MeshStandardMaterial({ color: 0xb02a20, roughness: 0.5 }), [BLACK]: new THREE.MeshStandardMaterial({ color: 0x8a857c, roughness: 0.5 }) };
+    this.rimGeo = new THREE.TorusGeometry(PR - 0.04, 0.016, 8, 56);
+    this.bandGeo = new THREE.TorusGeometry(PR + 0.002, 0.008, 6, 56);
     this.faceTex = {};
   }
   faceMat(p) {
@@ -174,9 +175,9 @@ export class Scene3D {
     const g = new THREE.Group(); const sd = p > 0 ? RED : BLACK;
     const body = new THREE.Mesh(this.bodyGeo, this.lacquer[sd]); body.castShadow = true; body.receiveShadow = true; g.add(body);
     const cap = new THREE.Mesh(this.capGeo, this.faceMat(p)); cap.rotation.x = -Math.PI / 2; cap.position.y = PH - 0.008; g.add(cap);
-    const rim = new THREE.Mesh(this.rimGeo, this.goldMat); rim.rotation.x = Math.PI / 2; rim.position.y = PH - 0.01; g.add(rim);
-    const band = new THREE.Mesh(this.bandGeo, this.goldMat); band.rotation.x = Math.PI / 2; band.position.y = PH * 0.42; g.add(band);
-    if (Math.abs(p) === K) { g.scale.set(1.07, 1.12, 1.07); const b2 = band.clone(); b2.position.y = PH * 0.22; g.add(b2); }
+    const rim = new THREE.Mesh(this.rimGeo, this.rimMat[sd]); rim.rotation.x = Math.PI / 2; rim.position.y = PH - 0.01; g.add(rim);
+    const band = new THREE.Mesh(this.bandGeo, this.rimMat[sd]); band.rotation.x = Math.PI / 2; band.position.y = PH * 0.42; g.add(band);
+    if (Math.abs(p) === K) g.scale.set(1.05, 1.08, 1.05);
     g.userData = { p, cap, lift: 0 };
     cap.rotation.z = this.view === RED ? 0 : Math.PI;
     return g;
@@ -196,7 +197,13 @@ export class Scene3D {
     }
     const mk = (color, opacity, r0 = PR + 0.02, r1 = PR + 0.1) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; sc.add(m); return m; };
     this.selRing = mk(0xd9a520, 0.95);
-    this.lastFrom = mk(0x4a6a8a, 0.35, 0.12, 0.2); this.lastTo = mk(0x4a6a8a, 0.6);
+    this.lastFrom = mk(0x2fae4e, 0.8, 0.1, 0.17); this.lastTo = mk(0x2fae4e, 0.55);
+    // 上一步的綠色箭頭（像一般象棋 App 的標示）
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0x35c45a, transparent: true, opacity: 0.78, depthWrite: false });
+    this.arrow = new THREE.Group(); this.arrow.visible = false; sc.add(this.arrow);
+    this.arrowShaft = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.1), arrowMat); this.arrowShaft.rotation.x = -Math.PI / 2; this.arrow.add(this.arrowShaft);
+    const hs = new THREE.Shape(); hs.moveTo(0, 0); hs.lineTo(-0.3, 0.17); hs.lineTo(-0.3, -0.17); hs.closePath();
+    this.arrowHead = new THREE.Mesh(new THREE.ShapeGeometry(hs), arrowMat); this.arrowHead.rotation.x = -Math.PI / 2; this.arrow.add(this.arrowHead);
     this.hintFrom = mk(0x1e88c8, 0.9); this.hintTo = mk(0x1e88c8, 0.9);
     this.checkRing = mk(0xff2a1a, 0.9, PR + 0.05, PR + 0.22);
   }
@@ -259,7 +266,15 @@ export class Scene3D {
   }
   showLast(m) {
     if (!this.built) return;
-    for (const [mk, s] of [[this.lastFrom, m && m.from], [this.lastTo, m && m.to]]) { mk.visible = !!m; if (m) mk.position.copy(toWorld(s, TOP + 0.008)); }
+    for (const [mk, sq] of [[this.lastFrom, m && m.from], [this.lastTo, m && m.to]]) { mk.visible = !!m; if (m) mk.position.copy(toWorld(sq, TOP + 0.008)); }
+    this.arrow.visible = !!m; if (!m) return;
+    const a = toWorld(m.from, TOP + 0.02), b = toWorld(m.to, TOP + 0.02);
+    const d = b.clone().sub(a), len = d.length(), ang = Math.atan2(-d.z, d.x);
+    // 箭頭從起點畫到終點前一點（不要蓋住落點的棋子字）
+    const L = Math.max(0.2, len - 0.42);
+    this.arrow.position.copy(a); this.arrow.rotation.y = ang;
+    this.arrowShaft.scale.x = Math.max(0.05, L - 0.28); this.arrowShaft.position.set((L - 0.28) / 2, 0, 0);
+    this.arrowHead.position.set(L, 0, 0);
   }
   showHint(m) {
     if (!this.built) return;

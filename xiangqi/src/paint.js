@@ -147,189 +147,160 @@ export function peakCard(seed, w = 512, h = 768) {
   return cv;
 }
 
-// ===== 潑墨潑彩（張大千晚年那種：大片墨暈＋石青石綠滲開＋留白雲霧＋細筆點景） =====
-// 一團顏料潑在濕紙上：在山形輪廓裡疊很多半透明的暈點，邊緣再加一圈較深的水漬
-function pour(g, pts, r, { col, n = 260, a0 = 0.05, a1 = 0.14, rad = [0.04, 0.2], edge = 0.5, size }) {
-  const path = new Path2D(); pts.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y)); path.closePath();
-  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const S = size || Math.max(x1 - x0, y1 - y0);
-  g.save(); g.clip(path);
-  for (let i = 0; i < n; i++) {
-    const x = x0 + r() * (x1 - x0), y = y0 + Math.pow(r(), 0.8) * (y1 - y0);
-    const rr = S * (rad[0] + r() * (rad[1] - rad[0]));
-    const gr = g.createRadialGradient(x, y, 0, x, y, rr);
-    const a = a0 + r() * (a1 - a0);
-    gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(0.7, `rgba(${col},${a * 0.6})`); gr.addColorStop(1, `rgba(${col},0)`);
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 6.29); g.fill();
-  }
-  // 水漬邊：顏料往外流到乾的地方，邊緣比較深
-  if (edge) for (let i = 0; i < n * 0.4; i++) {
-    const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), rr = S * (0.02 + r() * 0.07);
-    const gr = g.createRadialGradient(x, y, rr * 0.55, x, y, rr);
-    gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.85, `rgba(${col},${0.1 * edge})`); gr.addColorStop(1, `rgba(${col},0)`);
-    g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 6.29); g.fill();
-  }
-  g.restore();
-  // 輪廓外也滲一點
-  for (let i = 0; i < n * 0.25; i++) {
-    const [px, py] = pts[Math.floor(r() * pts.length)]; const rr = S * (0.01 + r() * 0.05);
-    const gr = g.createRadialGradient(px, py, 0, px, py, rr); gr.addColorStop(0, `rgba(${col},${a0})`); gr.addColorStop(1, `rgba(${col},0)`);
-    g.fillStyle = gr; g.beginPath(); g.arc(px, py, rr, 0, 6.29); g.fill();
+// ===== 純水墨山水（大寫意：濕墨大筆刷崖面、濃墨壓頂、乾筆飛白、留白雲水、樓閣小橋蘆葦） =====
+// 一筆：沿著方向拉出一條有寬度的筆觸，兩頭收細；dry 越大，尾端越多飛白
+function stroke(g, r, x, y, len, ang, w, tone, dry = 0.2) {
+  const n = Math.max(3, Math.min(16, Math.round(w / 3)));
+  const ca = Math.cos(ang), sa = Math.sin(ang), nx = -sa, ny = ca;
+  const lw = (w / n) * 1.9, steps = Math.max(4, Math.round(len / 6));
+  for (let k = 0; k < n; k++) {
+    const off = (k / (n - 1) - 0.5) * w, edge = Math.abs(off) / (w / 2);
+    g.strokeStyle = `rgba(12,12,11,${tone * (0.7 + r() * 0.3) * (1 - edge * 0.35)})`; g.lineWidth = lw;
+    g.lineCap = 'round'; let on = false; g.beginPath();
+    const kEnd = 1 - r() * 0.25 * edge;                 // 外側的毛比較短
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps; if (t > kEnd) break;
+      const taper = Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.1 + 0.05)), 0.5);
+      const wob = Math.sin(t * 5 + k * 0.7) * w * 0.06;
+      const px = x + ca * len * t + nx * (off * taper + wob), py = y + sa * len * t + ny * (off * taper + wob);
+      const gap = r() < dry * t * t * (0.4 + edge);       // 飛白：越到筆尾、越外側越乾
+      if (gap) { if (on) { g.stroke(); g.beginPath(); on = false; } continue; }
+      if (!on) { g.moveTo(px, py); on = true; } else g.lineTo(px, py);
+    }
+    if (on) g.stroke();
   }
 }
-// 山形：x0~x1 之間，山頂高度由雜訊決定，往下一直延伸到 yb
-function peakShape(r, x0, x1, ytop, yb, { sharp = 1.6, freq = 3, jag = 0.06 } = {}) {
-  const f = ridgeFn(r, 4, freq); const w = x1 - x0; const pts = [];
-  for (let i = 0; i <= 80; i++) {
-    const u = i / 80, x = x0 + u * w;
-    const env = Math.sin(Math.PI * u);              // 兩端低、中間高
-    let v = (f(u * 0.5) + 1.2) / 2.4; v = Math.pow(Math.max(0, v), sharp);
-    const y = yb - (yb - ytop) * env * (0.35 + 0.65 * v) + (r() - 0.5) * w * jag * 0.1;
-    pts.push([x, y]);
-  }
-  pts.push([x1, yb], [x0, yb]);
-  return pts;
-}
-// 細筆：松、屋、瀑布、小舟、人
-function tinyPine(g, x, y, s, r) {
-  g.strokeStyle = 'rgba(25,22,18,.9)'; g.lineWidth = s * 0.08;
-  g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + s * 0.2, y - s * 0.6, x - s * 0.05, y - s * 1.3); g.stroke();
-  for (let k = 0; k < 5; k++) { const yy = y - s * (0.35 + k * 0.22), ww = s * (0.55 - k * 0.08); g.fillStyle = `rgba(${r() < 0.5 ? '20,40,34' : '24,30,26'},.85)`; g.beginPath(); g.ellipse(x + (r() - 0.5) * s * 0.2, yy, ww, s * 0.09, (r() - 0.5) * 0.4, 0, 6.29); g.fill(); }
-}
-function hut(g, x, y, s) {
-  g.fillStyle = 'rgba(246,238,218,.95)'; g.fillRect(x - s * 0.5, y - s * 0.45, s, s * 0.45);
-  g.strokeStyle = 'rgba(25,20,15,.85)'; g.lineWidth = s * 0.06; g.strokeRect(x - s * 0.5, y - s * 0.45, s, s * 0.45);
-  g.fillStyle = 'rgba(30,26,22,.9)'; g.beginPath(); g.moveTo(x - s * 0.75, y - s * 0.42); g.quadraticCurveTo(x, y - s * 0.95, x + s * 0.75, y - s * 0.42); g.closePath(); g.fill();
-}
-function falls(g, x, y0, y1, w, r) {
-  const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(250,246,234,.95)'); gr.addColorStop(1, 'rgba(250,246,234,.2)');
-  g.fillStyle = gr; g.fillRect(x - w / 2, y0, w, y1 - y0);
-  g.strokeStyle = 'rgba(150,170,175,.5)'; g.lineWidth = 1;
-  for (let i = 0; i < 14; i++) { const xx = x - w / 2 + r() * w; g.beginPath(); g.moveTo(xx, y0 + r() * 20); g.lineTo(xx + (r() - 0.5) * 3, y1 - r() * 20); g.stroke(); }
-}
-function boat(g, x, y, s) {
-  g.fillStyle = 'rgba(30,26,22,.9)'; g.beginPath(); g.moveTo(x - s, y); g.quadraticCurveTo(x, y + s * 0.35, x + s, y - s * 0.05); g.closePath(); g.fill();
-  g.beginPath(); g.moveTo(x + s * 0.1, y - s * 0.02); g.lineTo(x + s * 0.25, y - s * 0.45); g.lineTo(x + s * 0.4, y - s * 0.02); g.fill();
-  g.strokeStyle = 'rgba(30,26,22,.8)'; g.lineWidth = s * 0.05; g.beginPath(); g.moveTo(x + s * 0.3, y - s * 0.3); g.lineTo(x + s * 1.5, y - s * 0.8); g.stroke();
-}
-
-// 整張棋盤的潑彩山水（W×H 畫布，X/Y 把格線座標轉成像素）
-function splashPainting(g0, W, H, PX, X, Y, seed = 2026) {
+function inkPainting(g0, W, H, PX, X, Y, seed = 610) {
   const r = rng(seed);
-  let g = g0;
-  const INK = '16,18,20', DEEP = '10,38,62', AZURE = '18,96,168', AZ2 = '40,130,196', MAL = '16,138,108', MAL2 = '70,172,136', OCHRE = '170,120,60';
-  // 天光：紙上淡淡的暖色
-  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, 'rgba(210,190,150,.25)'); sky.addColorStop(0.5, 'rgba(255,250,235,0)'); sky.addColorStop(1, 'rgba(200,180,140,.2)');
-  g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  // 顏料先潑在另一層，最後模糊疊上去，邊緣才會像濕紙上暈開
-  const [lc, lg] = canvas(W, H); g = lg;
-  // 不規則的潑墨塊（不照山形，像整碗墨潑上去）
-  const blob = (cx, cy, R, k = 10) => { const f = ridgeFn(r, 4, 2); const pts = []; for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; const rr = R * (0.7 + f(i / 90) * 0.28 + (r() - 0.5) * 0.05); pts.push([cx + Math.cos(a) * rr * 1.25, cy + Math.sin(a) * rr]); } void k; return pts; };
-  // ─ 遠山（上方，黑方那頭）：濃墨主峰，石青從山腰滲開
-  const far = peakShape(r, -PX * 0.6, W * 0.7, -PX * 0.2, Y(3.8), { sharp: 1.2, freq: 2 });
-  pour(g, far, r, { col: INK, n: 700, a0: 0.08, a1: 0.26, rad: [0.03, 0.2] });
-  pour(g, far, r, { col: AZURE, n: 420, a0: 0.1, a1: 0.32, rad: [0.03, 0.16], edge: 1 });
-  pour(g, blob(X(1.2), Y(0.6), PX * 1.9), r, { col: INK, n: 380, a0: 0.1, a1: 0.3, rad: [0.04, 0.22] });
-  pour(g, blob(X(2.6), Y(1.6), PX * 1.3), r, { col: DEEP, n: 260, a0: 0.1, a1: 0.28, rad: [0.04, 0.2] });
-  const far2 = peakShape(r, W * 0.42, W + PX * 0.6, PX * 0.6, Y(3.6), { sharp: 1.5, freq: 3 });
-  pour(g, far2, r, { col: INK, n: 520, a0: 0.07, a1: 0.22, rad: [0.03, 0.18] });
-  pour(g, far2, r, { col: MAL, n: 380, a0: 0.1, a1: 0.32, rad: [0.03, 0.15], edge: 1 });
-  pour(g, blob(X(6.8), Y(1.0), PX * 1.4), r, { col: MAL2, n: 200, a0: 0.08, a1: 0.24, rad: [0.04, 0.18] });
-  pour(g, peakShape(r, W * 0.6, W * 0.98, PX * 1.2, Y(3.0), { sharp: 2.2 }), r, { col: AZ2, n: 200, a0: 0.08, a1: 0.24, rad: [0.03, 0.12] });
-  // ─ 近山（下方，紅方那頭）：右下潑墨崖壁＋石綠、左下石青
-  const nearL = peakShape(r, -PX * 0.8, W * 0.52, Y(5.3), H + PX * 0.3, { sharp: 1.2, freq: 2 });
-  pour(g, nearL, r, { col: INK, n: 640, a0: 0.08, a1: 0.25, rad: [0.03, 0.2] });
-  pour(g, nearL, r, { col: AZ2, n: 420, a0: 0.1, a1: 0.32, rad: [0.03, 0.16], edge: 1 });
-  const nearR = peakShape(r, W * 0.38, W + PX * 0.8, Y(5.0), H + PX * 0.3, { sharp: 1.4, freq: 3 });
-  pour(g, nearR, r, { col: INK, n: 720, a0: 0.09, a1: 0.28, rad: [0.03, 0.18] });
-  pour(g, nearR, r, { col: MAL, n: 420, a0: 0.11, a1: 0.34, rad: [0.03, 0.15], edge: 1 });
-  pour(g, blob(X(7.4), Y(8.4), PX * 1.9), r, { col: INK, n: 380, a0: 0.1, a1: 0.32, rad: [0.04, 0.22] });
-  pour(g, blob(X(6.2), Y(7.2), PX * 1.2), r, { col: DEEP, n: 240, a0: 0.1, a1: 0.3, rad: [0.04, 0.2] });
-  pour(g, blob(X(0.8), Y(8.6), PX * 1.4), r, { col: DEEP, n: 220, a0: 0.08, a1: 0.26, rad: [0.04, 0.2] });
-  pour(g, peakShape(r, W * 0.0, W * 0.32, Y(7.2), H, { sharp: 1.5 }), r, { col: OCHRE, n: 120, a0: 0.05, a1: 0.14, rad: [0.03, 0.1], edge: 0.3 });
-  // 潑出去的墨點
-  for (let i = 0; i < 90; i++) { const x = r() * W, y = r() < 0.5 ? r() * Y(3.4) : Y(5.6) + r() * (H - Y(5.6)); const rr = PX * (0.01 + Math.pow(r(), 3) * 0.08); g.fillStyle = `rgba(${r() < 0.6 ? INK : r() < 0.5 ? AZURE : MAL},${0.25 + r() * 0.5})`; g.beginPath(); g.arc(x, y, rr, 0, 6.29); g.fill(); }
-  g = g0;
-  const soft = Math.max(2, PX * 0.05);
-  if ('filter' in g && typeof g.filter === 'string') {
-    g.save(); g.filter = `blur(${soft}px)`; g.globalAlpha = 0.85; g.drawImage(lc, 0, 0); g.restore();
-    g.save(); g.filter = 'none'; g.globalAlpha = 0.4; g.drawImage(lc, 0, 0); g.restore();
-  } else { // 不支援 filter（Safari）：縮小再放大，一樣有柔邊
-    const k = Math.max(1, Math.round(soft / 1.5)); const [sc, sg] = canvas(Math.ceil(W / k), Math.ceil(H / k));
-    sg.imageSmoothingEnabled = true; sg.drawImage(lc, 0, 0, sc.width, sc.height);
-    g.save(); g.imageSmoothingEnabled = true; g.globalAlpha = 0.85; g.drawImage(sc, 0, 0, W, H); g.globalAlpha = 0.4; g.drawImage(lc, 0, 0); g.restore();
-  }
-  // 礦物顏料的顆粒
-  for (let i = 0; i < W * H / 260; i++) { const x = r() * W, y = r() * H; g.fillStyle = `rgba(${r() < 0.5 ? AZURE : MAL},${r() * 0.18})`; g.fillRect(x, y, 1.5, 1.5); }
-  // ─ 留白：雲霧帶，把山攔腰斷開
-  const cloud = (y, hh, alpha) => { for (let i = 0; i < 30; i++) { const x = r() * W, ww = W * (0.1 + r() * 0.25), yy = y + (r() - 0.5) * hh; const gr = g.createRadialGradient(x, yy, 0, x, yy, ww); gr.addColorStop(0, `rgba(244,236,214,${alpha})`); gr.addColorStop(1, 'rgba(244,236,214,0)'); g.save(); g.translate(x, yy); g.scale(1, 0.22); g.translate(-x, -yy); g.fillStyle = gr; g.beginPath(); g.arc(x, yy, ww, 0, 6.29); g.fill(); g.restore(); } };
-  cloud(Y(2.4), PX * 0.5, 0.42); cloud(Y(4.5), PX * 0.9, 0.85); cloud(Y(7.4), PX * 0.4, 0.35);
-  // ─ 河：淡淡的水紋，一葉扁舟
-  g.strokeStyle = 'rgba(60,90,100,.35)'; g.lineWidth = 1.4;
-  for (let i = 0; i < 40; i++) { const x = r() * W, y = Y(4) + r() * PX; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 20, y - 3, x + 40 + r() * 50, y); g.stroke(); }
-  boat(g, X(3.7), Y(4.7), PX * 0.22);
-  // ─ 點景：瀑布、松樹、茅屋
-  falls(g, X(6.6), Y(5.9), Y(7.6), PX * 0.12, r);
-  falls(g, X(1.3), Y(1.4), Y(2.8), PX * 0.09, r);
-  for (const [cx, cy, n] of [[X(0.6), Y(5.8), 4], [X(7.3), Y(5.5), 5], [X(2.2), Y(0.9), 4], [X(5.8), Y(1.3), 3], [X(4.6), Y(8.2), 3]]) for (let k = 0; k < n; k++) tinyPine(g, cx + (r() - 0.5) * PX * 0.6, cy + r() * PX * 0.2, PX * (0.22 + r() * 0.12), r);
-  hut(g, X(6.2), Y(1.6), PX * 0.18); hut(g, X(1.9), Y(6.4), PX * 0.16);
-  // 金粉（張大千常在青綠上撒一點泥金）
-  for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(222,180,80,${0.3 + r() * 0.5})`; g.beginPath(); g.arc(r() * W, r() * H, 0.6 + r() * 1.6, 0, 6.29); g.fill(); }
+  // 濕墨先畫在另一層，再稍微模糊疊上去（濕紙暈開）；乾筆直接畫在主畫面
+  const [lc, wet] = canvas(W, H);
+  const dab = (gg, x, y, rad, a) => { const gr = gg.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(12,12,11,${a})`); gr.addColorStop(0.6, `rgba(12,12,11,${a * 0.75})`); gr.addColorStop(1, 'rgba(12,12,11,0)'); gg.fillStyle = gr; gg.beginPath(); gg.arc(x, y, rad, 0, 6.29); gg.fill(); };
+  // 樹叢：一團濃墨點葉
+  const foliage = (gg, x, y, s, tone = 0.95) => {
+    for (let i = 0; i < 26; i++) { const a = r() * 6.29, d = Math.pow(r(), 0.7) * s; dab(gg, x + Math.cos(a) * d * 1.2, y - Math.abs(Math.sin(a)) * d * 0.8, s * (0.18 + r() * 0.22), tone * (0.5 + r() * 0.5)); }
+    for (let i = 0; i < 40; i++) { const a = r() * 6.29, d = s * (0.6 + r() * 0.5); g0.fillStyle = `rgba(10,10,9,${0.6 + r() * 0.35})`; g0.beginPath(); g0.ellipse(x + Math.cos(a) * d * 1.2, y - Math.abs(Math.sin(a)) * d * 0.8, s * (0.03 + r() * 0.06), s * (0.02 + r() * 0.04), r() * 3, 0, 6.29); g0.fill(); }
+  };
+  // 一座崖：寬筆淡墨刷面 → 中墨直皴 → 濃墨壓頂 → 樹叢
+  const cliff = (x0, x1, top, bot, { dark = 1, lean = 0, trees = 1, cap = 1 } = {}) => {
+    const f = ridgeFn(r, 4, 2), w = x1 - x0;
+    const topAt = x => { const u = Math.max(0, Math.min(1, (x - x0) / w)); return top + (bot - top) * (1 - Math.sin(Math.PI * Math.pow(u, 0.9))) * 0.45 + f(u * 0.5) * (bot - top) * 0.07; };
+    const path = new Path2D(); path.moveTo(x0, bot); for (let i = 0; i <= 50; i++) { const x = x0 + w * i / 50; path.lineTo(x, topAt(x)); } path.lineTo(x1, bot); path.closePath();
+    // ① 寬筆淡墨：一筆一筆由上往下刷，留下筆跟筆之間的白
+    wet.save(); wet.clip(path);
+    for (let i = 0; i < w / (PX * 0.24); i++) {
+      const x = x0 + r() * w, ty = topAt(x);
+      stroke(wet, r, x, ty - PX * 0.05, (bot - ty) * (0.3 + r() * 0.7), Math.PI / 2 + lean + (r() - 0.5) * 0.35, PX * (0.3 + r() * 0.55), (0.1 + r() * 0.25) * dark, 0.8);
+    }
+    // 大片淡墨渲染（沒有筆觸的灰面）
+    for (let i = 0; i < w / (PX * 0.3); i++) { const x = x0 + r() * w, ty = topAt(x); dab(wet, x, ty + (bot - ty) * r() * 0.6, PX * (0.4 + r() * 0.8), (0.05 + r() * 0.12) * dark); }
+    // 崖邊：左右兩側壓一道濃墨
+    for (let i = 0; i < 14; i++) { const side = r() < 0.5 ? x0 + w * r() * 0.12 : x1 - w * r() * 0.12; const ty = topAt(side); dab(wet, side, ty + (bot - ty) * r() * 0.55, PX * (0.1 + r() * 0.22), (0.3 + r() * 0.5) * dark); }
+    // ② 濃墨壓頂：山頂一帶一大片濕的濃墨
+    for (let i = 0; i < w / (PX * 0.06) * cap; i++) { const x = x0 + r() * w, ty = topAt(x); dab(wet, x, ty + PX * (0.02 + Math.pow(r(), 2) * 0.5), PX * (0.14 + r() * 0.38), (0.45 + r() * 0.5) * dark); }
+    wet.restore();
+    // ③ 中墨直皴（乾筆，有飛白）
+    g0.save(); g0.clip(path);
+    for (let i = 0; i < w / (PX * 0.18) * dark; i++) {
+      const x = x0 + r() * w, ty = topAt(x), y = ty + Math.pow(r(), 1.8) * (bot - ty) * 0.75;
+      const fade = 1 - (y - ty) / (bot - ty);
+      stroke(g0, r, x, y, (bot - ty) * (0.08 + r() * 0.4) * (0.4 + fade * 0.6), Math.PI / 2 + lean + (r() - 0.5) * 0.5, PX * (0.05 + r() * 0.18), (0.2 + r() * 0.5) * dark * (0.3 + fade * 0.7), 0.85);
+    }
+    g0.restore();
+    // ④ 輪廓勾一兩筆、山頂樹叢
+    for (let i = 0; i < 50; i += 3 + Math.floor(r() * 4)) { const xa = x0 + w * i / 50, xb = x0 + w * Math.min(50, i + 3) / 50; stroke(g0, r, xa, topAt(xa), Math.hypot(xb - xa, topAt(xb) - topAt(xa)), Math.atan2(topAt(xb) - topAt(xa), xb - xa), PX * 0.05, 0.75 * dark, 0.4); }
+    for (let i = 0; i < 9 * trees; i++) { const x = x0 + w * (0.05 + r() * 0.9); foliage(wet, x, topAt(x) + PX * 0.08, PX * (0.22 + r() * 0.4) * Math.sqrt(trees), 1); }
+    return topAt;
+  };
+  // ── 構圖（參考大寫意立軸：右上主峰、左側高崖、中間瀑布、下方水口小橋）
+  cliff(W * 0.3, W * 1.08, -H * 0.04, H * 0.44, { dark: 1.1, lean: 0.06, trees: 1.4 });
+  cliff(-W * 0.08, W * 0.33, H * 0.2, H * 1.0, { dark: 1.0, lean: -0.04, trees: 1 });
+  cliff(W * 0.37, W * 0.76, H * 0.5, H * 0.88, { dark: 0.7, lean: 0.05, trees: 0.6, cap: 0.6 });
+  cliff(W * 0.7, W * 1.06, H * 0.52, H * 0.76, { dark: 0.9, trees: 0.8 });
+  // 濕墨層疊回來（稍微模糊，像濕紙暈開）
+  if ('filter' in g0 && typeof g0.filter === 'string') { g0.save(); g0.filter = `blur(${Math.max(1, PX * 0.012)}px)`; g0.drawImage(lc, 0, 0); g0.restore(); }
+  else g0.drawImage(lc, 0, 0);
+  const g = g0;
+  // 松樹（右邊岩頭上）
+  for (let i = 0; i < 3; i++) { const x = W * (0.47 + i * 0.06), y = H * 0.5; stroke(g, r, x, y, PX * 0.5, -Math.PI / 2 + (r() - 0.5) * 0.4, PX * 0.05, 0.9, 0.2); foliage(g, x, y - PX * 0.4, PX * 0.2, 1); }
+  // 瀑布：兩崖之間留白，幾道淡水線
+  const fallG = g.createLinearGradient(0, H * 0.46, 0, H * 0.9); fallG.addColorStop(0, 'rgba(246,244,238,.97)'); fallG.addColorStop(1, 'rgba(246,244,238,.3)');
+  g.fillStyle = fallG; g.fillRect(W * 0.3, H * 0.46, W * 0.075, H * 0.44);
+  g.strokeStyle = 'rgba(30,30,28,.18)'; g.lineWidth = Math.max(1, PX * 0.008);
+  for (let i = 0; i < 12; i++) { const x = W * (0.305 + r() * 0.065); g.beginPath(); g.moveTo(x, H * 0.47); g.lineTo(x + (r() - 0.5) * 3, H * (0.7 + r() * 0.15)); g.stroke(); }
+  // 樓閣、屋舍、欄杆（細線）
+  const pav = (x, y, s) => {
+    g.fillStyle = 'rgba(14,13,12,.92)'; g.strokeStyle = 'rgba(14,13,12,.9)'; g.lineWidth = Math.max(1, s * 0.07);
+    g.beginPath(); g.moveTo(x - s * 1.15, y - s * 0.55); g.quadraticCurveTo(x, y - s * 1.05, x + s * 1.15, y - s * 0.55); g.lineTo(x + s * 0.8, y - s * 0.62); g.quadraticCurveTo(x, y - s * 0.85, x - s * 0.8, y - s * 0.62); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(246,243,235,.9)'; g.fillRect(x - s * 0.78, y - s * 0.55, s * 1.56, s * 0.55);
+    g.beginPath(); g.moveTo(x - s * 0.8, y - s * 0.55); g.lineTo(x - s * 0.8, y); g.moveTo(x + s * 0.8, y - s * 0.55); g.lineTo(x + s * 0.8, y);
+    g.moveTo(x - s * 1.05, y); g.lineTo(x + s * 1.05, y); g.moveTo(x - s * 1.05, y - s * 0.2); g.lineTo(x + s * 1.05, y - s * 0.2);
+    for (let i = -4; i <= 4; i++) { g.moveTo(x + i * s * 0.23, y - s * 0.2); g.lineTo(x + i * s * 0.23, y); }
+    g.stroke();
+  };
+  pav(W * 0.3, H * 0.27, PX * 0.32); pav(W * 0.43, H * 0.245, PX * 0.26); pav(W * 0.72, H * 0.47, PX * 0.26);
+  // 水口：小橋、蘆葦、水紋
+  const by = H * 0.935, bx0 = W * 0.56, bx1 = W * 0.98, bs = PX * 0.55;
+  g.strokeStyle = 'rgba(14,13,12,.85)'; g.lineWidth = Math.max(1.5, PX * 0.02);
+  g.beginPath(); g.moveTo(bx0, by); g.quadraticCurveTo((bx0 + bx1) / 2, by - bs * 0.7, bx1, by); g.stroke();
+  g.beginPath(); g.moveTo(bx0, by - bs * 0.3); g.quadraticCurveTo((bx0 + bx1) / 2, by - bs, bx1, by - bs * 0.3); g.stroke();
+  for (let i = 1; i < 9; i++) { const t = i / 9, x = bx0 + (bx1 - bx0) * t, yy = by - Math.sin(Math.PI * t) * bs * 0.35; g.beginPath(); g.moveTo(x, yy); g.lineTo(x, yy - bs * 0.3); g.stroke(); }
+  const reeds = (x, y, n, h) => { for (let i = 0; i < n; i++) { const px = x + (r() - 0.5) * h * 1.6, bend = (r() - 0.5) * h * 0.4; g.strokeStyle = `rgba(14,13,12,${0.55 + r() * 0.4})`; g.lineWidth = Math.max(1, PX * (0.008 + r() * 0.01)); g.beginPath(); g.moveTo(px, y); g.quadraticCurveTo(px + bend * 0.3, y - h * 0.5, px + bend, y - h * (0.6 + r() * 0.5)); g.stroke(); } };
+  reeds(W * 0.12, H * 0.97, 18, PX * 0.55); reeds(W * 0.48, H * 0.98, 12, PX * 0.45); reeds(W * 0.88, H * 0.96, 10, PX * 0.4);
+  for (let i = 0; i < 26; i++) { const x = r() * W, y = H * (0.9 + r() * 0.1); stroke(g, r, x, y, PX * (0.3 + r() * 0.6), (r() - 0.5) * 0.05, PX * 0.03, 0.35, 0.6); }
+  // 雲氣：留白把山腰斷開
+  const cloud = (y, hh, alpha) => { for (let i = 0; i < 26; i++) { const x = r() * W, ww = W * (0.12 + r() * 0.25), yy = y + (r() - 0.5) * hh; const gr = g.createRadialGradient(x, yy, 0, x, yy, ww); gr.addColorStop(0, `rgba(246,244,238,${alpha})`); gr.addColorStop(1, 'rgba(246,244,238,0)'); g.save(); g.translate(x, yy); g.scale(1, 0.25); g.translate(-x, -yy); g.fillStyle = gr; g.beginPath(); g.arc(x, yy, ww, 0, 6.29); g.fill(); g.restore(); } };
+  cloud(H * 0.2, H * 0.04, 0.6); cloud(Y(4.5), PX * 0.6, 0.92); cloud(H * 0.87, H * 0.04, 0.6);
+  // 飛鳥
+  g.strokeStyle = 'rgba(30,30,28,.7)'; g.lineWidth = Math.max(1, PX * 0.01);
+  for (let i = 0; i < 4; i++) { const x = W * (0.1 + r() * 0.15), y = H * (0.1 + r() * 0.05), s = PX * 0.06; g.beginPath(); g.moveTo(x - s, y - s * 0.3); g.quadraticCurveTo(x - s * 0.4, y - s * 0.6, x, y); g.quadraticCurveTo(x + s * 0.4, y - s * 0.6, x + s, y - s * 0.3); g.stroke(); }
 }
 
-// ===== 棋盤：整張是潑墨潑彩山水，格線用象牙色描在上面 =====
+// ===== 棋盤：整張是一幅水墨山水，格線用墨線描在上面 =====
 // 棋盤外框 9.6 × 10.8，格線從 (0.8, 0.9) 開始，每格 1
 export function boardTexture(PX = 200) {
   const W = Math.round(9.6 * PX), H = Math.round(10.8 * PX);
   const [cv, g] = canvas(W, H); const r = rng(77);
-  paper(g, W, H, r, '#ece0c2');
+  paper(g, W, H, r, '#f1ede3');
   const X = c => (0.8 + c) * PX, Y = rr => (0.9 + rr) * PX;
-  splashPainting(g, W, H, PX, X, Y);
-  // 下棋的地方蓋一層很薄的紙色，格線和棋子才清楚，但山水還透得出來
-  g.fillStyle = 'rgba(238,228,200,.08)'; g.fillRect(X(-0.5), Y(-0.5), 9 * PX, 10 * PX);
-  // 格線：深色底線＋象牙色主線（淺處、深處都看得清楚）
-  g.lineCap = 'square';
-  const line = (x0, y0, x1, y1, lw = PX * 0.022) => {
-    g.strokeStyle = 'rgba(18,14,10,.72)'; g.lineWidth = lw * 2.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-    g.strokeStyle = 'rgba(250,240,214,.95)'; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-  };
+  inkPainting(g, W, H, PX, X, Y);
+  // 下棋的範圍蓋一層薄薄的紙色，畫還看得到，但格線和棋子更清楚
+  g.fillStyle = 'rgba(244,241,233,.18)'; g.fillRect(X(-0.45), Y(-0.45), 8.9 * PX, 9.9 * PX);
   const all = [];
   for (let rr = 0; rr < 10; rr++) all.push([X(0), Y(rr), X(8), Y(rr)]);
   for (let c = 0; c < 9; c++) { if (c === 0 || c === 8) all.push([X(c), Y(0), X(c), Y(9)]); else { all.push([X(c), Y(0), X(c), Y(4)]); all.push([X(c), Y(5), X(c), Y(9)]); } }
   all.push([X(3), Y(0), X(5), Y(2)], [X(5), Y(0), X(3), Y(2)], [X(3), Y(7), X(5), Y(9)], [X(5), Y(7), X(3), Y(9)]);
-  // 先畫全部深色底線，再畫全部亮線，交叉點才乾淨
+  // 先描一圈紙色光暈（壓在濃墨上也看得到），再畫墨線
   g.lineCap = 'round';
-  for (const l of all) { g.strokeStyle = 'rgba(12,10,8,.75)'; g.lineWidth = PX * 0.062; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); }
-  for (const l of all) { g.strokeStyle = 'rgba(252,244,220,.97)'; g.lineWidth = PX * 0.028; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); }
-  // 外框：金線
-  const m = PX * 0.2; g.strokeStyle = 'rgba(18,14,10,.6)'; g.lineWidth = PX * 0.09; g.strokeRect(X(0) - m, Y(0) - m, 8 * PX + 2 * m, 9 * PX + 2 * m);
-  g.strokeStyle = '#d9b25a'; g.lineWidth = PX * 0.035; g.strokeRect(X(0) - m, Y(0) - m, 8 * PX + 2 * m, 9 * PX + 2 * m);
-  void line;
+  for (const l of all) { g.strokeStyle = 'rgba(246,243,235,.75)'; g.lineWidth = PX * 0.07; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); }
+  for (const l of all) { g.strokeStyle = 'rgba(28,25,22,.92)'; g.lineWidth = PX * 0.026; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.stroke(); }
+  const m = PX * 0.2;
+  g.strokeStyle = 'rgba(246,243,235,.8)'; g.lineWidth = PX * 0.11; g.strokeRect(X(0) - m, Y(0) - m, 8 * PX + 2 * m, 9 * PX + 2 * m);
+  g.strokeStyle = 'rgba(28,25,22,.95)'; g.lineWidth = PX * 0.05; g.strokeRect(X(0) - m, Y(0) - m, 8 * PX + 2 * m, 9 * PX + 2 * m);
   // 炮位、兵位花記
   const mark = (c, rr) => {
     const d = PX * 0.09, l = PX * 0.18;
     for (const pass of [0, 1]) for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       if ((c === 0 && sx < 0) || (c === 8 && sx > 0)) continue;
       const x = X(c) + sx * d, y = Y(rr) + sy * d;
-      g.strokeStyle = pass ? 'rgba(250,240,214,.95)' : 'rgba(18,14,10,.7)'; g.lineWidth = pass ? PX * 0.02 : PX * 0.045;
+      g.strokeStyle = pass ? 'rgba(28,25,22,.92)' : 'rgba(246,243,235,.75)'; g.lineWidth = pass ? PX * 0.022 : PX * 0.06;
       g.beginPath(); g.moveTo(x + sx * l, y); g.lineTo(x, y); g.lineTo(x, y + sy * l); g.stroke();
     }
   };
   for (const c of [1, 7]) { mark(c, 2); mark(c, 7); }
   for (const c of [0, 2, 4, 6, 8]) { mark(c, 3); mark(c, 6); }
-  // 楚河　漢界：毛筆大字，跟真的棋盤一樣「楚河」朝紅方、「漢界」朝黑方
+  // 楚河　漢界
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `400 ${PX * 0.7}px ${BRUSH}`;
   const txt = (s, x, flip) => {
     g.save(); g.translate(x, Y(4.5)); if (flip) g.rotate(Math.PI);
-    g.lineWidth = PX * 0.08; g.strokeStyle = 'rgba(246,238,216,.85)'; g.lineJoin = 'round'; g.strokeText(s, 0, 0);
+    g.lineWidth = PX * 0.1; g.strokeStyle = 'rgba(246,243,235,.9)'; g.lineJoin = 'round'; g.strokeText(s, 0, 0);
     g.fillStyle = 'rgba(16,14,12,.95)'; g.fillText(s, 0, 0); g.restore();
   };
   txt('楚', X(1.5)); txt('河', X(2.6)); txt('漢', X(6.5), true); txt('界', X(5.4), true);
-  // 題款與印章（右上角直書）
-  g.save(); g.font = `400 ${PX * 0.3}px ${BRUSH}`; g.fillStyle = 'rgba(20,18,15,.85)'; g.textBaseline = 'top';
-  [...'山水清音'].forEach((ch, i) => g.fillText(ch, W - PX * 0.3, PX * 0.14 + i * PX * 0.31)); g.restore();
-  seal(g, W - PX * 0.3, PX * 1.55, PX * 0.26, '弈');
-  seal(g, PX * 0.32, H - PX * 0.32, PX * 0.3, '局', 'rgba(178,34,28,.85)');
+  // 左上角題款（直書兩行）＋兩方小印
+  g.save(); g.font = `400 ${PX * 0.28}px ${BRUSH}`; g.fillStyle = 'rgba(16,14,12,.9)'; g.textBaseline = 'top'; g.textAlign = 'center';
+  [...'山水清音'].forEach((ch, i) => g.fillText(ch, PX * 0.42, PX * 0.12 + i * PX * 0.3));
+  [...'弈局'].forEach((ch, i) => g.fillText(ch, PX * 0.12 + PX * 0.0, PX * 0.12 + i * PX * 0.3)); g.restore();
+  seal(g, PX * 0.42, PX * 1.45, PX * 0.2, '弈'); seal(g, PX * 0.42, PX * 1.7, PX * 0.2, '局', 'rgba(178,34,28,.85)');
   return cv;
 }
 export function seal(g, x, y, s, ch, col = 'rgba(178,34,28,.9)') {
@@ -338,42 +309,25 @@ export function seal(g, x, y, s, ch, col = 'rgba(178,34,28,.9)') {
   g.fillStyle = '#f6ecd6'; g.font = `700 ${s * 0.72}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 0, s * 0.04);
   g.restore();
 }
-
-// ===== 棋子正面：亮漆底＋金色雙環＋回紋＋毛筆金字 =====
-// 配色參考 GitHub gbtami/pychess-variants 裡 PlayOK 的象棋棋子（CC0）：朱紅漆與烏木黑漆、淺色大字
+// ===== 棋子正面（經典款）：紅方象牙白底紅字、黑方墨黑底白字，外圈一道刻線 =====
 export const BRUSH = "'XQBrush', 'XQKai', " + FONT;
 export function pieceFace(ch, red, size = 512, king = false) {
   const [cv, g] = canvas(size, size); const r = rng(ch.charCodeAt(0) * 7 + (red ? 1 : 2));
   const c = size / 2;
-  const lac = g.createRadialGradient(c * 0.82, c * 0.72, size * 0.05, c, c, c);
-  if (red) { lac.addColorStop(0, '#ef3a2a'); lac.addColorStop(0.55, '#c2160f'); lac.addColorStop(1, '#6e0805'); }
-  else { lac.addColorStop(0, '#5a4330'); lac.addColorStop(0.55, '#2e1f14'); lac.addColorStop(1, '#100904'); }
-  g.fillStyle = lac; g.fillRect(0, 0, size, size);
-  // 漆面的細紋
-  for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(${red ? '90,0,0' : '0,0,0'},${0.04 + r() * 0.06})`; g.lineWidth = 1 + r() * 2; g.beginPath(); g.arc(c + (r() - 0.5) * 40, c + (r() - 0.5) * 40, size * (0.1 + r() * 0.4), r() * 6, r() * 6 + 1.5); g.stroke(); }
-  const gold = (y0, y1) => { const gg = g.createLinearGradient(0, y0, 0, y1); gg.addColorStop(0, '#fff1b8'); gg.addColorStop(0.35, '#e2b34a'); gg.addColorStop(0.6, '#9c6b17'); gg.addColorStop(1, '#f3d27a'); return gg; };
-  const G = gold(0, size);
-  // 外圈金環（粗）＋內圈金環（細），中間一圈回紋
-  g.strokeStyle = G; g.lineWidth = size * (king ? 0.04 : 0.03); g.beginPath(); g.arc(c, c, size * 0.455, 0, 6.29); g.stroke();
-  g.lineWidth = size * 0.012; g.beginPath(); g.arc(c, c, size * 0.37, 0, 6.29); g.stroke();
-  const n = king ? 16 : 12;
-  for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2, rr = size * 0.41;
-    g.save(); g.translate(c + Math.cos(a) * rr, c + Math.sin(a) * rr); g.rotate(a + Math.PI / 4);
-    const s = size * (king ? 0.026 : 0.022);
-    if (king) { // 帥將：龍鱗＋火焰紋
-      g.fillStyle = G; g.beginPath(); g.moveTo(-s, s); g.quadraticCurveTo(0, -s * 1.8, s, s); g.quadraticCurveTo(0, 0, -s, s); g.fill();
-    } else { // 回紋方塊
-      g.strokeStyle = G; g.lineWidth = s * 0.35; g.strokeRect(-s, -s, s * 2, s * 2); g.fillStyle = G; g.fillRect(-s * 0.35, -s * 0.35, s * 0.7, s * 0.7);
-    }
-    g.restore();
-  }
-  // 字：先刻一道深色陰影，再填象牙金
-  const fs = size * (king ? 0.58 : 0.54);
+  const base = g.createRadialGradient(c * 0.85, c * 0.75, size * 0.05, c, c, c);
+  if (red) { base.addColorStop(0, '#fffdf8'); base.addColorStop(0.7, '#f1ebdf'); base.addColorStop(1, '#d9cfbd'); }
+  else { base.addColorStop(0, '#4a4844'); base.addColorStop(0.7, '#2a2927'); base.addColorStop(1, '#151413'); }
+  g.fillStyle = base; g.fillRect(0, 0, size, size);
+  // 玉石／墨石的細紋
+  for (let i = 0; i < 40; i++) { g.strokeStyle = red ? `rgba(150,130,100,${0.03 + r() * 0.05})` : `rgba(255,255,255,${0.02 + r() * 0.04})`; g.lineWidth = 1 + r() * 2; g.beginPath(); g.moveTo(r() * size, r() * size); g.bezierCurveTo(r() * size, r() * size, r() * size, r() * size, r() * size, r() * size); g.stroke(); }
+  const ink = red ? '#c0201a' : '#f3efe6';
+  // 刻線圓圈（帥將雙圈）
+  const ring = (rad, w) => { g.lineWidth = w; g.strokeStyle = red ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.6)'; g.beginPath(); g.arc(c + 1.5, c + 2, rad, 0, 6.29); g.stroke(); g.strokeStyle = ink; g.beginPath(); g.arc(c, c, rad, 0, 6.29); g.stroke(); };
+  ring(size * 0.41, size * 0.018); if (king) ring(size * 0.375, size * 0.008);
+  // 字：刻進去的感覺（下緣亮邊、上緣陰影）
+  const fs = size * (king ? 0.56 : 0.54);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `400 ${fs}px ${BRUSH}`;
-  const cy = c + size * 0.02;
-  const ivory = g.createLinearGradient(0, c - fs / 2, 0, c + fs / 2);
-  ivory.addColorStop(0, '#fffaea'); ivory.addColorStop(0.5, red ? '#ffe6a6' : '#f6dc93'); ivory.addColorStop(1, '#d9a944');
+  const cy = c + size * 0.025;
   const draw = (fill, dx, dy) => {
     g.fillStyle = fill;
     if (ch === '傌') { // 字型裡沒有「傌」：用「俥」的單人旁＋「馬」拼起來
@@ -381,13 +335,12 @@ export function pieceFace(ch, red, size = 512, king = false) {
       g.save(); g.translate(c + fs * 0.13 + dx, cy + dy); g.scale(0.7, 1); g.fillText('馬', 0, 0); g.restore();
     } else g.fillText(ch, c + dx, cy + dy);
   };
-  draw('rgba(0,0,0,.55)', size * 0.012, size * 0.016);
-  draw(ivory, 0, 0);
-  g.lineWidth = size * 0.004; g.strokeStyle = 'rgba(120,70,10,.6)';
-  // 漆面高光（左上一抹）
-  const hl = g.createRadialGradient(c * 0.7, c * 0.55, 0, c * 0.7, c * 0.55, size * 0.42);
-  hl.addColorStop(0, 'rgba(255,255,255,.28)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = hl; g.beginPath(); g.ellipse(c * 0.75, c * 0.6, size * 0.36, size * 0.22, -0.5, 0, 6.29); g.fill();
+  draw(red ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.7)', size * 0.008, size * 0.012);
+  draw(ink, 0, 0);
+  // 表面柔和的光澤
+  const hl = g.createRadialGradient(c * 0.7, c * 0.55, 0, c * 0.7, c * 0.55, size * 0.45);
+  hl.addColorStop(0, red ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.14)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = hl; g.fillRect(0, 0, size, size);
   return cv;
 }
 

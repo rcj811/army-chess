@@ -33,7 +33,7 @@ export function buildDecor(scene, { lite = false } = {}) {
     const rr = rng(seed);
     const geo = new THREE.CylinderGeometry(rb * 0.08, rb, h, 22, 14, false);
     const p = geo.attributes.position; const cols = [];
-    const paperC = new THREE.Color(0xe8dfc6), inkC = new THREE.Color(0x161a1c), azure = new THREE.Color(0x24679a), malach = new THREE.Color(0x2f8a6e);
+    const paperC = new THREE.Color(0xe8dfc6), inkC = new THREE.Color(0x161a1c), azure = new THREE.Color(0x4a4a47), malach = new THREE.Color(0x8a8984);
     const ph = [rr() * 6, rr() * 6, rr() * 6];
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -44,8 +44,9 @@ export function buildDecor(scene, { lite = false } = {}) {
       const rad = rb * prof * bump;
       p.setXYZ(i, Math.cos(a) * rad, y + (t > 0.97 ? Math.sin(a * 2) * h * 0.02 : 0), Math.sin(a) * rad);
       // 潑彩：山頂濃墨，山腰石青／石綠滲開，山腳淡入雲霧
-      const k = Math.sin(a * 2 + ph[0] + t * 3) * 0.5 + 0.5;
-      const color = k > 0.5 ? azure.clone().lerp(malach, (k - 0.5) * 2) : azure.clone();
+      // 純水墨：山頂濃墨，往下是深淺不一的灰，山腳淡入雲霧
+      const k = Math.sin(a * 3 + ph[0] + t * 4) * 0.5 + 0.5;
+      const color = azure.clone().lerp(malach, k);
       const c = t > 0.72 ? inkC.clone().lerp(color, (1 - t) * 1.2) : t > 0.3 ? color.clone().lerp(inkC, Math.max(0, (t - 0.55) * 2)) : paperC.clone().lerp(color, t / 0.3);
       c.lerp(paperC, rr() * 0.12);
       cols.push(c.r, c.g, c.b);
@@ -127,7 +128,7 @@ export function buildDecor(scene, { lite = false } = {}) {
     const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); g.add(t);
     const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.6, 2, 0.2), new THREE.Vector3(-0.4, 4, -0.1), new THREE.Vector3(0.8, 6.2, 0.3), new THREE.Vector3(2.2, 7.4, 0.2)]);
     const trunk = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.32, 8), std(0x4a3a2c, { roughness: 1 })); trunk.castShadow = true; t.add(trunk);
-    const leafMat = std(0x2f4a36, { roughness: 1, flatShading: true });
+    const leafMat = std(0x262a26, { roughness: 1, flatShading: true });
     const pads = [[2.4, 7.5, 0.2, 2.4], [-0.6, 6.1, 0.2, 2.0], [1.4, 5.2, -0.5, 1.7], [-1.2, 4.2, 0.4, 1.5], [3.8, 7.2, 0.4, 1.4], [0.6, 8.1, -0.2, 1.6]];
     for (const [px, py, pz, ps] of pads) {
       const pad = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), leafMat);
@@ -150,7 +151,7 @@ export function buildDecor(scene, { lite = false } = {}) {
   rock(11.4, 0.3, -6.2, 1.4, 3); rock(12.4, -0.2, -3.6, 0.8, 7); rock(-11.2, -0.2, -2, 1.2, 5); rock(-11.8, -0.4, 9.6, 1.6, 9); rock(12.6, -0.3, 9.2, 1.1, 11); rock(-12.4, -0.3, -8.8, 0.9, 13);
 
   // ===== 荷花荷葉 =====
-  const leafMat = std(0x4f7a46, { roughness: 0.9, side: THREE.DoubleSide });
+  const leafMat = std(0x5e6a5a, { roughness: 0.9, side: THREE.DoubleSide });
   const petalMat = std(0xf2b8c0, { roughness: 0.7, side: THREE.DoubleSide });
   const lotusSpots = [];
   for (let i = 0; i < (lite ? 26 : 44); i++) {

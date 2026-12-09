@@ -41,7 +41,7 @@ function aiMove(g, level, time) {
     worker.onmessage = e => { const r = pending.get(e.data.id); if (r) { pending.delete(e.data.id); r(e.data.move); } };
   }
   const id = ++reqId;
-  const seen = Object.keys(seenKeys(g));
+  const seen = seenKeys(g);   // 每個局面出現過幾次
   return new Promise(res => { pending.set(id, res); worker.postMessage({ id, board: Array.from(g.board), turn: g.turn, level, time, seen }); });
 }
 

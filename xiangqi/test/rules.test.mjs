@@ -86,5 +86,16 @@ const legalTo = (pos, from) => R.legalMoves(pos).filter(m => (m & 127) === from)
     ok(m && R.legalMoves(g.pos).includes(m.from | (m.to << 7)), lv + ' 走法合法');
   }
 }
+// 12. 電腦不會走出「長將」第三次重複（會被判負）
+{
+  const b = empty(); b[sq(9, 5)] = 1; b[sq(0, 4)] = -1; b[sq(4, 0)] = 5; b[sq(6, 8)] = -7; b[sq(9, 0)] = 5;
+  const g = R.newGame(R.RED, b);
+  const seq = [[sq(4, 0), sq(4, 4)], [sq(0, 4), sq(0, 3)], [sq(4, 4), sq(4, 3)], [sq(0, 3), sq(0, 4)], [sq(4, 3), sq(4, 4)], [sq(0, 4), sq(0, 3)], [sq(4, 4), sq(4, 3)], [sq(0, 3), sq(0, 4)]];
+  for (const [f, t] of seq) R.play(g, f, t);
+  const seen = R.seenKeys(g);
+  const m = search(g.board, g.turn, 'hard', { time: 600, avoid: p => seen[p.h1 + ':' + p.h2] || 0 });
+  R.play(g, m.from, m.to);
+  ok(!(g.over && g.reason === 'perpetual'), '電腦避開長將判負（走了 ' + g.history[g.history.length - 1].text + '）');
+}
 console.log(`象棋規則測試：${n - fail}/${n} 通過`);
 if (fail) process.exit(1);

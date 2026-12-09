@@ -171,9 +171,10 @@ export function search(board, turn, level = 'normal', { time, avoid, depth: maxD
   for (const m of genMoves(pos)) {
     const s = pos.turn, cap = makeMove(pos, m);
     const ok = !inCheck(pos, s);
-    const rep = ok && avoid ? avoid(pos) : false;          // 走完會重複對局裡出現過的局面
+    const rep = ok && avoid ? +avoid(pos) || 0 : 0;       // 走完的局面在對局裡已經出現過幾次
+    const chk = ok && inCheck(pos, pos.turn);              // 這步是不是將軍
     unmakeMove(pos, m, cap);
-    if (ok) roots.push({ m, v: 0, rep });
+    if (ok) roots.push({ m, v: 0, rep, chk });
   }
   if (!roots.length) return null;
   if (roots.length === 1) return { from: roots[0].m & 127, to: roots[0].m >> 7, score: 0, depth: 0 };
@@ -188,7 +189,9 @@ export function search(board, turn, level = 'normal', { time, avoid, depth: maxD
       else { v = -ab(d - 1, -alpha - 1, -alpha, 1, true); if (v > alpha && !stop) v = -ab(d - 1, -beta, -alpha, 1, true); }
       unmakeMove(pos, r.m, cap);
       if (stop) break;
-      if (r.rep && v > -200) v -= 60;                       // 佔優時不要重複局面
+      // 重複局面：第三次出現時，一直將軍的一方會被判「長將」輸，不將軍就是和棋
+      if (r.rep >= 2) v = r.chk ? -WIN + 10 : 0;
+      else if (r.rep === 1) v -= r.chk ? 150 : (v > -200 ? 60 : 0);
       r.v = v; r.d = d;
       if (v > alpha) alpha = v;
     }

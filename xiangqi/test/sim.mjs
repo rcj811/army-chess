@@ -9,7 +9,7 @@ for (let i = 0; i < +games; i++) {
   const g = R.newGame();
   while (!g.over && g.ply < 300) {
     const seen = R.seenKeys(g);
-    const m = search(g.board, g.turn, g.turn === R.RED ? lvR : lvB, { time: ms ? +ms : undefined, avoid: p => seen[p.h1 + ':' + p.h2] >= 1 });
+    const m = search(g.board, g.turn, g.turn === R.RED ? lvR : lvB, { time: ms ? +ms : undefined, avoid: p => seen[p.h1 + ':' + p.h2] || 0 });
     if (!m) throw new Error('沒有走法卻沒判結束');
     R.play(g, m.from, m.to);
   }

@@ -65,6 +65,25 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 
 ## 山水象棋（/xiangqi/）
 
+水墨山水風的 3D 中國象棋：網址 `rcj-boardgame-club.web.app/xiangqi/`。棋盤是一幅大寫意水墨山水（程式繪製：淡墨大筆刷崖面、濃墨壓頂、乾筆直皴飛白、瀑布留白、樓閣小橋蘆葦、題款印章），放在湖心水榭的紅木棋桌上；四周是水墨群峰、雲霧、涼亭、松樹、荷花、小舟、仙鶴與飄落的梅花。
+
+- 棋子：經典款，紅方象牙白底紅字、黑方墨黑底白字，刻線圓圈；字型為 Yuji Boku（Google Fonts，SIL OFL），「傌」字由字型的「亻」與「馬」組合；上一步用綠色箭頭標示
+- 玩法：對電腦（簡單／普通／困難／大師）、雙人同機、電腦對打觀戰；悔棋、提示、轉視角
+- 規則：21 點、各 6 子，沿線走一步；把對方（相連的一群）圍到沒有空點就吃掉，可一次吃多顆；對方剩 2 子或無路可走就贏；80 手沒吃子或同局面出現 3 次為和局
+- 檔案：`src/rules.js` 規則、`src/ai.js` 電腦（alpha-beta 搜尋）、`src/scene.js` 西瓜棋盤與動畫、`src/seeds.js` Q 版瓜子、`src/farm.js` 農田與農夫
+- 測試：`node watermelon/test/rules.test.mjs`；難度比較：`node watermelon/test/sim.mjs 6 hard normal`
+- 素材（CC0）：Kenney「Mini Characters」Q 版農夫、「Nature Kit」作物／柵欄／樹、「Food Kit」西瓜，取自 GitHub series-ai/jam-ready-assets；西瓜棋盤、瓜子、拖拉機、稻草人、草帽、鋤頭、澆水壺由程式繪製
+
+## 飛狼突擊隊（/armor/）
+
+致敬 1990《Armor Alley》的橫向捲軸直升機即時戰略，單一檔案 `armor/index.html`（Canvas 2D，每秒 120 次固定步長模擬），建置時直接複製到 `dist-portal/armor/`。
+
+- 單人 vs 電腦（簡單／普通／困難）、雙人同機分割畫面；鍵盤、原版 Mac 式滑鼠跟隨、手機觸控搖桿
+- 原版要素：坦克、飛彈車、步兵（佔碉堡）、工兵（修／搶砲台）、運輸車（衝進敵方基地獲勝、干擾敵方雷達）、防空氣球與鋼索、傘兵空投、智慧追蹤飛彈、躲雲失鎖、坦克輾步兵、停機坪補給
+- 測試：瀏覽器主控台 `__test.newGame('ai',1); __test.sim(600)` 可快速跑電腦對電腦
+
+## 山水象棋（/xiangqi/）
+
 水墨山水風的 3D 中國象棋：網址 `rcj-boardgame-club.web.app/xiangqi/`。棋盤是一幅張大千式的潑墨潑彩山水（濃墨暈染＋石青石綠＋留白雲霧＋細筆點景＋題款印章），放在湖心水榭的紅木棋桌上；四周是潑彩群峰、雲霧、涼亭、松樹、荷花、小舟、仙鶴與飄落的梅花。
 
 - 棋子：朱紅漆與烏木黑漆、金色雙環與回紋、金屬金邊，毛筆金字；帥將較大、有火焰紋。配色參考 GitHub gbtami/pychess-variants 裡的 PlayOK 棋子（CC0），字型為 Yuji Boku（Google Fonts，SIL OFL），「傌」字由字型的「亻」與「馬」組合
