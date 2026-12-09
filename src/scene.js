@@ -40,7 +40,7 @@ export class Scene3D {
   constructor(container) {
     this.container = container;
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
     container.appendChild(r.domElement);
@@ -57,7 +57,7 @@ export class Scene3D {
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
     sc.add(new THREE.HemisphereLight('#e8f4ff', '#4a6a2a', 1.1));
     const sun = this.sun = new THREE.DirectionalLight('#fff1d6', 2.4);
-    sun.position.set(7, 18, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    sun.position.set(7, 18, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 50 }); sun.shadow.bias = -0.0006;
     sc.add(sun);
     this.flash = new THREE.PointLight('#ffaa55', 0, 14, 2); this.flash.position.set(0, 2, 0); sc.add(this.flash);
@@ -84,7 +84,7 @@ export class Scene3D {
     this.ready = loadModels('models/', p => { if (this.onProgress) this.onProgress(p); }).then(m => {
       this.models = m;
       this.field = new Battlefield(sc, m); this.field.fx = this; this.field.onSound = s => { if (this.onAmbient) this.onAmbient(s); };
-      if (this.v) this.sync(this.v);
+      if (this.v) { const keep = this.preview; this.preview = this.pendingPreview; this.sync(this.v); this.preview = keep; }
     });
 
     // 點選格子
@@ -126,7 +126,18 @@ export class Scene3D {
     r.domElement.addEventListener('contextmenu', e => { e.preventDefault(); const c = cellFromEvent(e); if (c >= 0 && this.onCellHold) this.onCellHold(c, e); });
 
     this.clock = new THREE.Clock(); this.lastFrame = 0;
-    const loop = t => { requestAnimationFrame(loop); if (this.lowPower && t - this.lastFrame < 31) return; this.lastFrame = t; this.frame(); };
+    // 畫面順暢度：自動偵測，太卡就一級一級降低畫質（2 高、1 中、0 省電），並記住這台裝置的等級
+    this.tier = 2; this.fpsN = 0; this.fpsT = 0; this.warm = performance.now() + 4000; this.frameNo = 0;
+    try { const t = +localStorage.getItem('ac_tier'); if (t === 0 || t === 1) this.setTier(t, false); } catch { /* 無法存取 */ }
+    const loop = t => {
+      requestAnimationFrame(loop);
+      if (this.tier === 0 && t - this.lastFrame < 31) return;   // 省電：每秒最多 30 張
+      const gap = t - this.lastFrame; this.lastFrame = t; this.frame();
+      // 每 3 秒看一次平均幀率（背景分頁、剛開始載入時不算）
+      if (document.hidden || t < this.warm || gap > 500) { this.fpsN = 0; this.fpsT = 0; return; }
+      this.fpsN++; this.fpsT += gap;
+      if (this.fpsT > 3000) { const fps = this.fpsN * 1000 / this.fpsT; this.fpsN = 0; this.fpsT = 0; this.lastFps = fps; if (fps < (this.tier === 0 ? 0 : 40) && this.tier > 0) this.setTier(this.tier - 1, true); }
+    };
     requestAnimationFrame(loop);
   }
   setViewer(seat, instant) {
@@ -172,7 +183,18 @@ export class Scene3D {
     // 視窗大小變了就重新對準（使用者自己轉過視角就不動）
     if (this.controls && !this.tweens.length) { const { pos, tgt } = this.fitCamera(this.viewer); this.camera.position.copy(pos); this.controls.target.copy(tgt); this.controls.update(); }
   }
-  setLowPower(on) { this.renderer.setPixelRatio(on ? 1 : Math.min(window.devicePixelRatio, 2)); this.renderer.shadowMap.enabled = !on; this.lowPower = on; this.resize(); }
+  setLowPower(on) { this.setTier(on ? 0 : 2, false); try { localStorage.removeItem('ac_tier'); } catch { /* 無法存取 */ } }
+  // 畫質等級：2 高（陰影、高解析）、1 中（關陰影、解析度 1 倍）、0 省電（再降解析度、每秒 30 張、待機動作放慢更新）
+  setTier(t, auto) {
+    this.tier = t; this.lowPower = t === 0;
+    const dpr = Math.min(window.devicePixelRatio, 1.5);
+    this.renderer.setPixelRatio(t === 2 ? dpr : t === 1 ? Math.min(dpr, 1) : Math.min(dpr, 0.8));
+    this.renderer.shadowMap.enabled = t === 2;
+    this.scene && this.scene.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { m.needsUpdate = true; }); } });
+    if (auto) { try { localStorage.setItem('ac_tier', String(t)); } catch { /* 無法存取 */ } console.info('畫面較慢，自動降低畫質到等級', t); }
+    this.warm = performance.now() + 3000;
+    this.resize();
+  }
 
   // ---------- 棋子 ----------
   faceViewer() { return this.viewer === 1 ? Math.PI : 0; }
@@ -186,7 +208,7 @@ export class Scene3D {
   sync(v, viewer) {
     this.v = v;
     if (viewer != null && viewer !== this.viewer) this.setViewer(viewer, false);
-    if (!this.models) return;
+    if (!this.models) { this.pendingPreview = this.preview; return; }
     const want = new Map();
     if (v.phase === 'setup') {
       for (const s of [0, 1]) {
@@ -572,7 +594,16 @@ export class Scene3D {
       }
       this.parts = keep;
     }
-    for (const u of this.pieces.values()) if (u.root.visible) u.update(dt);
+    // 棋子動作：正在走、打、歡呼的每張都更新；站著待機的輪流更新（省一半以上的計算，看起來一樣）
+    this.frameNo++;
+    const skip = this.tier === 2 ? 2 : 3;
+    let k = 0;
+    for (const u of this.pieces.values()) {
+      if (!u.root.visible) continue;
+      u.pend = (u.pend || 0) + dt;
+      const busy = u.state !== 'idle';
+      if (busy || (k++ + this.frameNo) % skip === 0) { u.update(u.pend); u.pend = 0; }
+    }
     if (this.field) this.field.update(dt);
     if (this.selRing) this.selRing.material.opacity = 0.65 + Math.sin(now * 0.008) * 0.3;
     this.controls.update();

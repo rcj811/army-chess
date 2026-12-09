@@ -66,8 +66,11 @@ function custom(list) { // list: [cell, color, type]
 }
 // 司令陣亡亮旗
 {
-  let s = custom([[C(6, 2), 0, 11], [C(5, 2), 1, 2], [C(0, 1), 1, 0], [C(11, 1), 0, 0], [C(10, 0), 0, 5], [C(1, 0), 1, 5]]);
-  s = R.applyAction(s, 0, { type: 'move', from: C(6, 2), to: C(5, 2) });
+  const base = custom([[C(6, 2), 0, 11], [C(5, 2), 1, 2], [C(0, 1), 1, 0], [C(11, 1), 0, 0], [C(10, 0), 0, 5], [C(1, 0), 1, 5]]);
+  const off = R.applyAction(base, 0, { type: 'move', from: C(6, 2), to: C(5, 2) });
+  ok(!off.pieces.find(p => p.c === 0 && p.t === 0).rev && R.viewFor(off, 1).pieces.filter(p => p.c === 0).every(p => p.t === -1), '預設：司令陣亡也不亮軍旗，對方看不到任何紅棋');
+  base.settings.revealFlag = true;
+  let s = R.applyAction(base, 0, { type: 'move', from: C(6, 2), to: C(5, 2) });
   eq(s.ev.res, 'T', '司令撞炸彈');
   ok(s.pieces.find(p => p.c === 0 && p.t === 0).rev, '紅方司令陣亡，紅旗亮出');
   const v = R.viewFor(s, 1); ok(v.pieces.find(p => p.c === 0 && p.at === C(11, 1)).t === 0, '對方看得到亮出的軍旗');

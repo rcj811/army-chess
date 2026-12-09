@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CELLS, CAMP, HQ, ROAD, RAIL_LINES, localToCell } from './rules.js';
 import { CX, RIVER, TOP, BW, BD, COLOR_HEX, FONT, cellPos, canvas, tex, easeInOut } from './geom.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { flattenStatic } from './merge.js';
 
 const rnd = (() => { let s = 12345; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
 
@@ -74,9 +75,34 @@ function waterTexture() {
 
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...o });
 
+// 把「一個模型很多種材質」合併成「頂點顏色＋一種材質」：繪製次數從上百次降到一次，手機才順
+// colorOf(材質) 回傳要用的顏色
+export function bakeColors(root, colorOf) {
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    const n = g.attributes.position.count, col = new Float32Array(n * 3);
+    const groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }];
+    for (const gr of groups) {
+      const c = new THREE.Color(colorOf(mats[gr.materialIndex] || mats[0]));
+      for (let i = gr.start; i < Math.min(n, gr.start + gr.count); i++) col.set([c.r, c.g, c.b], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.clearGroups();
+    o.geometry = g;
+    o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.05 });
+  });
+}
+
 export class Battlefield {
   constructor(scene, models) {
     this.scene = scene; this.models = models; this.t = 0;
+    // 坦克、飛機先合併材質（各自一次就好，之後複製出來的都共用）
+    const tankColor = side => m => { const team = new THREE.Color(side === 0 ? '#8a3a2a' : '#34507a'), camo = new THREE.Color(side === 0 ? '#6e5a3a' : '#4c5f52'); const nm = (m.name || '').toLowerCase(); return nm.includes('light') ? camo.clone().multiplyScalar(1.25) : nm.includes('dark') ? team.clone().multiplyScalar(0.7) : nm.includes('detail') || nm.includes('wheel') ? new THREE.Color('#2c2c2a') : team; };
+    // 壓成單一零件（原本坦克一台要畫兩百多次）
+    if (models.tankA && !models.tankA.userData.flat) { models.tankA = flattenStatic(models.tankA, tankColor(0)); models.tankA.userData.flat = true; }
+    if (models.tankB && !models.tankB.userData.flat) { models.tankB = flattenStatic(models.tankB, tankColor(1)); models.tankB.userData.flat = true; }
+    if (models.plane && !models.plane.userData.flat) { models.plane = flattenStatic(models.plane, m => (m.color && m.color.getHSL({}).l > 0.15 ? '#8a9aa6' : '#3a444c')); models.plane.userData.flat = true; }
     this.anim = [];
     const root = this.root = new THREE.Group(); scene.add(root);
     // 地面
@@ -194,22 +220,16 @@ export class Battlefield {
     for (const dz of [-0.5, 0.5]) { const r2 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.3, 0.05), wood); r2.position.set(0, 2.8, dz); tw.add(r2); }
     tw.position.set(BW / 2 + 3.6, 0, s * 3.6); tw.traverse(o => { o.castShadow = true; }); this.root.add(tw);
     // 旗竿
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 3.4, 8), M('#dcdcdc', { metalness: 0.5 })); pole.position.set(-BW / 2 - 1.2, 1.7, s * (BD / 2 + 0.6)); this.root.add(pole);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 3.4, 8), M('#dcdcdc', { metalness: 0.5 })); pole.position.set(0, 1.7, s * (BD / 2 + 1.6)); this.root.add(pole);
     const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62, 10, 1), M(col, { side: THREE.DoubleSide }));
-    cloth.position.set(-BW / 2 - 1.2 + 0.5, 3.05, s * (BD / 2 + 0.6)); this.root.add(cloth);
+    cloth.position.set(0.5, 3.05, s * (BD / 2 + 1.6)); this.root.add(cloth);
     const base = Float32Array.from(cloth.geometry.attributes.position.array);
     this.anim.push(() => { const g = cloth.geometry.attributes.position; for (let i = 0; i < g.count; i++) { const x = base[i * 3] + 0.5; g.setZ(i, Math.sin(this.t * 4 + x * 6 + side) * 0.09 * x); } g.needsUpdate = true; });
   }
   makeTank(model, side) {
     // 坦克模型有骨架，要用 SkeletonUtils 複製，零件才會留在原位
-    const inner = skClone(model);
-    const team = new THREE.Color(side === 0 ? '#8a3a2a' : '#34507a'), camo = new THREE.Color(side === 0 ? '#6e5a3a' : '#4c5f52');
-    inner.traverse(o => {
-      if (!o.isMesh) return;
-      o.castShadow = true; o.frustumCulled = false;
-      const fix = m => { const n = m.clone(); const nm = (m.name || '').toLowerCase(); if (nm.includes('light')) n.color.copy(camo).multiplyScalar(1.25); else if (nm.includes('dark')) n.color.copy(team).multiplyScalar(0.7); else if (nm.includes('detail') || nm.includes('wheel')) n.color.set('#2c2c2a'); else n.color.copy(team); return n; };
-      o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
-    });
+    const inner = skClone(model);   // 顏色在建構時已合併好
+    inner.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     const root = new THREE.Group(); root.add(inner);
     // 把坦克中心放到原點、底部貼地
     inner.updateMatrixWorld(true);
@@ -323,7 +343,7 @@ export class Battlefield {
   }
   addPlane() {
     const p = this.models.plane.clone(true);
-    p.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set('#8a9aa6'); o.castShadow = true; } });
+    p.traverse(o => { if (o.isMesh) o.castShadow = true; });
     p.scale.multiplyScalar(0.9); p.visible = false; this.root.add(p);
     let next = 14 + rnd() * 10, k = 0, flying = false, from, to, puff = 0;
     this.anim.push(dt => {

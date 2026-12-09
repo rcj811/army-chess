@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { NAMES } from './rules.js';
 import { COLOR_HEX, FONT, canvas, tex } from './geom.js';
+import { mergeByParent } from './merge.js';
 
 const FILES = { soldier: 'soldier.glb', engineer: 'engineer.glb', bomb: 'bomb.glb', crate: 'crate.glb', tankA: 'tank-a.glb', tankB: 'tank-b.glb', plane: 'plane.glb' };
 export async function loadModels(base = 'models/', onProgress) {
@@ -22,20 +23,26 @@ const WEAPON = { 11: 'RocketLauncher', 10: 'GrenadeLauncher', 9: 'ShortCannon', 
 const ALL_WEAPONS = ['AK', 'GrenadeLauncher', 'Knife_1', 'Knife_2', 'Pistol', 'Revolver', 'Revolver_Small', 'RocketLauncher', 'ShortCannon', 'Shotgun', 'Shovel', 'SMG', 'Sniper', 'Sniper_2'];
 export const kindOf = (type, faceDown) => (faceDown ? 'crate' : type === 0 ? 'flag' : type === 1 ? 'mine' : type === 2 ? 'bomb' : type === 3 ? 'engineer' : 'soldier');
 
-const matCache = new Map();
-const teamMat = (src, color, mix) => {
-  const k = src.uuid + '|' + color + '|' + mix;
-  if (!matCache.has(k)) { const m = src.clone(); m.color = src.color.clone().lerp(new THREE.Color(color < 0 ? '#8a8a7a' : COLOR_HEX[color]), mix); matCache.set(k, m); }
-  return matCache.get(k);
-};
+// 每一隊（紅、藍、看不到的灰）各做一份「零件已合併、顏色已上好」的範本，棋子再從範本複製
+const templates = new Map();
+function template(src, kind, color) {
+  const k = kind + '|' + color;
+  if (!templates.has(k)) {
+    const t = skClone(src.scene);
+    const team = new THREE.Color(color < 0 ? '#8a8a7a' : COLOR_HEX[color]);
+    mergeByParent(t, m => { const c = (m && m.color ? m.color : new THREE.Color('#888')).clone(); const nm = (m && m.name) || ''; return /Character_Main/.test(nm) ? c.lerp(team, 0.85) : /Hazmat_Main/.test(nm) ? c.lerp(team, 0.35) : c; });
+    templates.set(k, t);
+  }
+  return templates.get(k);
+}
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
 const labelCache = new Map();
 function labelTexture(text, color) {
   const k = text + color; if (labelCache.has(k)) return labelCache.get(k);
-  const [cv, g] = canvas(192, 88);
-  g.fillStyle = color >= 0 ? COLOR_HEX[color] : '#666'; g.strokeStyle = '#fff'; g.lineWidth = 7;
-  g.beginPath(); g.roundRect(5, 5, 182, 70, 24); g.fill(); g.stroke();
-  g.fillStyle = '#fff'; g.font = `900 50px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 96, 42);
+  const [cv, g] = canvas(240, 110);
+  g.fillStyle = color >= 0 ? COLOR_HEX[color] : '#666'; g.strokeStyle = '#fff'; g.lineWidth = 8;
+  g.beginPath(); g.roundRect(5, 5, 230, 100, 30); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.font = `900 72px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 120, 58);
   const t = tex(cv); labelCache.set(k, t); return t;
 }
 const hitGeo = new THREE.BoxGeometry(0.7, 1.05, 0.7); hitGeo.translate(0, 0.52, 0);
@@ -50,7 +57,7 @@ export class Unit {
     this.state = 'idle'; this.t = Math.random() * 10; this.actions = {}; this.mixer = null;
     // 腳下的隊伍圓盤
     if (kind !== 'crate') { const ring = new THREE.Mesh(ringGeo, M(color >= 0 ? COLOR_HEX[color] : '#888', { roughness: 0.4 })); ring.position.y = 0.025; ring.receiveShadow = true; root.add(ring); this.ring = ring; }
-    const hit = new THREE.Mesh(hitGeo, hitMat); hit.userData.unit = this; root.add(hit); this.hit = hit;
+    const hit = new THREE.Mesh(hitGeo, hitMat); hit.userData.unit = this; hit.visible = false; root.add(hit); this.hit = hit;   // 點選改用螢幕距離判斷，不用畫出來
     this.height = 1;
     if (kind === 'soldier' || kind === 'engineer') this.buildSoldier(models);
     else if (kind === 'bomb') this.buildBomb(models);
@@ -60,24 +67,20 @@ export class Unit {
     // 頭上的階級名牌（看得到的才有）
     if (type >= 0 && kind !== 'crate') {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(NAMES[type], color), depthTest: false, transparent: true }));
-      sp.scale.set(0.5, 0.23, 1); sp.position.y = this.height + 0.2; sp.renderOrder = 8; root.add(sp); this.label = sp;
+      sp.scale.set(0.8, 0.37, 1); sp.position.y = this.height + 0.3; sp.renderOrder = 8; root.add(sp); this.label = sp;
     }
-    root.traverse(o => { if (o.isMesh && o !== hit) o.castShadow = true; });
+    root.traverse(o => { if (o.isMesh && o !== hit) o.castShadow = !o.isSkinnedMesh && this.kind !== 'soldier' && this.kind !== 'engineer'; });
   }
   buildSoldier(models) {
     const src = this.kind === 'engineer' ? models.engineer : models.soldier;
     const clips = models.soldier ? models.soldier.animations : [];
     if (!src) { this.buildFallback(); return; }
-    const m = skClone(src.scene);
+    const m = skClone(template(src, this.kind, this.color));
     const keep = WEAPON[this.type] || WEAPON[-1];
     const drop = [];
     m.traverse(o => {
       if (ALL_WEAPONS.includes(o.name) && o.name !== keep) drop.push(o);
-      if (o.isMesh) {
-        o.frustumCulled = false;
-        const fix = mt => (/Character_Main/.test(mt.name) ? teamMat(mt, this.color, 0.85) : /Hazmat_Main/.test(mt.name) ? teamMat(mt, this.color, 0.35) : mt);
-        o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
-      }
+      if (o.isMesh) o.frustumCulled = false;
     });
     drop.forEach(o => o.parent && o.parent.remove(o));
     const s = 0.43; m.scale.setScalar(s);
@@ -201,7 +204,7 @@ export class Unit {
     } else if (k === 'crate') {
       this.fig.rotation.z = s === 'attack' ? Math.sin(this.t * 40) * 0.08 : 0;
     }
-    if (this.label) this.label.position.y = this.height + 0.2 + (this.kind === 'bomb' ? this.fig.position.y : 0);
+    if (this.label) this.label.position.y = this.height + 0.3 + (this.kind === 'bomb' ? this.fig.position.y : 0);
   }
   dispose() { this.root.traverse(o => { if (o.isMesh && o.geometry && o.geometry !== hitGeo && o.geometry !== ringGeo && !o.isSkinnedMesh) { /* 共用的幾何不釋放 */ } }); }
 }

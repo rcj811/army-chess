@@ -196,7 +196,7 @@ function showHome() {
 }
 
 // ======================= 對局設定 =======================
-const SETUP_DEFAULT = { mode: 'dark', opp: 'ai', level: 'normal', levelB: 'hard', side: 'red', quietLimit: 60, showFights: false, moveSec: 0 };
+const SETUP_DEFAULT = { mode: 'dark', opp: 'ai', level: 'normal', levelB: 'hard', side: 'red', quietLimit: 60, showFights: false, revealFlag: false, moveSec: 0 };
 function optionsHTML(cfg, kind, disabled = false) {
   const d = disabled ? 'disabled' : '';
   const seg = (id, list, cur) => `<div class="seg" id="${id}">${list.map(([v, l]) => `<button ${d} data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
@@ -208,11 +208,11 @@ function optionsHTML(cfg, kind, disabled = false) {
     ${(kind === 'local' && cfg.opp === 'ai') || kind === 'online' ? `<label>${kind === 'online' ? '房主（你）執' : '你執'}${cfg.mode === 'flip' ? '（翻棋時代表先後手）' : ''}</label>${seg('o-side', [['red', '紅方・先手'], ['blue', '藍方・後手'], ['rand', '隨機']], cfg.side)}` : ''}
     <label>和棋規則</label>${seg('o-quiet', [[40, '40 手'], [60, '60 手'], [100, '100 手']], cfg.quietLimit)}
     <div class="small">連續這麼多手沒有交戰${cfg.mode === 'flip' ? '（翻棋也算）' : ''}就判和棋。</div>
-    ${cfg.mode === 'dark' ? `<label>交戰後</label>${seg('o-show', [[0, '不亮棋（標準）'], [1, '亮出雙方棋子']], cfg.showFights ? 1 : 0)}` : ''}
+    ${cfg.mode === 'dark' ? `<label>交戰後</label>${seg('o-show', [[0, '不亮棋（標準）'], [1, '亮出雙方棋子']], cfg.showFights ? 1 : 0)}<label>司令陣亡時</label>${seg('o-reveal', [[0, '不亮軍旗（推薦）'], [1, '亮出軍旗位置']], cfg.revealFlag ? 1 : 0)}` : ''}
     ${kind === 'online' ? `<label>每步限時</label>${seg('o-sec', [[0, '不限'], [30, '30 秒'], [60, '60 秒'], [120, '2 分']], cfg.moveSec)}<div class="small">超過時間沒走，由電腦代走一步。</div>` : ''}`;
 }
 function bindOptions(cfg, redraw) {
-  const map = { 'o-mode': ['mode', v => v], 'o-opp': ['opp', v => v], 'o-level': ['level', v => v], 'o-levelB': ['levelB', v => v], 'o-side': ['side', v => v], 'o-quiet': ['quietLimit', Number], 'o-show': ['showFights', v => v === '1'], 'o-sec': ['moveSec', Number] };
+  const map = { 'o-mode': ['mode', v => v], 'o-opp': ['opp', v => v], 'o-level': ['level', v => v], 'o-levelB': ['levelB', v => v], 'o-side': ['side', v => v], 'o-quiet': ['quietLimit', Number], 'o-show': ['showFights', v => v === '1'], 'o-reveal': ['revealFlag', v => v === '1'], 'o-sec': ['moveSec', Number] };
   for (const [id, [k, f]] of Object.entries(map)) document.querySelectorAll(`#${id} button`).forEach(b => { b.onclick = () => { cfg[k] = f(b.dataset.v); redraw(); }; });
 }
 function showSetup(kind) {
@@ -238,7 +238,7 @@ function showSetup(kind) {
       const btn = document.getElementById('go'); btn.disabled = true; btn.textContent = '建立中…';
       try {
         const t = await transport(); Room.cleanup(t);
-        const settings = { mode: cfg.mode, side: cfg.side, quietLimit: cfg.quietLimit, showFights: cfg.showFights, moveSec: cfg.moveSec };
+        const settings = { mode: cfg.mode, side: cfg.side, quietLimit: cfg.quietLimit, showFights: cfg.showFights, revealFlag: cfg.revealFlag, moveSec: cfg.moveSec };
         const seat2 = (cfg.seat || 'open') === 'open' ? { type: 'open' } : { type: 'ai', level: cfg.seat };
         const room = await Room.create(t, me, pw, settings, [{ type: 'human' }, seat2]);
         store.set('lastRoom', { code: room.code, password: pw });
@@ -257,7 +257,7 @@ function startLocal(cfg, me) {
   if (cfg.opp === 'watch') { players[0] = { name: '紅方電腦・' + LV(cfg.level), ai: cfg.level }; players[1] = { name: '藍方電腦・' + LV(cfg.levelB), ai: cfg.levelB }; }
   else if (cfg.opp === 'human') { players[0] = { name: me + '（紅）' }; players[1] = { name: '玩家二（藍）' }; }
   else { const s = pickSide(cfg.side); players[s] = { name: me }; players[1 - s] = { name: '電腦・' + LV(cfg.level), ai: cfg.level }; }
-  const st = R.createGame({ mode: cfg.mode, players, seed: (Math.random() * 2 ** 31) | 0, quietLimit: cfg.quietLimit, showFights: cfg.showFights });
+  const st = R.createGame({ mode: cfg.mode, players, seed: (Math.random() * 2 ** 31) | 0, quietLimit: cfg.quietLimit, showFights: cfg.showFights, revealFlag: cfg.revealFlag });
   G.mode = 'local'; G.cfg = cfg; G.full = st; G.players = st.players;
   G.mySeats = new Set(st.players.map((p, i) => (p.ai ? -1 : i)).filter(i => i >= 0));
   G.hotseat = G.mySeats.size === 2;
@@ -806,7 +806,7 @@ function renderLobby() {
     if (s.type !== 'human') sel.value = s.type === 'open' ? 'open' : s.level;
     sel.onchange = () => { if (sel.value === 'keep') return; const seats = clone(r.seats); seats[i] = sel.value === 'open' ? { type: 'open' } : { type: 'ai', level: sel.value }; r.setSeats(seats); };
   });
-  if (host) bindOptions(cfg, () => r.setSettings({ mode: cfg.mode, side: cfg.side, quietLimit: cfg.quietLimit, showFights: cfg.showFights, moveSec: cfg.moveSec }));
+  if (host) bindOptions(cfg, () => r.setSettings({ mode: cfg.mode, side: cfg.side, quietLimit: cfg.quietLimit, showFights: cfg.showFights, revealFlag: cfg.revealFlag, moveSec: cfg.moveSec }));
   on('copy', async () => {
     const text = `一起來下陸軍棋！\n網址：${url}?room=${r.code}\n房號：${r.code}${G.password ? '\n密碼：' + G.password : ''}`;
     try { await navigator.clipboard.writeText(text); toast('已複製，貼給朋友吧！'); } catch { toast('無法自動複製，請手動告訴朋友房號'); }
@@ -826,7 +826,7 @@ async function hostNewGame() {
   const otherP = s1.type === 'human' ? { name: s1.name, uid: s1.uid } : { name: '電腦・' + LV(s1.type === 'ai' ? s1.level : 'normal'), ai: s1.type === 'ai' ? s1.level : 'normal' };
   const side = pickSide(st.side);
   const players = side === 0 ? [hostP, otherP] : [otherP, hostP];
-  const full = R.createGame({ mode: st.mode || 'dark', players, seed: (Math.random() * 2 ** 31) | 0, quietLimit: st.quietLimit || 60, showFights: !!st.showFights });
+  const full = R.createGame({ mode: st.mode || 'dark', players, seed: (Math.random() * 2 ** 31) | 0, quietLimit: st.quietLimit || 60, showFights: !!st.showFights, revealFlag: !!st.revealFlag });
   stopGame();
   G.full = full;
   const views = {}; full.players.forEach((p, i) => { if (p.uid) views[p.uid] = R.viewFor(full, i); });
@@ -899,7 +899,7 @@ function openRules() {
     <h3>棋子（每方 25 顆）</h3><p>司令 ＞ 軍長 ＞ 師長(2) ＞ 旅長(2) ＞ 團長(2) ＞ 營長(2) ＞ 連長(3) ＞ 排長(3) ＞ 工兵(3)。大吃小，一樣大同歸於盡。</p>
     <p><b>炸彈(2)</b>：撞到誰（或被誰撞）都同歸於盡。<b>地雷(3)</b>：不能動，除了工兵和炸彈，誰撞到誰死。<b>軍旗(1)</b>：不能動，被吃掉就輸。</p>
     <h3>移動</h3><p>細線是公路，一次走一格；粗的黑白線是鐵路，可以直線走到底（不能跳過棋子）；<b>工兵</b>在鐵路上可以轉彎。圓圈<b>行營</b>裡的棋不能被攻擊；走進<b>大本營</b>就不能再動。兩軍之間只有左、中、右三條路，第 2、4 欄是山。</p>
-    <h3>暗棋（裁判制）</h3><p>布陣：軍旗放大本營、地雷放最後兩列、炸彈不能放第一列、行營空著。對戰時看不到對方的棋，撞上時系統只告訴你結果。<b>司令陣亡要亮出軍旗位置</b>。長按（電腦按右鍵）敵棋可以標記你的猜測。</p>
+    <h3>暗棋（裁判制）</h3><p>布陣：軍旗放大本營、地雷放最後兩列、炸彈不能放第一列、行營空著。對戰時看不到對方的棋，撞上時系統只告訴你結果；對方的每一顆棋看起來都一樣，看不出軍旗在哪。（開局時可選傳統規則「司令陣亡亮出軍旗」）長按（電腦按右鍵）敵棋可以標記你的猜測。</p>
     <h3>翻棋</h3><p>50 顆棋全部蓋著亂排，每回合「翻一顆」或「走一步」。第一個翻的人拿到翻出來的顏色。蓋著的棋不能攻擊、不能跳過。對方的<b>地雷全部清光</b>之後才能扛他的軍旗。</p>
     <h3>勝負</h3><p>奪下軍旗、或對方沒棋可走就贏；連續很多手沒有交戰算和棋。</p>
     <h3>特效</h3><p>每種棋子攻擊和陣亡都有自己的特效：司令金色光爆、軍長紫色雷電、師長藍色光槍、旅長火焰、團長旋風、營長冰刺、連長火花、排長刀光、工兵挖土、炸彈爆炸、地雷沖天火柱、軍旗煙火。暗棋看不到的敵棋只有煙霧。</p>
