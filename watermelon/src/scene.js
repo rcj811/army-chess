@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { POINTS, EDGES, R_SMALL, R_CENTER, N, pointId } from './rules.js';
-import { makeSeed, animateSeed, walkPose, restPose } from './seeds.js';
+import { makeSeed, makeShell, animateSeed, walkPose, restPose } from './seeds.js';
 import { loadFarmModels, buildFarm } from './farm.js';
 
 export const S = 4.2;      // 棋盤座標 → 世界座標
@@ -258,10 +258,10 @@ export class Scene3D {
     for (const m of history) for (const _ of m.captured) this.dropInBowl(m.by, 3 - m.by);
   }
   dropInBowl(captor, color) {
-    const b = this.bowls[captor]; const s = makeSeed(color);
-    s.position.copy(this.bowlSpot(captor, b.n++)); s.scale.setScalar(0.7);
-    s.userData.dizzy.visible = true; s.userData.balls.visible = false; s.userData.busy = true;
-    s.rotation.z = (Math.random() - 0.5) * 0.6; this.scene.add(s); b.items.push(s);
+    const b = this.bowls[captor]; const s = makeShell(color);
+    s.position.copy(this.bowlSpot(captor, b.n++)); s.scale.setScalar(0.75);
+    const [L, R] = s.userData.halves; L.rotation.z = 1.1; R.rotation.z = -1.1; L.position.x = 0.12; R.position.x = -0.12;
+    s.rotation.y = Math.random() * 6; this.scene.add(s); b.items.push(s);
     return s;
   }
 
@@ -289,7 +289,7 @@ export class Scene3D {
 
   // 走一步：沿線跳兩下過去；被圍的瓜子暈頭轉向、被吐進對方的碗裡
   // 走一步：轉身面向前進方向，一步一步沿著線走過去（不用跳的）
-  async animateMove(m, { fast = false, onStep, onCapture } = {}) {
+  async animateMove(m, { fast = false, onStep, onCapture, onCrack } = {}) {
     const s = this.seeds[m.from]; if (!s) return;
     this.seeds[m.from] = null; this.seeds[m.to] = s;
     const u = s.userData;
@@ -320,27 +320,82 @@ export class Scene3D {
     s.position.copy(path[path.length - 1]);
     restPose(s);
     u.walking = false; u.busy = false;
-    if (m.captured.length) await this.animateCapture(m, { fast, onCapture });
+    if (m.captured.length) await this.animateCapture(m, { fast, onCapture, onCrack });
   }
 
-  async animateCapture(m, { fast, onCapture } = {}) {
+  // 被圍吃：暈頭轉向 → 殼「啪」裂成兩半飛進對方的碗 → 裡面的瓜仁嚇到跑出來，逃下西瓜
+  async animateCapture(m, { fast, onCapture, onCrack } = {}) {
     const victims = m.captured.map(p => { const v = this.seeds[p]; this.seeds[p] = null; return v; }).filter(Boolean);
     for (const v of victims) { v.userData.busy = true; v.userData.dizzy.visible = true; v.userData.balls.visible = false; }
     if (onCapture) onCapture(victims.length);
     // 暈頭轉向
     if (!fast) await this.tween(0.75, k => { for (const v of victims) { v.userData.body.rotation.y = k * 12; v.userData.body.rotation.z = Math.sin(k * 20) * 0.25; v.userData.body.position.y = Math.abs(Math.sin(k * 9)) * 0.15; } });
-    // 噴汁
-    for (const v of victims) this.splash(v.position);
-    // 一顆一顆被吐進碗裡
+    if (onCrack) onCrack();
     const b = this.bowls[m.by];
-    await Promise.all(victims.map((v, i) => {
-      const from = v.position.clone(); const to = this.bowlSpot(m.by, b.n++);
-      const ctrl = from.clone().lerp(to, 0.5); ctrl.y += 4 + i * 0.6;
-      return new Promise(res => setTimeout(res, i * 140)).then(() => this.tween(fast ? 0.35 : 0.8, k => {
-        const a = from.clone().lerp(ctrl, k), c = ctrl.clone().lerp(to, k); v.position.lerpVectors(a, c, k);
-        v.userData.body.rotation.x = k * 9; v.scale.setScalar(1 - k * 0.3);
-      })).then(() => { v.userData.body.rotation.set(0, 0, 0); v.rotation.z = (Math.random() - 0.5) * 0.6; (b.items = b.items || []).push(v); });
-    }));
+    await Promise.all(victims.map((v, i) => new Promise(r => setTimeout(r, i * 120)).then(() => this.crack(v, m.by, b, fast))));
+  }
+
+  async crack(v, captor, b, fast) {
+    const at = v.position.clone();
+    const yaw = v.userData.face.rotation.y;
+    this.scene.remove(v);
+    this.splash(at);
+    // 殼裂開
+    const shell = makeShell(v.userData.color); shell.position.copy(at); shell.rotation.y = yaw; this.scene.add(shell);
+    const [L, R] = shell.userData.halves;
+    // 瓜仁
+    const kern = makeSeed(v.userData.color, { kernel: true }); kern.position.copy(at); kern.userData.busy = true; kern.userData.walking = true;
+    kern.userData.face.rotation.y = yaw; kern.userData.face.rotation.x = -0.2; this.scene.add(kern);
+    await this.tween(fast ? 0.15 : 0.35, k => {
+      const e = Math.sin(k * Math.PI / 2);
+      L.rotation.z = e * 1.1; R.rotation.z = -e * 1.1; L.position.x = e * 0.12; R.position.x = -e * 0.12;
+      kern.userData.body.position.y = Math.sin(k * Math.PI) * 0.6; // 瓜仁從殼裡彈出來
+    });
+    // 殼飛進碗裡；瓜仁逃跑
+    const to = this.bowlSpot(captor, b.n++); const from = at.clone();
+    const ctrl = from.clone().lerp(to, 0.5); ctrl.y += 3.5;
+    const shellFly = this.tween(fast ? 0.35 : 0.75, k => {
+      const a1 = from.clone().lerp(ctrl, k), c1 = ctrl.clone().lerp(to, k); shell.position.lerpVectors(a1, c1, k);
+      shell.rotation.x = k * 6; shell.scale.setScalar(1.15 * (1 - k * 0.35));
+    }).then(() => { shell.rotation.set(0, Math.random() * 6, 0); (b.items = b.items || []).push(shell); });
+    const run = this.runAway(kern, fast);
+    await Promise.all([shellFly, run]);
+  }
+
+  // 瓜仁往最近的西瓜邊緣跑、跳下去、在草地上跑遠消失
+  async runAway(kern, fast) {
+    const u = kern.userData;
+    const p0 = kern.position.clone();
+    let dir = new THREE.Vector3(p0.x, 0, p0.z);
+    if (dir.lengthSq() < 0.01) dir.set(Math.random() - 0.5, 0, Math.random() - 0.5);
+    dir.normalize();
+    // 嚇一跳：左右看一下
+    if (!fast) await this.tween(0.45, k => { u.face.rotation.y += Math.sin(k * 18) * 0.08; u.body.position.y = 0; });
+    const head = Math.atan2(dir.x, dir.z);
+    const edge = dir.clone().multiplyScalar(RB + 0.3); edge.y = TOP;
+    const far = dir.clone().multiplyScalar(RB + 5); far.y = 0;
+    let turnK = 0;
+    const d1 = p0.distanceTo(edge);
+    await this.tween(fast ? 0.3 : Math.max(0.5, d1 / 4.5), (k, dt) => {
+      let d = head - u.face.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); u.face.rotation.y += d * Math.min(1, dt * 14);
+      kern.position.lerpVectors(p0, edge, k);
+      walkPose(kern, k * d1 * 9, 1);
+    });
+    // 跳下去
+    const e0 = kern.position.clone();
+    await this.tween(fast ? 0.25 : 0.5, k => {
+      kern.position.lerpVectors(e0, far.clone().lerp(e0, 0.75), k);
+      kern.position.y = TOP + Math.sin(k * Math.PI) * 0.9 - (TOP - 0.02) * k * k;
+      u.body.rotation.x = k * 0.6;
+    });
+    u.body.rotation.x = 0;
+    const g0 = kern.position.clone();
+    await this.tween(fast ? 0.4 : 1.1, k => {
+      kern.position.lerpVectors(g0, far, k); kern.position.y = 0;
+      walkPose(kern, k * 30, 1);
+      kern.scale.setScalar(Math.max(0.01, 1 - Math.max(0, k - 0.6) / 0.4));
+    });
+    this.scene.remove(kern);
   }
 
   // 西瓜汁四濺
@@ -384,7 +439,6 @@ export class Scene3D {
     }
     const cp = this.camera.position;
     for (const s of this.seeds) if (s) animateSeed(s, t, dt, cp);
-    for (const c of [1, 2]) for (const s of this.bowls[c].items || []) { s.userData.face.rotation.y += dt * 0.6; }
     if (this.party) {
       this.party.t += dt;
       // 贏的瓜子手舉高高、原地踏步跳舞

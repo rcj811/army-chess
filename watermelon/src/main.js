@@ -122,7 +122,8 @@ async function doMove(from, to) {
   await scene.animateMove(rec, {
     fast,
     onStep: () => sfx.step(),
-    onCapture: n => { sfx.dizzy(); setTimeout(() => { sfx.splash(); sfx.spit(); }, fast ? 0 : 750); say(n > 1 ? `一口氣圍吃 ${n} 顆！🍉` : '圍吃一顆！🍉', 'eat'); scene.nod(); },
+    onCapture: n => { sfx.dizzy(); say(n > 1 ? `一口氣圍吃 ${n} 顆！🍉` : '圍吃一顆！🍉', 'eat'); scene.nod(); },
+    onCrack: () => { sfx.crack(); sfx.splash(); setTimeout(() => sfx.squeak(), 250); },
   });
   if (my !== gen) return;
   sfx.land();

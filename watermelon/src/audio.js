@@ -29,6 +29,8 @@ function noise(dur, freq, vol = 0.15, delay = 0) {
 export const sfx = {
   select: () => tone(700, 1100, 0.09, 'triangle', 0.08),
   step: () => { tone(380 + Math.random() * 80, 260, 0.06, 'sine', 0.07); noise(0.04, 1200, 0.05); },
+  crack: () => { noise(0.08, 2500, 0.35); tone(1200, 300, 0.07, 'square', 0.05); },
+  squeak: () => { tone(900, 1600, 0.1, 'sine', 0.07); tone(1000, 1800, 0.12, 'sine', 0.06, 0.14); }, // 瓜仁「咿咿」
   hop: () => tone(300 + Math.random() * 60, 720, 0.14, 'sine', 0.1),
   land: () => tone(220, 120, 0.08, 'sine', 0.08),
   bad: () => tone(260, 180, 0.18, 'square', 0.05),

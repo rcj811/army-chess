@@ -23,7 +23,12 @@ const G = {
   mouth: new THREE.CircleGeometry(0.045, 20, 0, Math.PI), tongue: new THREE.CircleGeometry(0.024, 14, 0, Math.PI),
   gloss: sph(0.07, 14, 10), stem: new THREE.CylinderGeometry(0.014, 0.02, 0.12, 8), leaf: sph(0.06, 12, 8),
   spiral: new THREE.TorusGeometry(0.055, 0.013, 6, 24, Math.PI * 1.6),
+  oMouth: new THREE.CircleGeometry(0.035, 18),
 };
+// 瓜子殼：身體剖成左右兩半
+const shellPts = [];
+for (let i = 0; i <= 32; i++) { const u = i / 32; shellPts.push(new THREE.Vector2(Math.max(0.0001, 0.4 * Math.pow(Math.sin(Math.PI * u), 0.62) * (1 - 0.36 * Math.pow(u, 1.7))), u * H)); }
+const halfGeo = [0, Math.PI].map(start => { const g = new THREE.LatheGeometry(shellPts, 24, start, Math.PI); g.scale(1, 1, 0.74); g.computeVertexNormals(); return g; });
 const MAT = {
   white: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }),
   pupil: new THREE.MeshStandardMaterial({ color: 0x2a1a14, roughness: 0.15 }),
@@ -34,26 +39,42 @@ const MAT = {
   gloss: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false }),
   leaf: new THREE.MeshStandardMaterial({ color: 0x5bc24a, roughness: 0.5 }),
   stem: new THREE.MeshStandardMaterial({ color: 0x3f9a35, roughness: 0.6 }),
+  tear: new THREE.MeshBasicMaterial({ color: 0x7fd3ff }),
 };
+
+// 破掉的瓜子殼（左右兩片），裝在碗裡用
+export function makeShell(color) {
+  const c = SEED_COLORS[color];
+  const mat = new THREE.MeshStandardMaterial({ color: c.body, roughness: c.rough, side: THREE.DoubleSide });
+  const g = new THREE.Group();
+  const halves = halfGeo.map((geo, i) => {
+    const piv = new THREE.Group(); g.add(piv);
+    const m = new THREE.Mesh(geo, mat); m.position.y = 0.09; m.castShadow = true; piv.add(m);
+    return piv;
+  });
+  g.scale.setScalar(1.15);
+  g.userData = { halves, shell: true };
+  return g;
+}
 export const SEED_COLORS = {
   1: { body: 0x2e211c, limb: 0x241813, spiral: 0xffffff, rough: 0.28 }, // 黑籽
   2: { body: 0xf8eed8, limb: 0xe6d2a8, spiral: 0x3a2a22, rough: 0.42 }, // 白籽
 };
 
-export function makeSeed(color) {
-  const c = SEED_COLORS[color];
+export function makeSeed(color, { kernel = false } = {}) {
+  const c = kernel ? { body: 0xffe9a8, limb: 0xf2d48a, spiral: 0x3a2a22, rough: 0.6 } : SEED_COLORS[color];
   const root = new THREE.Group();       // 位置（棋盤上的點）
   const face = new THREE.Group();       // 轉向（看鏡頭或看走的方向）
   const body = new THREE.Group();       // 走路時上下晃、左右擺
   root.add(face); face.add(body);
-  face.scale.setScalar(1.15); face.rotation.order = 'YXZ'; face.rotation.x = -0.38; // 往後仰一點，從上面也看得到臉
+  face.scale.setScalar(kernel ? 0.72 : 1.15); face.rotation.order = 'YXZ'; face.rotation.x = -0.38; // 往後仰一點，從上面也看得到臉
   const bodyMat = new THREE.MeshStandardMaterial({ color: c.body, roughness: c.rough });
   const limbMat = new THREE.MeshStandardMaterial({ color: c.limb, roughness: 0.5 });
   const mesh = new THREE.Mesh(bodyGeo, bodyMat); mesh.position.y = 0.09; mesh.castShadow = true; body.add(mesh);
   // 身上的亮光（看起來亮晶晶）
   const gloss = new THREE.Mesh(G.gloss, MAT.gloss); gloss.position.set(-0.17, 0.55, 0.2); gloss.scale.set(0.6, 1.4, 0.4); gloss.rotation.z = 0.4; body.add(gloss);
-  // 頭上的小芽
-  const sprout = new THREE.Group(); sprout.position.set(0, 0.09 + H - 0.03, 0); body.add(sprout);
+  // 頭上的小芽（瓜仁沒有）
+  const sprout = new THREE.Group(); sprout.position.set(0, 0.09 + H - 0.03, 0); body.add(sprout); sprout.visible = !kernel;
   const stem = new THREE.Mesh(G.stem, MAT.stem); stem.position.y = 0.05; sprout.add(stem);
   for (const sx of [-1, 1]) {
     const lf = new THREE.Mesh(G.leaf, MAT.leaf); lf.scale.set(1.25, 0.35, 0.7);
@@ -70,9 +91,18 @@ export function makeSeed(color) {
     const s2 = new THREE.Mesh(G.shine2, MAT.shine); s2.position.set(sx * 0.12 - 0.024, -0.04, 0.08); balls.add(s2);
     const ch = new THREE.Mesh(G.cheek, MAT.cheek); ch.position.set(sx * 0.23, -0.12, 0.0); ch.rotation.y = sx * 0.55; ch.scale.set(1, 0.7, 1); eyes.add(ch);
   }
+  if (kernel) {
+    // 瓜仁：嚇到流眼淚
+    for (const sx of [-1, 1]) {
+      const tear = new THREE.Mesh(G.shine, MAT.tear); tear.scale.set(0.9, 1.6, 0.6); tear.position.set(sx * 0.17, -0.09, 0.06); eyes.add(tear);
+    }
+  }
   const mouth = new THREE.Group(); mouth.position.set(0, -0.12, 0.05); eyes.add(mouth);
-  const m1 = new THREE.Mesh(G.mouth, MAT.mouth); m1.rotation.z = Math.PI; mouth.add(m1);
-  const m2 = new THREE.Mesh(G.tongue, MAT.tongue); m2.rotation.z = Math.PI; m2.position.set(0, -0.022, 0.002); mouth.add(m2);
+  if (kernel) { const o = new THREE.Mesh(G.oMouth, MAT.mouth); o.scale.set(0.8, 1.1, 1); mouth.add(o); } // 「喔！」的嘴
+  else {
+    const m1 = new THREE.Mesh(G.mouth, MAT.mouth); m1.rotation.z = Math.PI; mouth.add(m1);
+    const m2 = new THREE.Mesh(G.tongue, MAT.tongue); m2.rotation.z = Math.PI; m2.position.set(0, -0.022, 0.002); mouth.add(m2);
+  }
   // 暈眩時的螺旋眼
   const dizzy = new THREE.Group(); dizzy.visible = false; eyes.add(dizzy);
   const spiralMat = new THREE.MeshBasicMaterial({ color: c.spiral });
