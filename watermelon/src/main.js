@@ -15,6 +15,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ===== 設定 =====
 const cfg = Object.assign({ mode: 'ai', human: BLACK, level: 'normal', watchB: 'hard', watchW: 'normal', fast: false, names: ['玩家一', '玩家二'] }, store.get('cfg', {}));
 const saveCfg = () => store.set('cfg', cfg);
+// 從桌遊俱樂部大廳進來時，網址 # 後面帶著暱稱（用完馬上從網址拿掉）
+let nick = store.get('nick', '');
+try {
+  const m = location.hash.match(/club=([\w-]+)/);
+  if (m) {
+    const d = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
+    if (d.n) { nick = String(d.n).slice(0, 12); store.set('nick', nick); if (cfg.names[0] === '玩家一') cfg.names[0] = nick; }
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+} catch { /* 格式不對就算了 */ }
 const stats = store.get('stats', {});
 
 // ===== 3D =====
@@ -44,7 +54,7 @@ const levelOf = c => cfg.mode === 'watch' ? (c === BLACK ? cfg.watchB : cfg.watc
 function who(c) {
   if (cfg.mode === 'pvp') return cfg.names[c === BLACK ? 0 : 1];
   if (cfg.mode === 'watch') return '電腦・' + LEVELS[levelOf(c)].name;
-  return c === cfg.human ? '你' : '電腦・' + LEVELS[cfg.level].name;
+  return c === cfg.human ? (nick || '你') : '電腦・' + LEVELS[cfg.level].name;
 }
 
 function hud() {
