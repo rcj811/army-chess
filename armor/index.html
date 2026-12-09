@@ -29,6 +29,10 @@ canvas.mouse{cursor:crosshair}
 .acts .msl{background:radial-gradient(circle at 35% 30%,#facc15,#a16207);opacity:.85}
 .acts .para{background:radial-gradient(circle at 35% 30%,#4ade80,#166534);opacity:.85}
 .acts button.on{filter:brightness(1.5)}
+.acts button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+kbd.kh{display:inline-block;font:700 .62em/1.25 ui-monospace,Consolas,monospace;padding:0 .35em;margin-top:.2em;border-radius:4px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);color:#fde68a;white-space:nowrap}
+.buybar kbd.kh{font-size:11px;margin:0 0 0 4px;vertical-align:1px}
+.stick .kh{position:absolute;left:50%;top:-1.9em;transform:translateX(-50%);font-size:12px;margin:0;pointer-events:none}
 .touchoff .stick,.touchoff .acts{display:none}
 #top{position:fixed;right:8px;top:30px;display:flex;gap:6px;z-index:5}
 #top button{width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(15,23,42,.65);color:#fff;font-size:17px;cursor:pointer}
@@ -646,6 +650,13 @@ function layout(){
   placePanels();
 }
 let panels=[];
+// 螢幕按鍵上標示對應的鍵盤按鍵
+function keyHints(p){
+  if(S.mode==='2p'&&p===1)return{move:'↑↓←→',fire:'Enter',bomb:'右Shift',missile:',',para:'M'};
+  if(S.mode==='2p')return{move:'WASD',fire:'F',bomb:'G',missile:'H',para:'J'};
+  if(ctrl==='mouse')return{move:'',fire:'左鍵',bomb:'右鍵/Z',missile:'X',para:'C'};
+  return{move:'WASD/方向鍵',fire:'F/空白',bomb:'G',missile:'H',para:'J'};
+}
 function buildPanels(){
   const ui=document.getElementById('ui');ui.innerHTML='';panels=[];
   if(!S||S.mode==='ai'){document.getElementById('top').style.display='none';return}
@@ -653,9 +664,10 @@ function buildPanels(){
   for(const v of views){
     const p=v.p,el=document.createElement('div');el.className='panel'+(showTouch?'':' touchoff');
     const kh=S.mode==='1p'?['1','2','3','4','5']:p?['6','7','8','9','0']:['1','2','3','4','5'];
-    el.innerHTML=`<div class="buybar s${p}">${ORDER.map((t,i)=>`<button data-i="${i}">${DEF[t].name}<small>$${DEF[t].cost}${showTouch?'':' ·'+kh[i]}</small></button>`).join('')}</div>
-      <div class="stick"><div class="knob"></div></div>
-      <div class="acts"><button class="msl">飛彈</button><button class="para">傘兵</button><button class="bomb">炸彈</button><button class="fire">射擊</button></div>`;
+    const K=keyHints(p),k=t=>t?`<kbd class="kh">${t}</kbd>`:'';
+    el.innerHTML=`<div class="buybar s${p}">${ORDER.map((t,i)=>`<button data-i="${i}">${DEF[t].name}<small>$${DEF[t].cost}${k(kh[i])}</small></button>`).join('')}</div>
+      <div class="stick">${k(K.move)}<div class="knob"></div></div>
+      <div class="acts"><button class="msl">飛彈${k(K.missile)}</button><button class="para">傘兵${k(K.para)}</button><button class="bomb">炸彈${k(K.bomb)}</button><button class="fire">射擊${k(K.fire)}</button></div>`;
     ui.appendChild(el);
     el.querySelectorAll('.buybar button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();if(!paused&&!buy(p,ORDER[+b.dataset.i]))flashNo(p,+b.dataset.i)}));
     bindStick(el.querySelector('.stick'),el.querySelector('.knob'),TS[p]);
