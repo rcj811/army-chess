@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>山水象棋｜桌遊俱樂部</title>
+<meta name="description" content="水墨山水風 3D 中國象棋：水榭棋桌、遠山雲霧、仙鶴飛過，跟電腦或朋友對弈。">
+<meta name="theme-color" content="#e8dfc6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23ebcd92' stroke='%23b3241c' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23b3241c' font-family='serif' font-weight='700'%3E帥%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="fonts/xqkai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"></div>
+
+<header class="top">
+  <div class="player r" id="pR"><span class="disc">帥</span><div><div class="who">紅方</div><div class="caps"></div></div></div>
+  <div class="mid">
+    <div class="logo"><span class="seal">弈</span>山水象棋</div>
+    <div class="moves" id="moves"></div>
+  </div>
+  <div class="player b" id="pB"><span class="disc">將</span><div><div class="who">黑方</div><div class="caps"></div></div></div>
+</header>
+<div class="bubble" id="bubble"></div>
+
+<nav class="bar">
+  <a class="btn" href="../" title="回桌遊俱樂部">🏠<span>大廳</span></a>
+  <button class="btn" id="menuBtn" type="button">🎮<span>選單</span></button>
+  <button class="btn" id="undo" type="button">↩️<span>悔棋</span></button>
+  <button class="btn" id="hint" type="button">💡<span>提示</span></button>
+  <button class="btn" id="recBtn" type="button">📜<span>棋譜</span></button>
+  <button class="btn" id="view" type="button">🔄<span>轉盤</span></button>
+  <button class="btn" id="restart" type="button">🀄<span>重來</span></button>
+  <button class="btn" id="rulesBtn" type="button">📖<span>規則</span></button>
+  <button class="btn" id="snd" type="button">🔊</button>
+</nav>
+<div class="ver" id="ver"></div>
+
+<div class="modal" id="menu" hidden>
+  <div class="card">
+    <button class="x" id="menuClose" type="button" aria-label="關閉">✕</button>
+    <h1><span class="seal big">弈</span>山水象棋</h1>
+    <p class="lead">青山綠水間擺一盤棋，與電腦或好友對弈。</p>
+    <div class="modes">
+      <button type="button" data-mode="ai"><b>🤖 對電腦</b><small>四種棋力</small></button>
+      <button type="button" data-mode="pvp"><b>👥 雙人對弈</b><small>同一台輪流下</small></button>
+      <button type="button" data-mode="watch"><b>🍵 觀棋</b><small>看電腦對下</small></button>
+    </div>
+    <div class="only for-ai">
+      <div class="row"><label>我執</label><div class="seg"><button type="button" data-human="1">紅方（先手）</button><button type="button" data-human="-1">黑方（後手）</button></div></div>
+      <div class="row"><label>棋力</label><div class="seg" id="lvA"></div></div>
+      <div class="rec" id="rec"></div>
+    </div>
+    <div class="only for-pvp">
+      <div class="row"><label class="rr">紅方</label><input id="n1" maxlength="8"></div>
+      <div class="row"><label class="bb">黑方</label><input id="n2" maxlength="8"></div>
+    </div>
+    <div class="only for-watch">
+      <div class="row"><label class="rr">紅方</label><div class="seg" id="lvR"></div></div>
+      <div class="row"><label class="bb">黑方</label><div class="seg" id="lvB"></div></div>
+      <div class="row"><label></label><label class="chk"><input type="checkbox" id="fast"> 快轉</label></div>
+    </div>
+    <button class="go" id="go" type="button">開始對弈</button>
+    <a class="home" href="../">🏠 回桌遊俱樂部</a>
+  </div>
+</div>
+
+<div class="modal" id="rules" hidden>
+  <div class="card">
+    <button class="x" id="rulesClose" type="button" aria-label="關閉">✕</button>
+    <h2>📖 象棋規則</h2>
+    <ul class="rules">
+      <li><b>帥／將</b>：只在九宮裡走，一次一步，直走或橫走。兩邊的帥將<b>不能在同一直線上直接照面</b>。</li>
+      <li><b>仕／士</b>：在九宮裡斜走一步。</li>
+      <li><b>相／象</b>：斜走兩格（走「田」字），<b>不能過河</b>；田字中心有子擋住（塞象眼）就不能走。</li>
+      <li><b>傌／馬</b>：走「日」字；往哪邊跳，那邊緊鄰有子擋著（蹩馬腿）就不能走。</li>
+      <li><b>俥／車</b>：直線橫豎走，格數不限，中間不能有子。</li>
+      <li><b>炮／砲</b>：不吃子時跟車一樣走；吃子時中間要<b>剛好隔一顆子</b>（翻山打）。</li>
+      <li><b>兵／卒</b>：只能往前一步；過了河之後也可以左右走一步，永遠不能後退。</li>
+      <li>紅方先走。把對方的帥（將）<b>將死</b>，或讓對方<b>沒有棋可走</b>就贏了。</li>
+      <li>同一局面重複三次是和局；但如果一方一直在將軍（<b>長將</b>），長將的一方判負。60 回合都沒吃子也算和局。</li>
+    </ul>
+    <p class="tip">💡 點自己的棋子，墨綠小點是可以走的地方，朱紅圈是可以吃的子。</p>
+  </div>
+</div>
+
+<div class="modal" id="record" hidden>
+  <div class="card">
+    <button class="x" id="recClose" type="button" aria-label="關閉">✕</button>
+    <h2>📜 棋譜</h2>
+    <ol class="reclist" id="recList"></ol>
+    <button class="go alt" id="resign" type="button">🏳️ 認輸</button>
+  </div>
+</div>
+
+<div class="modal" id="result" hidden>
+  <div class="card">
+    <h2 id="resTitle"></h2>
+    <p id="resSub"></p>
+    <div class="btns"><button class="go" id="again" type="button">再下一局</button><button class="go alt" id="toMenu" type="button">換模式</button></div>
+  </div>
+</div>
+
+<div id="loading"><div class="ld-seal">弈</div><div class="lt">研墨鋪紙中…</div><div class="lbar"><i id="loadbar"></i></div></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

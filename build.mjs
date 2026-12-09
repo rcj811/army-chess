@@ -52,5 +52,22 @@ writeFileSync('dist-portal/watermelon/index.html', wmHtml);
 // 飛狼突擊隊（單一 HTML，不需打包）
 cpSync('armor', 'dist-portal/armor', { recursive: true });
 writeFileSync('dist-portal/armor/index.html', readFileSync('dist-portal/armor/index.html', 'utf8').replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
+// 山水象棋 /xiangqi/
+cpSync('xiangqi/public', 'dist-portal/xiangqi', { recursive: true });
+const xw = await esbuild.build({
+  entryPoints: { aiworker: 'xiangqi/src/aiworker.js' }, bundle: true, format: 'esm', outdir: 'dist-portal/xiangqi', minify: true, target: ['es2020'],
+  entryNames: 'chunks/[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const XQ_WORKER = Object.keys(xw.metafile.outputs).find(f => /aiworker-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/xiangqi/', '');
+const xr = await esbuild.build({
+  define: { __VERSION__: JSON.stringify(VERSION), __AIWORKER__: JSON.stringify(XQ_WORKER) },
+  entryPoints: { app: 'xiangqi/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/xiangqi',
+  minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const xqApp = Object.keys(xr.metafile.outputs).find(f => /xiangqi\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/xiangqi/', '');
+let xqHtml = readFileSync('dist-portal/xiangqi/index.html', 'utf8');
+xqHtml = xqHtml.replace('src="app.js"', `src="${xqApp}"`).replace('href="style.css"', `href="style.css?v=${xqApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
+writeFileSync('dist-portal/xiangqi/index.html', xqHtml);
+console.log('山水象棋', xqApp, XQ_WORKER);
 writeFileSync('dist-portal/version.txt', VERSION + '\n');
 console.log('西瓜棋', wmApp, WM_WORKER);

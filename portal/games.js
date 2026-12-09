@@ -32,6 +32,13 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-09',
   },
   {
+    id: 'xiangqi', name: '山水象棋', sub: '水墨 3D', icon: '🏞️',
+    desc: '在湖心水榭的紅木棋桌上對弈，四周是水墨群峰、雲霧、仙鶴與荷花。四種棋力的電腦、提示、悔棋、中文棋譜。',
+    url: 'xiangqi/', img: 'img/xiangqi.webp', color: '#b3241c',
+    cat: ['strategy', 'family'], players: '1～2 人', time: '15～40 分', modes: ['電腦對手', '雙人同機', '3D 立體', '棋譜'],
+    badge: '新遊戲', added: '2026-12-09',
+  },
+  {
     id: 'armor-alley', name: '飛狼突擊隊', sub: 'Armor Alley', icon: '🚁',
     desc: '駕駛直升機、花錢派出坦克、飛彈車、步兵、工兵——護送運輸車衝進敵方基地！重現 1990 經典即時戰略。',
     url: 'armor/', img: 'img/armor-alley.webp', color: '#3b82f6',

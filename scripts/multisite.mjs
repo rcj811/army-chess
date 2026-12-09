@@ -14,6 +14,9 @@ cfg.hosting = [
       { source: 'watermelon/models/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
       { source: 'watermelon/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'watermelon/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: 'xiangqi/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: 'xiangqi/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: 'xiangqi/fonts/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
     ],
   },
 ];

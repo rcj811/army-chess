@@ -62,3 +62,13 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 單人 vs 電腦（簡單／普通／困難）、雙人同機分割畫面；鍵盤、原版 Mac 式滑鼠跟隨、手機觸控搖桿
 - 原版要素：坦克、飛彈車、步兵（佔碉堡）、工兵（修／搶砲台）、運輸車（衝進敵方基地獲勝、干擾敵方雷達）、防空氣球與鋼索、傘兵空投、智慧追蹤飛彈、躲雲失鎖、坦克輾步兵、停機坪補給
 - 測試：瀏覽器主控台 `__test.newGame('ai',1); __test.sim(600)` 可快速跑電腦對電腦
+
+## 山水象棋（/xiangqi/）
+
+水墨山水風的 3D 中國象棋：網址 `rcj-boardgame-club.web.app/xiangqi/`。宣紙棋盤放在湖心水榭的紅木棋桌上，四周是水墨群峰、雲霧、涼亭、松樹、荷花、小舟、仙鶴與飄落的梅花。
+
+- 玩法：對電腦（入門／業餘／高手／國手）可選執紅或執黑、雙人同機、電腦對下觀棋；悔棋、提示、轉盤、中文棋譜（炮二平五）、認輸
+- 規則：完整象棋規則（蹩馬腿、塞象眼、炮隔子打、兵過河橫走、帥將不照面）；將死或困斃判負；長將判負；同局面三次或 60 回合不吃子為和
+- 檔案：`src/rules.js` 規則（perft 驗證與標準值一致）、`src/ai.js` 電腦（alpha-beta＋迭代加深＋置換表＋空著裁剪＋靜態搜尋，架構參考 xqbase/xqwlight，程式自行撰寫）、`src/scene.js` 棋桌與動畫、`src/decor.js` 山水布景、`src/paint.js` 程式繪製的宣紙／山水／棋子字
+- 測試：`node xiangqi/test/rules.test.mjs`；難度比較：`node xiangqi/test/sim.mjs 2 hard normal 400`
+- 素材：山水、棋盤、棋子全部由程式繪製（畫法參考 LingDong-/shan-shui-inf，MIT）；書法字型為 GitHub lxgw/LxgwWenkaiTC「霞鶩文楷 TC」（SIL OFL 1.1），只保留用到的字，重新產生：`python3 scripts/xq-font.py LXGWWenKaiTC-Medium.ttf`
