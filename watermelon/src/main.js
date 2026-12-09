@@ -121,7 +121,7 @@ async function doMove(from, to) {
   const fast = cfg.mode === 'watch' && cfg.fast;
   await scene.animateMove(rec, {
     fast,
-    onHop: () => sfx.hop(),
+    onStep: () => sfx.step(),
     onCapture: n => { sfx.dizzy(); setTimeout(() => { sfx.splash(); sfx.spit(); }, fast ? 0 : 750); say(n > 1 ? `一口氣圍吃 ${n} 顆！🍉` : '圍吃一顆！🍉', 'eat'); scene.nod(); },
   });
   if (my !== gen) return;

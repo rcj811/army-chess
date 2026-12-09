@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { POINTS, EDGES, R_SMALL, R_CENTER, N, pointId } from './rules.js';
-import { makeSeed, animateSeed } from './seeds.js';
+import { makeSeed, animateSeed, walkPose, restPose } from './seeds.js';
 import { loadFarmModels, buildFarm } from './farm.js';
 
 export const S = 4.2;      // 棋盤座標 → 世界座標
@@ -286,35 +286,44 @@ export class Scene3D {
   }
 
   // 走一步：沿線跳兩下過去；被圍的瓜子暈頭轉向、被吐進對方的碗裡
-  async animateMove(m, { fast = false, onHop, onCapture } = {}) {
+  // 走一步：轉身面向前進方向，一步一步沿著線走過去（不用跳的）
+  async animateMove(m, { fast = false, onStep, onCapture } = {}) {
     const s = this.seeds[m.from]; if (!s) return;
     this.seeds[m.from] = null; this.seeds[m.to] = s;
-    s.userData.selected = false; s.userData.busy = true;
-    const path = pathPoints(m.from, m.to, 30).map(([x, y]) => toWorld(x, y));
-    const hops = fast ? 1 : 2, dur = fast ? 0.28 : 0.62;
     const u = s.userData;
-    // 起跳前蹲一下
-    if (!fast) await this.tween(0.12, k => { u.body.scale.set(1 + k * 0.12, 1 - k * 0.18, 1); });
-    if (onHop) onHop();
-    let hopped = 1;
-    await this.tween(dur, k => {
-      const e = ease(k); const f = e * (path.length - 1); const i = Math.min(path.length - 2, Math.floor(f));
+    u.selected = false; u.busy = true; u.walking = true;
+    restPose(s);
+    const path = pathPoints(m.from, m.to, 40).map(([x, y]) => toWorld(x, y));
+    let len = 0; for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
+    const dur = fast ? Math.max(0.35, len / 6) : Math.max(0.9, len / 1.7); // 慢慢走
+    const steps = Math.max(2, Math.round(len / 0.32));                       // 步數跟距離成正比
+    const headingAt = f => { const i = Math.min(path.length - 2, Math.floor(f)); const d = path[i + 1].clone().sub(path[i]); return Math.atan2(d.x, d.z); };
+    const turn = (want, k) => { let d = want - u.face.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); u.face.rotation.y += d * k; };
+    // 先轉身
+    const h0 = headingAt(0);
+    await this.tween(fast ? 0.1 : 0.22, (k, dt) => { turn(h0, Math.min(1, dt * 14)); u.face.rotation.x += (-0.05 - u.face.rotation.x) * Math.min(1, dt * 10); });
+    let lastStep = 0;
+    await this.tween(dur, (k, dt) => {
+      // 起步和停下時慢一點，中間等速
+      const e = k < 0.12 ? (k / 0.12) ** 2 * 0.06 : k > 0.88 ? 1 - ((1 - k) / 0.12) ** 2 * 0.06 : 0.06 + (k - 0.12) / 0.76 * 0.88;
+      const f = e * (path.length - 1); const i = Math.min(path.length - 2, Math.floor(f));
       s.position.lerpVectors(path[i], path[i + 1], f - i);
-      const hk = (k * hops) % 1; const j = Math.sin(hk * Math.PI);
-      u.body.position.y = j * 0.55;
-      u.body.scale.set(1 - j * 0.08, 1 + j * 0.14, 1);
-      if (!fast && k > 0.5 && hopped < 2) { hopped++; if (onHop) onHop(); }
+      turn(headingAt(f), Math.min(1, dt * 12));
+      const amt = Math.min(1, k * 8, (1 - k) * 8);
+      const p = k * steps * Math.PI;
+      walkPose(s, p, amt);
+      const st = Math.floor(k * steps);
+      if (st > lastStep) { lastStep = st; if (onStep) onStep(); }
     });
     s.position.copy(path[path.length - 1]);
-    // 落地壓扁
-    await this.tween(fast ? 0.08 : 0.16, k => { const q = Math.sin(k * Math.PI); u.body.position.y = 0; u.body.scale.set(1 + q * 0.16, 1 - q * 0.2, 1); });
-    u.body.scale.set(1, 1, 1); u.busy = false;
+    restPose(s);
+    u.walking = false; u.busy = false;
     if (m.captured.length) await this.animateCapture(m, { fast, onCapture });
   }
 
   async animateCapture(m, { fast, onCapture } = {}) {
     const victims = m.captured.map(p => { const v = this.seeds[p]; this.seeds[p] = null; return v; }).filter(Boolean);
-    for (const v of victims) { v.userData.busy = true; v.userData.busyFace = false; v.userData.dizzy.visible = true; v.userData.balls.visible = false; }
+    for (const v of victims) { v.userData.busy = true; v.userData.dizzy.visible = true; v.userData.balls.visible = false; }
     if (onCapture) onCapture(victims.length);
     // 暈頭轉向
     if (!fast) await this.tween(0.75, k => { for (const v of victims) { v.userData.body.rotation.y = k * 12; v.userData.body.rotation.z = Math.sin(k * 20) * 0.25; v.userData.body.position.y = Math.abs(Math.sin(k * 9)) * 0.15; } });
@@ -376,7 +385,13 @@ export class Scene3D {
     for (const c of [1, 2]) for (const s of this.bowls[c].items || []) { s.userData.face.rotation.y += dt * 0.6; }
     if (this.party) {
       this.party.t += dt;
-      this.seeds.forEach((s, i) => { if (s && s.userData.color === this.party.winner && !s.userData.busy) { const j = Math.abs(Math.sin(t * 6 + i)); s.userData.body.position.y = j * 0.6; s.userData.body.rotation.y = Math.sin(t * 3 + i) * 0.5; } });
+      // 贏的瓜子手舉高高、原地踏步跳舞
+      this.seeds.forEach((s, i) => {
+        if (!s || s.userData.color !== this.party.winner || s.userData.busy) return;
+        const u = s.userData; walkPose(s, t * 9 + i, 0.6);
+        u.arms[0].piv.rotation.set(0, 0, -2.5 + Math.sin(t * 9 + i) * 0.35); u.arms[1].piv.rotation.set(0, 0, 2.5 - Math.sin(t * 9 + i) * 0.35);
+        u.body.rotation.y = Math.sin(t * 3 + i) * 0.4; u.mouth.scale.set(1.4, 1.7, 1);
+      });
     }
     // 提示圈、可走圈閃爍
     const pulse = 0.55 + Math.sin(t * 6) * 0.35;

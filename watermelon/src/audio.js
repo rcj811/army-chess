@@ -28,6 +28,7 @@ function noise(dur, freq, vol = 0.15, delay = 0) {
 
 export const sfx = {
   select: () => tone(700, 1100, 0.09, 'triangle', 0.08),
+  step: () => { tone(380 + Math.random() * 80, 260, 0.06, 'sine', 0.07); noise(0.04, 1200, 0.05); },
   hop: () => tone(300 + Math.random() * 60, 720, 0.14, 'sine', 0.1),
   land: () => tone(220, 120, 0.08, 'sine', 0.08),
   bad: () => tone(260, 180, 0.18, 'square', 0.05),
