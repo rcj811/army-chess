@@ -315,3 +315,6 @@ function recapture(S, myC, ctx) {
   }
   return best;
 }
+
+// 測試用：讓稽核程式能檢查電腦推演用的走法是否和正式規則一致
+export const __test = { makeSim, genMoves, doMove, undoMove, doFlip, undoFlip };

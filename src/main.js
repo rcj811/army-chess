@@ -196,7 +196,7 @@ function showHome() {
 }
 
 // ======================= 對局設定 =======================
-const SETUP_DEFAULT = { mode: 'dark', opp: 'ai', level: 'normal', levelB: 'hard', side: 'red', quietLimit: 60, showFights: false, revealFlag: false, moveSec: 0 };
+const SETUP_DEFAULT = { mode: 'dark', opp: 'ai', level: 'normal', levelB: 'hard', side: 'red', quietLimit: 60, showFights: false, revealFlag: true, moveSec: 0 };
 function optionsHTML(cfg, kind, disabled = false) {
   const d = disabled ? 'disabled' : '';
   const seg = (id, list, cur) => `<div class="seg" id="${id}">${list.map(([v, l]) => `<button ${d} data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
@@ -208,7 +208,7 @@ function optionsHTML(cfg, kind, disabled = false) {
     ${(kind === 'local' && cfg.opp === 'ai') || kind === 'online' ? `<label>${kind === 'online' ? '房主（你）執' : '你執'}${cfg.mode === 'flip' ? '（翻棋時代表先後手）' : ''}</label>${seg('o-side', [['red', '紅方・先手'], ['blue', '藍方・後手'], ['rand', '隨機']], cfg.side)}` : ''}
     <label>和棋規則</label>${seg('o-quiet', [[40, '40 手'], [60, '60 手'], [100, '100 手']], cfg.quietLimit)}
     <div class="small">連續這麼多手沒有交戰${cfg.mode === 'flip' ? '（翻棋也算）' : ''}就判和棋。</div>
-    ${cfg.mode === 'dark' ? `<label>交戰後</label>${seg('o-show', [[0, '不亮棋（標準）'], [1, '亮出雙方棋子']], cfg.showFights ? 1 : 0)}<label>司令陣亡時</label>${seg('o-reveal', [[0, '不亮軍旗（推薦）'], [1, '亮出軍旗位置']], cfg.revealFlag ? 1 : 0)}` : ''}
+    ${cfg.mode === 'dark' ? `<label>交戰後</label>${seg('o-show', [[0, '不亮棋（標準）'], [1, '亮出雙方棋子']], cfg.showFights ? 1 : 0)}<label>司令陣亡時</label>${seg('o-reveal', [[1, '亮出軍旗位置（傳統）'], [0, '不亮軍旗']], cfg.revealFlag ? 1 : 0)}` : ''}
     ${kind === 'online' ? `<label>每步限時</label>${seg('o-sec', [[0, '不限'], [30, '30 秒'], [60, '60 秒'], [120, '2 分']], cfg.moveSec)}<div class="small">超過時間沒走，由電腦代走一步。</div>` : ''}`;
 }
 function bindOptions(cfg, redraw) {
@@ -217,6 +217,7 @@ function bindOptions(cfg, redraw) {
 }
 function showSetup(kind) {
   const cfg = { ...SETUP_DEFAULT, ...store.get('setup', {}) };
+  if (cfg.rv !== 2) { cfg.revealFlag = true; cfg.rv = 2; }   // 之前版本預設不亮，改回傳統規則
   const me = store.get('name', '玩家');
   const draw = () => {
     $ui.innerHTML = `<div class="screen"><div class="card">
@@ -526,27 +527,34 @@ function render(animating = false) {
   const turnMsg = v.phase === 'over' ? '對局結束' : v.phase === 'setup' ? '布陣中' : G.waiting ? '送出中…' : v.turn === me ? (v.mode === 'flip' && !v.colorOf ? '輪到你：翻一顆棋' : '輪到你') : `輪到 ${esc(P[v.turn].name)}${P[v.turn].ai ? '・思考中' : ''}`;
   const quietLeft = (v.settings.quietLimit || 60) - v.quiet;
   const sec = G.mode === 'online-game' && G.room.meta && G.room.meta.settings ? G.room.meta.settings.moveSec : 0;
-  let html = `<div class="hud">
+  const hud = `<div class="hud">
     <div class="players2">${chip(0)}<div class="vs ${v.turn === me && v.phase === 'play' ? 'mine' : ''}">${turnMsg}${sec && v.phase === 'play' ? ' <span id="mtimer" class="num"></span>' : ''}</div>${chip(1)}</div>
     ${v.phase === 'play' && quietLeft <= 15 ? `<div class="quiet">⏳ 再 ${quietLeft} 手沒有交戰就和棋</div>` : ''}
-  </div>
-  <div class="topright"><button id="mcam" title="重設視角">🎥</button><button id="mforce" title="兵力">🪖</button><button id="mlog" title="戰報">📜</button>${G.mode === 'online-game' ? `<button id="mchat" title="聊天">💬${G.unread ? `<i class="badge">${G.unread}</i>` : ''}</button>` : ''}<button id="mmenu" title="選單">☰</button></div>`;
-  if (v.phase === 'setup' && me >= 0) html += setupBarHTML(v, me);
-  else if (v.phase === 'setup') html += `<div class="bar setupbar"><div class="msg">雙方布陣中…</div></div>`;
-  else if (v.phase === 'play' && me >= 0 && v.turn === me && !G.busy) html += `<div class="bar hintbar"><div class="msg">${G.sel >= 0 ? '點綠點移動、紅圈攻擊；再點一次取消' : v.mode === 'flip' ? '點蓋著的棋翻開，或點自己的棋走一步' : '點自己的棋選取'}${v.mode === 'dark' ? '<span class="small">　長按敵棋可以標記猜測</span>' : ''}</div></div>`;
-  if (G.sheet) html += sheetHTML(v, me);
-  if (G.menu) html += menuHTML();
+  </div>`;
+  const btns = `<div class="topright"><button id="mcam" title="重設視角">🎥</button><button id="mforce" title="兵力">🪖</button><button id="mlog" title="戰報">📜</button>${G.mode === 'online-game' ? `<button id="mchat" title="聊天">💬${G.unread ? `<i class="badge">${G.unread}</i>` : ''}</button>` : ''}<button id="mmenu" title="選單">☰</button></div>`;
+  let bar = '';
+  if (v.phase === 'setup' && me >= 0) bar = setupBarHTML(v, me);
+  else if (v.phase === 'setup') bar = `<div class="bar setupbar"><div class="msg">雙方布陣中…</div></div>`;
+  else if (v.phase === 'play' && me >= 0 && v.turn === me && !G.busy) bar = `<div class="bar hintbar"><div class="msg">${G.sel >= 0 ? '點綠點移動、紅圈攻擊；再點一次取消' : v.mode === 'flip' ? '點蓋著的棋翻開，或點自己的棋走一步' : '點自己的棋選取'}${v.mode === 'dark' ? '<span class="small">　長按敵棋可以標記猜測</span>' : ''}</div></div>`;
+  // 畫面分成幾塊，各自只在內容變了才重畫（不然按鈕會在按下去的瞬間被換掉，那一下就失效）
+  if (!document.getElementById('p-hud')) { $ui.innerHTML = '<div id="p-hud"></div><div id="p-btn"></div><div id="p-bar"></div><div id="p-sheet"></div><div id="p-menu"></div>'; }
+  const part = (id, html, bind) => { const el = document.getElementById(id); if (el._h === html) return; el._h = html; el.innerHTML = html; if (bind) bind(); };
+  part('p-hud', hud);
+  part('p-btn', btns, () => {
+    on('mcam', () => scene.resetCamera());
+    on('mforce', () => { G.sheet = G.sheet === 'force' ? null : 'force'; render(); });
+    on('mlog', () => { G.sheet = G.sheet === 'log' ? null : 'log'; render(); });
+    on('mchat', () => { G.sheet = G.sheet === 'chat' ? null : 'chat'; G.unread = 0; render(); });
+    on('mmenu', () => { G.menu = !G.menu; render(); });
+  });
+  part('p-bar', bar, () => { if (v.phase === 'setup' && me >= 0) bindSetup(me); });
   const draft = document.getElementById('chatin'); const draftText = draft ? draft.value : '';
-  $ui.innerHTML = html;
-  if (draftText && document.getElementById('chatin')) document.getElementById('chatin').value = draftText;
-  if (v.phase === 'setup' && me >= 0) bindSetup(me);
-  on('mcam', () => scene.resetCamera());
-  on('mforce', () => { G.sheet = G.sheet === 'force' ? null : 'force'; render(); });
-  on('mlog', () => { G.sheet = G.sheet === 'log' ? null : 'log'; render(); });
-  on('mchat', () => { G.sheet = G.sheet === 'chat' ? null : 'chat'; G.unread = 0; render(); });
-  on('mmenu', () => { G.menu = !G.menu; render(); });
-  on('shx', () => { G.sheet = null; render(); });
-  bindMenu(); bindChat();
+  part('p-sheet', G.sheet ? sheetHTML(v, me) : '', () => {
+    on('shx', () => { G.sheet = null; render(); });
+    if (draftText && document.getElementById('chatin')) document.getElementById('chatin').value = draftText;
+    bindChat();
+  });
+  part('p-menu', G.menu ? menuHTML() : '', () => bindMenu());
   tickTimer();
 }
 function sheetHTML(v, me) {
@@ -826,7 +834,7 @@ async function hostNewGame() {
   const otherP = s1.type === 'human' ? { name: s1.name, uid: s1.uid } : { name: '電腦・' + LV(s1.type === 'ai' ? s1.level : 'normal'), ai: s1.type === 'ai' ? s1.level : 'normal' };
   const side = pickSide(st.side);
   const players = side === 0 ? [hostP, otherP] : [otherP, hostP];
-  const full = R.createGame({ mode: st.mode || 'dark', players, seed: (Math.random() * 2 ** 31) | 0, quietLimit: st.quietLimit || 60, showFights: !!st.showFights, revealFlag: !!st.revealFlag });
+  const full = R.createGame({ mode: st.mode || 'dark', players, seed: (Math.random() * 2 ** 31) | 0, quietLimit: st.quietLimit || 60, showFights: !!st.showFights, revealFlag: st.revealFlag !== false });
   stopGame();
   G.full = full;
   const views = {}; full.players.forEach((p, i) => { if (p.uid) views[p.uid] = R.viewFor(full, i); });
@@ -899,7 +907,7 @@ function openRules() {
     <h3>棋子（每方 25 顆）</h3><p>司令 ＞ 軍長 ＞ 師長(2) ＞ 旅長(2) ＞ 團長(2) ＞ 營長(2) ＞ 連長(3) ＞ 排長(3) ＞ 工兵(3)。大吃小，一樣大同歸於盡。</p>
     <p><b>炸彈(2)</b>：撞到誰（或被誰撞）都同歸於盡。<b>地雷(3)</b>：不能動，除了工兵和炸彈，誰撞到誰死。<b>軍旗(1)</b>：不能動，被吃掉就輸。</p>
     <h3>移動</h3><p>細線是公路，一次走一格；粗的黑白線是鐵路，可以直線走到底（不能跳過棋子）；<b>工兵</b>在鐵路上可以轉彎。圓圈<b>行營</b>裡的棋不能被攻擊；走進<b>大本營</b>就不能再動。兩軍之間只有左、中、右三條路，第 2、4 欄是山。</p>
-    <h3>暗棋（裁判制）</h3><p>布陣：軍旗放大本營、地雷放最後兩列、炸彈不能放第一列、行營空著。對戰時看不到對方的棋，撞上時系統只告訴你結果；對方的每一顆棋看起來都一樣，看不出軍旗在哪。（開局時可選傳統規則「司令陣亡亮出軍旗」）長按（電腦按右鍵）敵棋可以標記你的猜測。</p>
+    <h3>暗棋（裁判制）</h3><p>布陣：軍旗放大本營、地雷放最後兩列、炸彈不能放第一列、行營空著。對戰時看不到對方的棋，撞上時系統只告訴你結果；對方的每一顆棋看起來都一樣。<b>司令陣亡要亮出軍旗位置</b>（傳統規則，開局時可改成不亮）。長按（電腦按右鍵）敵棋可以標記你的猜測。</p>
     <h3>翻棋</h3><p>50 顆棋全部蓋著亂排，每回合「翻一顆」或「走一步」。第一個翻的人拿到翻出來的顏色。蓋著的棋不能攻擊、不能跳過。對方的<b>地雷全部清光</b>之後才能扛他的軍旗。</p>
     <h3>勝負</h3><p>奪下軍旗、或對方沒棋可走就贏；連續很多手沒有交戰算和棋。</p>
     <h3>特效</h3><p>每種棋子攻擊和陣亡都有自己的特效：司令金色光爆、軍長紫色雷電、師長藍色光槍、旅長火焰、團長旋風、營長冰刺、連長火花、排長刀光、工兵挖土、炸彈爆炸、地雷沖天火柱、軍旗煙火。暗棋看不到的敵棋只有煙霧。</p>

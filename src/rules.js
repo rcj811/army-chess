@@ -143,7 +143,7 @@ export const PRESETS = [
 
 // ---------- 建立遊戲 ----------
 // players：[{ name, ai?: 'easy'|'normal'|'hard'|'master' }, …] 兩位
-export function createGame({ mode = 'dark', players, seed = Date.now(), quietLimit = QUIET_LIMIT, showFights = false, revealFlag = false } = {}) {
+export function createGame({ mode = 'dark', players, seed = Date.now(), quietLimit = QUIET_LIMIT, showFights = false, revealFlag = true } = {}) {
   const s = {
     v: 1, gid: (seed >>> 0).toString(36) + Date.now().toString(36), mode, seq: 0, phase: mode === 'dark' ? 'setup' : 'play', turn: 0, ply: 0, quiet: 0,
     players: players.map(p => ({ name: p.name, ai: p.ai || null, ...(p.uid ? { uid: p.uid } : {}) })),
@@ -289,7 +289,7 @@ export function applyAction(s0, seat, a) {
       else if (r === 'A') { s.board[a.from] = -1; d.at = -1; d.dead = s.ply; p.at = a.to; s.board[a.to] = id; }
       else if (r === 'D') { s.board[a.from] = -1; p.at = -1; p.dead = s.ply; }
       else { s.board[a.from] = -1; s.board[a.to] = -1; p.at = -1; d.at = -1; p.dead = d.dead = s.ply; }
-      // 司令陣亡亮出軍旗（傳統規則，房間可選；預設不亮，對方永遠看不出軍旗在哪）
+      // 司令陣亡亮出軍旗（傳統規則，預設開啟；開局可選擇不亮）
       if (s.settings.revealFlag) for (const x of [p, d]) if (x.at < 0 && x.t === CMDR && s.mode === 'dark') { const fl = s.pieces.find(q => q.c === x.c && q.t === FLAG); if (fl) fl.rev = true; ev.flagShown = (ev.flagShown || []).concat(x.c); }
       s.log.push({ k: 'atk', s: seat, from: a.from, to: a.to, id, did, r });
       if (r === 'F') { s.ev = ev; s.ply++; s.seq++; end(s, seat, `${s.players[seat].name} 奪下軍旗`); return s; }

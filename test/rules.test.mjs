@@ -68,7 +68,10 @@ function custom(list) { // list: [cell, color, type]
 {
   const base = custom([[C(6, 2), 0, 11], [C(5, 2), 1, 2], [C(0, 1), 1, 0], [C(11, 1), 0, 0], [C(10, 0), 0, 5], [C(1, 0), 1, 5]]);
   const off = R.applyAction(base, 0, { type: 'move', from: C(6, 2), to: C(5, 2) });
-  ok(!off.pieces.find(p => p.c === 0 && p.t === 0).rev && R.viewFor(off, 1).pieces.filter(p => p.c === 0).every(p => p.t === -1), '預設：司令陣亡也不亮軍旗，對方看不到任何紅棋');
+  ok(off.pieces.find(p => p.c === 0 && p.t === 0).rev, '預設（傳統規則）：司令陣亡亮出軍旗');
+  base.settings.revealFlag = false;
+  const hid = R.applyAction(base, 0, { type: 'move', from: C(6, 2), to: C(5, 2) });
+  ok(R.viewFor(hid, 1).pieces.filter(p => p.c === 0).every(p => p.t === -1), '選「不亮軍旗」時，對方看不到任何紅棋');
   base.settings.revealFlag = true;
   let s = R.applyAction(base, 0, { type: 'move', from: C(6, 2), to: C(5, 2) });
   eq(s.ev.res, 'T', '司令撞炸彈');

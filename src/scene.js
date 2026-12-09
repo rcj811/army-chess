@@ -339,7 +339,7 @@ export class Scene3D {
   }
   // 播放一個事件；from 是舊狀態（畫面目前的樣子），to 是新狀態。fast：直接跳到結果
   async play(ev, from, to, fast, hooks = {}) {
-    if (!ev || fast || document.hidden || !this.models) { this.sync(to); return; }
+    if (!ev || fast || document.hidden || !this.models || window.__fastAnim) { this.sync(to); return; }
     if (ev.kind === 'move' || ev.kind === 'attack') {
       const u = this.pieces.get('P' + ev.id);
       if (!u) { this.sync(to); return; }
