@@ -110,11 +110,11 @@ export class Scene3D {
     el.appendChild(r.domElement);
     const sc = this.scene = new THREE.Scene();
     sc.background = new THREE.Color(0x9fd8ff);
-    sc.fog = new THREE.Fog(0x9fd8ff, 45, 95);
+    sc.fog = new THREE.Fog(0x9fd8ff, 60, 130);
     const cam = this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
-    cam.position.set(0, 14.5, 13.5);
+    cam.position.set(0, 17.5, 7.5);
     const ctl = this.controls = new OrbitControls(cam, r.domElement);
-    ctl.target.set(0, TOP - 0.6, 0.4); ctl.enableDamping = true; ctl.dampingFactor = 0.08;
+    ctl.target.set(0, TOP, 0.5); ctl.enableDamping = true; ctl.dampingFactor = 0.08;
     ctl.minDistance = 8; ctl.maxDistance = 42; ctl.maxPolarAngle = Math.PI * 0.44; ctl.minPolarAngle = 0.12;
     ctl.enablePan = false; ctl.enableRotate = false; // 畫面固定不能轉、不能拖，只能用滾輪／雙指縮放遠近
     ctl.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -224,7 +224,7 @@ export class Scene3D {
       let near = -1;
       const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP); const v = new THREE.Vector3();
       if (this.ray.ray.intersectPlane(pl, v)) {
-        let bd = 0.8;
+        let bd = 1.0;
         POINTS.forEach(p => { const d = Math.hypot(p.x * S - v.x, -p.y * S - v.z); if (d < bd) { bd = d; near = p.id; } });
       }
       if (near >= 0 && this.rings[near].visible) { if (this.onPoint) this.onPoint(near); return; }
@@ -390,9 +390,9 @@ export class Scene3D {
   // 視角：從黑方或白方那一側看
   viewFrom(color, animate = true) {
     const kk = this.camK || 1;
-    const want = (color === 2 ? new THREE.Vector3(0, 14.5, -13.5) : new THREE.Vector3(0, 14.5, 13.5)).multiplyScalar(kk);
-    const zOff = (this.camK || 1) > 1 ? -1.4 : 0.4; // 直立手機：西瓜往畫面中間移
-    const tgt = new THREE.Vector3(0, TOP - 0.6, color === 2 ? -zOff : zOff);
+    const want = (color === 2 ? new THREE.Vector3(0, 17.5, -7.5) : new THREE.Vector3(0, 17.5, 7.5)).multiplyScalar(kk);
+    const zOff = (this.camK || 1) > 1 ? -0.6 : 0.5; // 直立手機：西瓜往畫面中間移
+    const tgt = new THREE.Vector3(0, TOP, color === 2 ? -zOff : zOff);
     if (!animate) { this.camera.position.copy(want); this.controls.target.copy(tgt); return; }
     const p0 = this.camera.position.clone(), t0 = this.controls.target.clone();
     // 繞著西瓜轉過去，不要穿過去

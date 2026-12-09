@@ -322,7 +322,7 @@ export function buildFarm(scene, models) {
 
   // 白雲
   const clouds = [];
-  for (let i = 0; i < 9; i++) { const c = cloud(); c.position.set(rnd(-60, 60), rnd(18, 28), rnd(-60, 20)); c.scale.setScalar(rnd(1, 2)); scene.add(c); clouds.push(c); }
+  for (let i = 0; i < 9; i++) { const c = cloud(); c.position.set(rnd(-70, 70), rnd(44, 52), rnd(-80, 10)); c.scale.setScalar(rnd(1, 2)); scene.add(c); clouds.push(c); }
   actors.push({ update: (t, dt) => { for (const c of clouds) { c.position.x += dt * 0.8; if (c.position.x > 70) c.position.x = -70; } } });
 
   return {

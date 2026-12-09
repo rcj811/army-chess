@@ -12,8 +12,8 @@ export const LOSE_AT = 2;    // 剩這麼多顆（或更少）就輸
 
 // ---- 幾何 ----
 // 方向：0 南（靠近黑方／畫面下方）、1 東、2 北、3 西；大圓半徑 1
-export const R_SMALL = 0.42;   // 四個小圓半徑
-export const R_CENTER = 0.27;  // 中央小圓半徑
+export const R_SMALL = 0.38;   // 四個小圓半徑
+export const R_CENTER = 0.31;  // 中央小圓半徑
 const DIRS = ['S', 'E', 'N', 'W'];
 const DIR_ANG = [-Math.PI / 2, 0, Math.PI / 2, Math.PI]; // 數學座標（x 右、y 上）
 const HALF = 2 * Math.asin(R_SMALL / 2); // 小圓與大圓交點相對於中心方向的角度

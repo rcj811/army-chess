@@ -40,7 +40,7 @@ export function makeSeed(color) {
   const root = new THREE.Group();       // 位置（棋盤上的點）
   const face = new THREE.Group();       // 轉向鏡頭
   const body = new THREE.Group();       // 擠壓、跳躍
-  root.add(face); face.add(body); face.scale.setScalar(1.3);
+  root.add(face); face.add(body); face.scale.setScalar(1.15); face.rotation.order = 'YXZ'; face.rotation.x = -0.38; // 往後仰一點，從上面看也看得到臉
   const bodyMat = new THREE.MeshStandardMaterial({ color: c.body, roughness: color === 1 ? 0.22 : 0.4, metalness: 0.05 });
   const mesh = new THREE.Mesh(bodyGeo, bodyMat); mesh.position.y = 0.07; mesh.castShadow = true; body.add(mesh);
   // 瓜子上的淡淡紋路
