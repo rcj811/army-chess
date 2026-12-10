@@ -13,7 +13,7 @@ export const TILES = {
   blue: { n: '青花瓷', face: '#f6faff', back: '#1d49b0', desc: '白瓷青花，清雅' },
   sakura: { n: '櫻花粉', face: '#fff0f4', back: '#f06a9b', desc: '粉嫩可愛' },
 };
-export const tileUrl = k => `tiles/${k}.webp?v=2`; // 牌面圖有改就把數字加一，瀏覽器才會抓新的
+export const tileUrl = k => `tiles/${k}.webp?v=3`; // 牌面圖有改就把數字加一，瀏覽器才會抓新的
 export const CLOTH = { green: ['#17694a', '#0d4a35', '翠綠'], blue: ['#1f4a86', '#12305e', '寶藍'], red: ['#8a2430', '#5e1520', '棗紅'], purple: ['#4b2e7a', '#2f1b52', '紫檀'] };
 const RS = 1.5, RS2 = 1.64, CZ = 3.15; // 打出的牌放大倍率（四人、兩人）；中央區的半寬
 export const TW = 1, TH = 1.36, TD = 0.74;
@@ -131,7 +131,7 @@ export class Table {
     const N = this.pn = 420, g = new THREE.BufferGeometry(); this.pp = new Float32Array(N * 3).fill(-99); this.pc = new Float32Array(N * 3); this.ps = []; g.setAttribute('position', new THREE.BufferAttribute(this.pp, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.pc, 3));
     this.pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.85, map: canvas(64, 64, q => { const r2 = q.createRadialGradient(32, 32, 0, 32, 32, 32); r2.addColorStop(0, '#fff'); r2.addColorStop(0.35, 'rgba(255,255,255,.8)'); r2.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r2; q.fillRect(0, 0, 64, 64); }), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.pts.frustumCulled = false; s.add(this.pts);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); this.ring.rotation.x = -P2; this.ring.visible = false; s.add(this.ring);
-    this.aura = [1, 2, 3].map(() => new Aura(s, 5.2)); this.mine = new Aura(h, 2.1); this.mine.o.position.set(0, 0.12, -1.1);
+    this.aura = [1, 2, 3].map(() => new Aura(s, 5.2)); this.mine = new Aura(h, 1.6); this.mine.o.position.set(0, 0.12, -1.1);
     this.ch = []; this.now = 0; this.shake = 0; this.tex = {}; this.sel = null; this.v = null; this.clock = new THREE.Clock(); this.slow = 0;
   }
   async skin(name) {
@@ -220,7 +220,7 @@ export class Table {
   }
   roll(d) { this.dr = { t: this.now, d }; this.dice.forEach(o => { o.visible = true; }); }
   // 自己聽牌：k=1 報聽、0.6 默聽（只有自己看得到）
-  myAura(k) { const v = this.v; if (v) this.mine.set(k * 0.75, v.seats[v.you].z, (this.handN || 17) + 1.6); }
+  myAura(k) { const v = this.v; if (v) this.mine.set(k * 0.7, v.seats[v.you].z, (this.handN || 17) + 1.6); }
   blast(f) { this.pool.blast(this.now, f); }
   act(s, mood, d) { const c = this.ch[s]; if (c) c.play(mood, d); }
   look(s) { this.ch.forEach((c, i) => { if (!c) return; if (i === s || s == null) { c.look = 0; return; } const d = (this.rel(s) - c.r + 4) % 4; c.look = d === 1 ? -0.5 : d === 3 ? 0.5 : 0; }); }

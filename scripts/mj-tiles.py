@@ -9,7 +9,7 @@ ORDER = [f'{n}m' for n in range(1, 10)] + [f'{n}p' for n in range(1, 10)] + [f'{
 LX = f'{R}/lietxia/Vectors 矢量图/SVG(透明背景 Transparent background)'
 def svg(p, w):
     return Image.open(io.BytesIO(subprocess.run(['rsvg-convert', '-w', str(w), p], capture_output=True, check=True).stdout)).convert('RGBA')
-STRETCH = 1.2
+STRETCH = 1.1
 def fit(im, w, h):
     bb = im.getbbox()
     if not bb: return Image.new('RGBA', (CW, CH))
@@ -19,10 +19,10 @@ def fit(im, w, h):
     o = Image.new('RGBA', (CW, CH)); o.paste(im, ((CW - im.width) // 2, (CH - im.height) // 2)); return o
 def bai(col):
     S = 4; o = Image.new('RGBA', (CW * S, CH * S)); d = ImageDraw.Draw(o)
-    for m, w in ((24, 11), (46, 5)): d.rounded_rectangle([m * S, (m + 4) * S, (CW - m) * S, (CH - m - 4) * S], 16 * S, outline=col, width=w * S)
+    for m, w in ((29, 10), (49, 5)): d.rounded_rectangle([m * S, (m + 4) * S, (CW - m) * S, (CH - m - 4) * S], 16 * S, outline=col, width=w * S)
     return o.resize((CW, CH), Image.LANCZOS)
 FL = {'chun': 'chun', 'xia': 'xia', 'qiu': 'qiu', 'ddong': 'dong', 'mei': 'mei', 'lan': 'lan', 'ju': 'ju', 'zu': 'zu'}
-BOX = lambda k: (184, 264) if k[-1] == 'm' else (186, 264) if k[-1] in 'ps' and len(k) == 2 else (188, 266) if k in FL else (188, 252)
+BOX = lambda k: (166, 246) if k[-1] == 'm' else (176, 250) if k[-1] in 'ps' and len(k) == 2 else (180, 254) if k in FL else (170, 222)
 def classic(k):
     if k == 'bai': return bai((24, 56, 140, 255))
     z = {'dong': 'z1', 'nan': 'z2', 'xi': 'z3', 'bei': 'z4', 'zhong': 'z5', 'fa': 'z6'}
