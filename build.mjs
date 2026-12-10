@@ -98,5 +98,18 @@ let mjHtml = readFileSync('dist-portal/mahjong/index.html', 'utf8');
 mjHtml = mjHtml.replace('src="app.js"', `src="${mjApp}"`).replace('href="style.css"', `href="style.css?v=${mjApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
 writeFileSync('dist-portal/mahjong/index.html', mjHtml);
 console.log('台灣麻將', mjApp);
+// 變色大戰 /wild/
+cpSync('wild/public', 'dist-portal/wild', { recursive: true });
+const wd = await esbuild.build({
+  define: { __VERSION__: JSON.stringify(VERSION) },
+  entryPoints: { app: 'wild/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/wild',
+  minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const wdApp = Object.keys(wd.metafile.outputs).find(f => /wild\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/wild/', '');
+const cssVer = sh('git hash-object wild/public/style.css').slice(0, 8); // 只改樣式時也要換版本號
+let wdHtml = readFileSync('dist-portal/wild/index.html', 'utf8');
+wdHtml = wdHtml.replace('src="app.js"', `src="${wdApp}"`).replace('href="style.css"', `href="style.css?v=${cssVer}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
+writeFileSync('dist-portal/wild/index.html', wdHtml);
+console.log('變色大戰', wdApp);
 writeFileSync('dist-portal/version.txt', VERSION + '\n');
 console.log('西瓜棋', wmApp, WM_WORKER);

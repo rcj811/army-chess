@@ -39,6 +39,13 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-10',
   },
   {
+    id: 'wild', name: '變色大戰', sub: '同色同號接龍', icon: '🎨',
+    desc: '同色同號接著出，變色牌一出整張桌子跟著變色！12 位博士、教授、狀元喊牌對決，六組牌面隨你換。',
+    url: 'wild/', img: 'img/wild.webp', color: '#f0353f',
+    cat: ['party', 'family'], players: '2～8 人', time: '5～20 分', modes: ['電腦對手', '線上房間', '六種牌面', '角色語音'],
+    badge: '新遊戲', added: '2026-12-10',
+  },
+  {
     id: 'xiangqi', name: '山水象棋', sub: '水墨 3D', icon: '🏞️',
     desc: '在湖心水榭的紅木棋桌上對弈，四周是水墨群峰、雲霧、仙鶴與荷花。四種棋力的電腦、提示、悔棋、中文棋譜。',
     url: 'xiangqi/', img: 'img/xiangqi.webp', color: '#b3241c',

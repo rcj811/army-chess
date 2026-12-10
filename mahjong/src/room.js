@@ -14,6 +14,8 @@ async function sha(text) {
 const clean = v => JSON.parse(JSON.stringify(v));
 
 export class MjRoom {
+  // 別的牌類遊戲共用這個房間時，繼承後換掉 Host（主持人）和 SALT（避免進錯遊戲的房間）
+  static Host = Host; static SALT = 'mahjong';
   static T = { HB, STALE, PLAYER_STALE, GRACE: 3000, LOBBY: 60000, RETRY: 3500, BEAT: 500 };
   constructor(t, code, key, me) {
     Object.assign(this, { t, code, key, me, base: `mj/${code}/${key}`, meta: null, members: {}, view: null, connected: true, subs: [], cbs: new Set(), seen: {}, pend: null, host: null, closed: false });
@@ -31,14 +33,14 @@ export class MjRoom {
       if ((await t.txn(`mjlobby/${c}`, cur => (cur ? undefined : { h: t.uid, t: Date.now() }))).committed) code = c;
     }
     if (!code) throw new Error('建立房間失敗，請再試一次');
-    const r = new MjRoom(t, code, await sha(`mahjong:${code}:${pw}`), me);
+    const r = new this(t, code, await sha(`${this.SALT}:${code}:${pw}`), me);
     await t.set(r.base + '/meta', { hostUid: t.uid, epoch: 1, status: 'lobby', cfg, at: Date.now() });
     await r.enter(); return r;
   }
   static async join(t, code, pw, me) {
     code = String(code).trim(); if (!/^\d{6}$/.test(code)) throw new Error('房號是 6 位數字');
     if (!(await t.get(`mjlobby/${code}`))) throw new Error('找不到這個房號（可能已經關閉）');
-    const r = new MjRoom(t, code, await sha(`mahjong:${code}:${pw}`), me);
+    const r = new this(t, code, await sha(`${this.SALT}:${code}:${pw}`), me);
     const meta = await t.get(r.base + '/meta'); if (!meta) throw new Error('密碼錯誤');
     const ms = (await t.get(r.base + '/members')) || {};
     const others = Object.entries(ms).filter(([u, m]) => u !== t.uid && (m.online || (meta.status === 'playing' && m.seated)));
@@ -132,7 +134,7 @@ export class MjRoom {
       this.t.remove(`${this.base}/actions/${k}`).catch(() => {});
     });
   }
-  makeHost() { this.host = new Host({ send: (st, vs) => this.write(st, vs), isOn: u => this.isOn(u), speed: MjRoom.speed ?? 1 }); this.host.paused = !this.connected; }
+  makeHost() { this.host = new this.constructor.Host({ send: (st, vs) => this.write(st, vs), isOn: u => this.isOn(u), speed: MjRoom.speed ?? 1 }); this.host.paused = !this.connected; }
   // 寫入：一次只送一筆，塞車時只送最新的，不會越積越慢
   write(st, vs) {
     if (vs[this.uid]) this.gotView(clean(vs[this.uid]));
