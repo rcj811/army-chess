@@ -9,17 +9,20 @@ ORDER = [f'{n}m' for n in range(1, 10)] + [f'{n}p' for n in range(1, 10)] + [f'{
 LX = f'{R}/lietxia/Vectors 矢量图/SVG(透明背景 Transparent background)'
 def svg(p, w):
     return Image.open(io.BytesIO(subprocess.run(['rsvg-convert', '-w', str(w), p], capture_output=True, check=True).stdout)).convert('RGBA')
+STRETCH = 1.2
 def fit(im, w, h):
     bb = im.getbbox()
     if not bb: return Image.new('RGBA', (CW, CH))
-    im = im.crop(bb); s = min(w / im.width, h / im.height); im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
+    im = im.crop(bb); s = min(w / im.width, h / im.height); x, y = im.width * s, im.height * s
+    x, y = min(w, x * STRETCH), min(h, y * STRETCH)  # 留白多的方向再拉寬一點，字看起來更大
+    im = im.resize((max(1, round(x)), max(1, round(y))), Image.LANCZOS)
     o = Image.new('RGBA', (CW, CH)); o.paste(im, ((CW - im.width) // 2, (CH - im.height) // 2)); return o
 def bai(col):
     S = 4; o = Image.new('RGBA', (CW * S, CH * S)); d = ImageDraw.Draw(o)
-    for m, w in ((34, 9), (52, 4)): d.rounded_rectangle([m * S, (m + 4) * S, (CW - m) * S, (CH - m - 4) * S], 16 * S, outline=col, width=w * S)
+    for m, w in ((24, 11), (46, 5)): d.rounded_rectangle([m * S, (m + 4) * S, (CW - m) * S, (CH - m - 4) * S], 16 * S, outline=col, width=w * S)
     return o.resize((CW, CH), Image.LANCZOS)
 FL = {'chun': 'chun', 'xia': 'xia', 'qiu': 'qiu', 'ddong': 'dong', 'mei': 'mei', 'lan': 'lan', 'ju': 'ju', 'zu': 'zu'}
-BOX = lambda k: (150, 232) if k[-1] == 'm' else (166, 236) if k[-1] in 'ps' and len(k) == 2 else (172, 244) if k in FL else (156, 196)
+BOX = lambda k: (184, 264) if k[-1] == 'm' else (186, 264) if k[-1] in 'ps' and len(k) == 2 else (188, 266) if k in FL else (188, 252)
 def classic(k):
     if k == 'bai': return bai((24, 56, 140, 255))
     z = {'dong': 'z1', 'nan': 'z2', 'xi': 'z3', 'bei': 'z4', 'zhong': 'z5', 'fa': 'z6'}

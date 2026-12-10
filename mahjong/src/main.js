@@ -1,5 +1,5 @@
 // 生肖麻將：畫面與流程
-import { Table, TILES, CLOTH, isFl } from './scene.js';
+import { Table, TILES, CLOTH, isFl, tileUrl } from './scene.js';
 import { ZODIAC, Z, EL, portraits } from './zodiac.js';
 import { Host } from './host.js';
 import { MjRoom } from './room.js';
@@ -8,7 +8,7 @@ import { currentUser, googleSignIn } from '../../src/net.js';
 import { TABLE } from './score.js';
 import { waitsOf } from './hand.js';
 import { NAMES, WIND, inSet } from './tiles.js';
-import { LEVELS, chooseDiscard } from './ai.js';
+import { LEVELS, aiAct } from './ai.js';
 import { DEFAULT_CFG } from './game.js';
 import * as A from './audio.js';
 import { Cine } from './cine.js';
@@ -40,11 +40,11 @@ const save = () => store.set('pref', pref); Object.assign(A.set, pref.snd); save
 // ---------- 場景 ----------
 const PIC = portraits(320), tb = new Table($('cv')), stage = $('stage'); let rot = false, inGame = false;
 const root = document.documentElement.style;
-function skin() { tb.skin(pref.tiles).catch(() => toast('牌面載入失敗，請檢查網路')); tb.cloth(pref.cloth); root.setProperty('--atlas', `url("tiles/${pref.tiles}.webp")`); root.setProperty('--back', TILES[pref.tiles].back); }
+function skin() { tb.skin(pref.tiles).catch(() => toast('牌面載入失敗，請檢查網路')); tb.cloth(pref.cloth); root.setProperty('--atlas', `url("${tileUrl(pref.tiles)}")`); root.setProperty('--back', TILES[pref.tiles].back); }
 function layout() {
   const W = innerWidth, H = innerHeight; rot = inGame && H > W * 1.05; const w = rot ? H : W, h = rot ? W : H;
   stage.style.width = w + 'px'; stage.style.height = h + 'px'; stage.style.transform = rot ? `translateX(${W}px) rotate(90deg)` : '';
-  stage.style.setProperty('--s', Math.max(0.72, Math.min(1.55, Math.min(w / 1180, h / 620)))); tb.size(w, h); sizeHand();
+  stage.style.setProperty('--s', Math.max(0.86, Math.min(1.9, Math.min(w / 1000, h / 520)))); tb.size(w, h); sizeHand();
   if (view) plates();
 }
 function sizeHand() { tb.size(tb.w, tb.h); stage.style.setProperty('--hh', Math.round(tb.h - tb.hp(0, 0.95).y) + 'px'); }
@@ -72,7 +72,7 @@ function fillSeats(hs, cfg) {
 }
 function solo(cfg) {
   stopAll(); host = new Host({ send: (st, vs) => { store.set('solo', st); onView(JSON.parse(JSON.stringify(vs.me))); } }); enter();
-  if (cfg) host.start({ ...DEFAULT_CFG, ...cfg, timer: 0 }, fillSeats([{ uid: 'me', name: nick, z: pref.z }], cfg)); else { const st = store.get('solo', null); const s = st.seats.find(x => x.uid === 'me'); s.off = s.auto = false; s.z = pref.z; s.name = nick; host.load(st); }
+  if (cfg) host.start({ ...DEFAULT_CFG, ...cfg, timer: 0 }, fillSeats([{ uid: 'me', name: nick, z: pref.z }], cfg)); else { const st = store.get('solo', null); const s = st.seats.find(x => x.uid === 'me'); s.off = false; if (s.auto !== 1) s.auto = 0; s.z = pref.z; s.name = nick; host.load(st); }
 }
 function stopAll() { if (host) { host.stop(); host = null; } view = null; lastEv = 0; shownEnd = ''; predicted = null; sel = null; }
 function enter() { inGame = true; $('menu').hidden = true; $('dlg').hidden = true; $('hud').hidden = false; $('sheet').hidden = true; tb.hideHand = false; layout(); A.init(); goFull(); }
@@ -109,7 +109,7 @@ function playEvents(evs, fresh) {
     if (e.t === 'hua') { at(t, () => { A.play('flower', { vol: 0.5, pan: p }); if (!fresh) { A.say(zz, 'hua', { pan: p }); tb.burst(e.s, el, false); } shout(e.s, '補花', 'sm'); tb.act(e.s, 'reach', 0.5); }); t += fresh ? 260 : 450; }
     else if (e.t === 'draw') at(t, () => A.play('pick-1', { vol: e.s === view.you ? 0.8 : 0.35, pan: p }));
     else if (e.t === 'discard') { const mine = predicted && e.s === view.you; if (!mine) at(t, () => { A.play('clack', { pan: p, rate: 0.94 + Math.random() * 0.12, delay: 0.15 }); tb.act(e.s, 'reach', 0.5); }); if (!mine) A.say(zz, 't' + e.k, { pan: p, delay: 0.1 + t / 1000 }); }
-    else if (e.t === 'ting') at(t, () => { A.play('ting'); A.say(zz, 'ting', { pan: p }); shout(e.s, '聽牌', ''); tb.burst(e.s, el, false); tb.act(e.s, 'act', 0.7); });
+    else if (e.t === 'ting') at(t, () => { A.play('ting'); A.say(zz, 'ting', { pan: p }); shout(e.s, '聽牌', ''); tb.burst(e.s, el, true); A.play('E_' + el, { vol: 0.8, pan: p }); tb.act(e.s, 'act', 0.7); });
     else if (['chi', 'pon', 'kan'].includes(e.t)) at(t, () => { A.say(zz, e.t, { pan: p }); A.play('slam', { pan: p, delay: 0.16 }); A.play('e_' + el, { pan: p, delay: 0.1, vol: e.t === 'chi' ? 0.45 : 0.8 }); if (e.t === 'kan') { A.play(zz, { pan: p, delay: 0.55, vol: 0.6 }); A.play('E_' + el, { vol: 0.6, delay: 0.1 }); } shout(e.s, { chi: '吃', pon: '碰', kan: '槓' }[e.t]); tb.burst(e.s, el, e.t === 'kan'); tb.act(e.s, 'act', 0.7); });
     else if (e.t === 'hu') {
       at(t, () => {
@@ -128,34 +128,43 @@ function playEvents(evs, fresh) {
 function myTiles() {
   const v = view, m = v.you, h = v.hands[m]; if (!Array.isArray(h)) return []; const n = {}, out = []; const key = k => { n[k] = (n[k] || 0) + 1; return `h${k}_${n[k]}`; };
   const dr = v.drawn != null && v.drawn >= 0 && v.turn === m && v.phase === 'play' ? v.drawn : null, end = v.phase === 'end' || v.phase === 'over', win = end && v.result && !v.result.flow && v.result.wins.some(w => w.s === m && !isFl(w)) ? v.result.k : null, ex = dr ?? win;
-  const W = h.length * 1.02 + (ex != null ? 1.35 : 0); let x = -W / 2 + 0.51;
-  for (const k of h) { out.push({ key: key(k), k, x }); x += 1.02; }
-  if (ex != null) out.push({ key: key(ex), k: ex, x: x + 0.33, drawn: true, gold: win != null });
+  const W = h.length + (ex != null ? 1.2 : 0); let x = -W / 2 + 0.5;
+  for (const k of h) { out.push({ key: key(k), k, x }); x += 1; }
+  if (ex != null) out.push({ key: key(ex), k: ex, x: x + 0.2, drawn: true, gold: win != null });
   return out;
 }
 function hand(mode = '') {
   if (!view) return; if (tb.fitHand(17 - view.melds[view.you].length * 3)) sizeHand(); const l = myTiles(), can = canPlay(), o = view.opt, decl = view.ting[view.you]; if (sel && !l.some(t => t.key === sel)) sel = null;
-  l.forEach((t, i) => { t.up = t.key === sel; t.hov = i === hov && can; t.dim = can && ((tingMode && !o.ting.includes(t.k)) || (decl && !t.drawn)); if (mode === 'deal') { t.from = 'deal'; t.delay = t.drawn ? 1.5 : Math.floor(i / 4) * 0.22 + 0.3; } else if (mode === 'draw' && t.drawn) t.from = 'draw'; if (view.claim && view.opt && !view.claim.mine && chiUse && chiUse.includes(t.k)) t.gold = true; });
+  l.forEach((t, i) => { t.up = t.key === sel; t.hov = i === hov && can; t.dim = can && ((tingMode && !o.ting.includes(t.k)) || (decl && !t.drawn)); if (hints && hints.a === 'discard' && can && t.k === hints.k && !l.slice(0, i).some(q => q.k === t.k)) t.gold = true; if (mode === 'deal') { t.from = 'deal'; t.delay = t.drawn ? 1.5 : Math.floor(i / 4) * 0.22 + 0.3; } else if (mode === 'draw' && t.drawn) t.from = 'draw'; if (view.claim && view.opt && !view.claim.mine && chiUse && chiUse.includes(t.k)) t.gold = true; });
   tb.showHand(l, mode === 'snap'); const s = l.find(t => t.key === sel), hk = s ? s.k : null; if (tb.hiK !== hk) { tb.hiK = hk; tb.show(view, false); } tip(s);
 }
 let chiUse = null;
+// 自己按了託管：電腦一直幫你打，直到再按一次
+const managed = () => !!view && view.seats[view.you].auto === 1;
+// 提示：打開後每一手都會建議（只在自己對電腦練習時有，線上對真人不提供）
+function suggest() {
+  const v = view, key = v.gid + v.step; if (!pref.hint || room || managed() || !v.opt || predicted || v.ting[v.you] || (v.phase === 'claim' && sent === key)) { if (hints) { hints = null; hand(); } return; }
+  if (hints && hints.key === key) { markHint(); return; }
+  setTimeout(() => { if (view !== v || !pref.hint || managed()) return; const a = aiAct(v, 'hard'); hints = { ...a, key }; hand(); markHint(); }, 30);
+}
+function markHint() { if (!hints || !view || view.phase !== 'claim') return; document.querySelectorAll('#acts button').forEach(b => { const a = JSON.parse(b.dataset.a); b.classList.toggle('sug', a.a === hints.a && (a.a !== 'chi' || a.k === hints.k)); }); }
 const canPlay = () => view && view.phase === 'play' && view.turn === view.you && view.opt && !predicted;
 const rest = k => { let c = 4; const v = view; for (const x of v.hands[v.you]) if (x === k) c--; if (v.drawn === k) c--; for (const r of v.river) for (const x of r) if (!x.c && x.k === k) c--; for (const ms of v.melds) for (const m of ms) for (const t of m.tiles) if (t === k) c--; return Math.max(0, c); };
 const waitHTML = ws => ws.filter(k => inSet(view.n, k)).map(k => { const r = rest(k); return tile(k, r ? '' : 'zero', `<u>${r}</u>`); }).join('');
 function tip(s) {
   const el = $('tip'), o = view.opt; let h = '';
   $('wait').querySelectorAll('.rw').forEach(x => x.classList.toggle('on', !!s && +x.dataset.k === s.k));
-    if (view.phase === 'claim' && view.opt && !view.opt.hu && !skip && sent !== claimKey()) h = `<div class="msg">要就點${view.opt.chi ? '牌組' : '按鈕'}，不要就按「過」或直接打手牌</div>`;
-  else if (canPlay() && hints) h = `<div>建議打 ${tile(hints.k)}</div>`;
+    if (view.phase === 'claim' && view.opt && !view.opt.hu && !skip && sent !== claimKey()) h = `<div class="msg">要就點${view.opt.chi ? '牌組' : '按鈕'}，不要就按「過」或直接打手牌${hints && hints.key === claimKey() ? `　｜　提示：建議<b style="color:#ffe14a">${{ pass: '過', chi: '吃', pon: '碰', kan: '槓' }[hints.a] || ''}</b>` : ''}</div>`;
+  else if (canPlay() && hints) h = hints.a === 'discard' ? `<div>提示：建議打 ${tile(hints.k)}${hints.ting ? ' 並報聽' : ''}</div>` : `<div class="msg">提示：建議${{ ankan: '暗槓', kakan: '加槓', zimo: '自摸' }[hints.a]}</div>`;
   el.innerHTML = h;
 }
 // 聽牌提示：還沒聽時列出「打哪張→聽哪幾張（各剩幾張）」；聽了之後一直顯示在聽什麼
 function waitBox() {
   // 有人報聽、或自己聽牌了：配樂換成緊張的
-  { const v = view, h = v.hands[v.you], on = v.phase === 'play' || v.phase === 'claim'; if (!on) A.setMood('festive'); else if (v.ting.some(Boolean)) A.setMood('tense'); else if (Array.isArray(h) && h.length + v.melds[v.you].length * 3 === 16) A.setMood(waitsOf(h, v.melds[v.you].length).length ? 'tense' : 'festive'); }
+  { const v = view, h = v.hands[v.you], on = v.phase === 'play' || v.phase === 'claim'; const full = Array.isArray(h) && h.length + v.melds[v.you].length * 3 === 16, me = on && full && waitsOf(h, v.melds[v.you].length).length > 0; tb.myAura(on && v.ting[v.you] ? 1 : me ? 0.6 : 0); if (!on) A.setMood('festive'); else if (v.ting.some(Boolean)) A.setMood('tense'); else if (full) A.setMood(me ? 'tense' : 'festive'); }
   const v = view, m = v.you, h = v.hands[m], el = $('wait'), op = v.melds[m].length, live = v.phase !== 'end' && v.phase !== 'over' && Array.isArray(h); el.className = '';
   const sum = ws => ws.reduce((t, k) => t + (inSet(v.n, k) ? rest(k) : 0), 0);
-  if (live && canPlay() && !v.ting[m] && v.opt.ting.length && !v.opt.zimo) {
+  if (live && canPlay() && !managed() && !v.ting[m] && v.opt.ting.length && !v.opt.zimo) {
     const all = [...h, ...(v.drawn != null ? [v.drawn] : [])], rows = v.opt.ting.map(k => { const l = all.slice(); l.splice(l.indexOf(k), 1); const ws = waitsOf(l, op); return { k, ws, n: sum(ws) }; }).sort((x, y) => y.n - x.n);
     el.className = 'list'; el.innerHTML = '<div class="hd">可以聽牌了<small>直接打牌＝默聽；按報聽多 1 台，但不能再換牌</small></div>' + rows.map(x => `<div class="rw" data-k="${x.k}">打 ${tile(x.k)}<span>聽</span><span class="ws">${waitHTML(x.ws)}</span><small>剩 ${x.n} 張</small><button type="button" data-k="${x.k}">報聽</button></div>`).join('');
     el.querySelectorAll('button').forEach(b => { b.onclick = () => { if (!canPlay()) return; const k = +b.dataset.k, l = myTiles(), t = l.find(q => q.k === k && q.drawn) || l.find(q => q.k === k); tingMode = true; if (t) discard(t); tingMode = false; }; }); return;
@@ -182,7 +191,7 @@ cv.addEventListener('pointermove', e => {
 addEventListener('pointerup', e => {
   if (!down || !view) { down = null; return; } const p = pt(e), d = down; down = null; const t = tb.hl && tb.hl[d.i]; if (!t) return;
   const up = d.y - p.y > 42; // 往上滑＝打出去
-  if (d.t === 'mouse' ? tb.pick(p.x, p.y) === d.i || up : up || d.sel === t.key || (pref.one && Math.abs(p.x - d.x) < 12)) { if (canPlay()) { if (e.timeStamp > guard) discard(t); } else passByHand(); }
+  if (d.t === 'mouse' ? tb.pick(p.x, p.y) === d.i || up : up || d.sel === t.key || (pref.one && Math.abs(p.x - d.x) < 12)) { if (managed()) toast('託管中，想自己打請先按「託管」關閉'); else if (canPlay()) { if (e.timeStamp > guard) discard(t); } else passByHand(); }
 });
 // 可以吃碰時直接打手牌＝不要（過）。能胡的時候不這樣做，免得手滑把胡牌放掉
 let sent = '', guard = 0, passed = false;
@@ -196,7 +205,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- 吃碰槓胡按鈕 ----------
 function acts() {
-  const el = $('acts'), v = view, o = v.opt; let h = ''; chiUse = null; const b = (c, t, d) => `<button type="button" class="act a-${c} ${t.length > 1 ? 'two' : ''}" data-a='${JSON.stringify(d)}' aria-label="${t}"><span>${t}</span></button>`;
+  const el = $('acts'), v = view, o = managed() ? null : v.opt; let h = ''; chiUse = null; const b = (c, t, d) => `<button type="button" class="act a-${c} ${t.length > 1 ? 'two' : ''}" data-a='${JSON.stringify(d)}' aria-label="${t}"><span>${t}</span></button>`;
   if (o && v.phase === 'claim' && !predicted && sent !== v.gid + v.step) {
     if (skip && !o.hu) { send({ a: 'pass', step: v.step }); el.innerHTML = ''; return; }
     if (o.chi) { for (const l of o.chi) h += `<button type="button" class="chi" style="--tw:3em" data-a='${JSON.stringify({ a: 'chi', k: l })}' aria-label="吃 ${[l, l + 1, l + 2].map(k => NAMES[k]).join('、')}"><b>吃</b>${[l, l + 1, l + 2].map(k => tile(k, k === v.claim.k ? 'hi' : '')).join('')}</button>`; }
@@ -205,16 +214,15 @@ function acts() {
   } else if (o && v.phase === 'play' && !predicted) {
     if (!v.ting[v.you]) { for (const k of o.ankan) h += `<button type="button" class="chi" style="--tw:2.2em" data-a='${JSON.stringify({ a: 'ankan', k })}' aria-label="暗槓">${tile(k)}</button>` + b('kan', '暗槓', { a: 'ankan', k }); for (const k of o.kakan) h += b('kan', '加槓', { a: 'kakan', k }); }
     if (o.zimo) h += b('hu', '自摸', { a: 'zimo' }); if (o.zimo && v.ting[v.you]) h += b('pass', '過', { x: 'throw' });
-    if (!v.ting[v.you] && !o.zimo && !room) h += b('pass', '提示', { x: 'hint' });
   }
-  el.dataset.k = v.gid + v.step; el.innerHTML = h;
-  el.querySelectorAll('button').forEach(x => { x.onclick = () => { if (!view || view.step !== v.step) return; A.init(); const a = JSON.parse(x.dataset.a); if (a.x === 'hint') { hints = chooseDiscard(view, 'hard'); const t = myTiles().find(q => q.k === hints.k); sel = t && t.key; hand(); if (hints && !$('tip').innerHTML) tip(null); return; } if (a.x === 'throw') return discard(myTiles().find(t => t.drawn)); el.innerHTML = ''; if (v.phase === 'claim') { sent = v.gid + v.step; $('tip').innerHTML = ''; } send({ ...a, step: v.step }); }; });
+  el.dataset.k = v.gid + v.step; el.innerHTML = h; suggest();
+  el.querySelectorAll('button').forEach(x => { x.onclick = () => { if (!view || view.step !== v.step) return; A.init(); const a = JSON.parse(x.dataset.a); if (a.x === 'throw') return discard(myTiles().find(t => t.drawn)); el.innerHTML = ''; if (v.phase === 'claim') { sent = v.gid + v.step; $('tip').innerHTML = ''; } send({ ...a, step: v.step }); }; });
 }
 // 名牌
 const fmt = n => (n > 0 ? '+' : '') + n.toLocaleString();
 function plates() {
-  const v = view; $('plates').innerHTML = v.seats.map((s, i) => { const r = tb.rel(i), on = v.phase === 'play' && v.turn === i; return `<div class="plate p${r} ${on ? 'on' : ''}"><span class="w ${i === v.dealer ? 'd' : ''}">${i === v.dealer ? '莊' : WIND[v.winds[i]]}</span><img src="${PIC[s.z]}" alt="${Z[s.z].n}"><div><b>${esc(s.name)}</b><i>${fmt(v.score[i])}</i>${v.ting[i] ? '<em class="tg">聽</em>' : ''}${s.off ? '<em class="off">離線・電腦代打</em>' : s.auto ? '<em class="au">託管中</em>' : ''}</div></div>`; }).join('');
-  $('label').innerHTML = `${v.label}<small>第 ${v.handNo} 局・${v.cfg.base} 底 ${v.cfg.tai} 台</small>`; $('tAuto').classList.toggle('on', !!v.seats[v.you].auto); $('tSkip').classList.toggle('on', skip);
+  const v = view; $('plates').innerHTML = v.seats.map((s, i) => { const r = tb.rel(i), on = v.phase === 'play' && v.turn === i; const e = EL[Z[s.z].el], tg = v.ting[i] && v.phase !== 'end' && v.phase !== 'over'; return `<div class="plate p${r} ${on ? 'on' : ''} ${tg ? 'ting' : ''}" style="--e1:${e.c};--e2:${e.c2}"><span class="w ${i === v.dealer ? 'd' : ''}">${i === v.dealer ? '莊' : WIND[v.winds[i]]}</span><img src="${PIC[s.z]}" alt="${Z[s.z].n}"><div><b>${esc(s.name)}</b><i>${fmt(v.score[i])}</i>${v.ting[i] ? '<em class="tg">聽</em>' : ''}${s.off ? '<em class="off">離線・電腦代打</em>' : s.auto ? '<em class="au">託管中</em>' : ''}</div></div>`; }).join('');
+  $('label').innerHTML = `${v.label}<small>第 ${v.handNo} 局・${v.cfg.base} 底 ${v.cfg.tai} 台</small>`; const au = v.seats[v.you].auto; $('tAuto').classList.toggle('on', !!au); $('tAuto').textContent = au ? '託管：開' : '託管'; $('tHint').hidden = !!room; $('tHint').classList.toggle('on', !!pref.hint); $('tHint').textContent = pref.hint ? '提示：開' : '提示'; $('tSkip').textContent = skip ? '不吃碰：開' : '不吃碰'; $('tSkip').classList.toggle('on', skip);
 }
 function bubble(s, t) { const p = tb.headPos(s), d = document.createElement('div'); d.className = 'bub'; d.textContent = t; d.style.left = Math.max(90, Math.min(tb.w - 90, p.x)) + 'px'; d.style.top = Math.max(60, p.y) + 'px'; $('hud').appendChild(d); setTimeout(() => d.remove(), 2600); }
 const SAY = { hi: '大家好！', nice: '打得好！', hurry: '快一點嘛～', sorry: '不好意思啦！' };
@@ -223,7 +231,8 @@ $('bSay').onclick = () => { $('sayBox').hidden = !$('sayBox').hidden; };
 $('sayBox').onclick = e => { const k = e.target.dataset.k; if (!k || !view) return; $('sayBox').hidden = true; if (room) room.say('@' + k); else said(view.you, k); };
 function said(s, k) { if (s < 0 || !SAY[k]) return; bubble(s, SAY[k]); A.say(z(s), k, { pan: pan(s) }); A.play(z(s), { delay: 1.2, vol: 0.45, pan: pan(s) }); tb.act(s, 'act', 0.7); }
 $('tSkip').onclick = () => { skip = !skip; plates(); acts(); toast(skip ? '不吃碰：別人打的牌自動跳過（能胡還是會問你）' : '恢復吃碰'); };
-$('tAuto').onclick = () => { const on = !view.seats[view.you].auto; send({ a: 'auto', on }); if (on) toast('託管中：電腦幫你打，再按一次取消'); };
+$('tAuto').onclick = () => { const on = !view.seats[view.you].auto; send({ a: 'auto', on }); toast(on ? '託管開啟：電腦會一直幫你打，每一局都是，再按一次才關閉' : '託管關閉，換你自己打'); };
+$('tHint').onclick = () => { pref.hint = !pref.hint; save(); hints = null; plates(); acts(); hand(); toast(pref.hint ? '提示開啟：每一手都會建議，再按一次關閉' : '提示關閉'); };
 $('bFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); else toast('iPhone 請用「分享 → 加入主畫面」開啟，就會是全螢幕'); };
 $('bSet').onclick = () => settings(); $('bMenu').onclick = () => gameMenu();
 
@@ -239,7 +248,7 @@ function result() {
     <div class="tl2">${w.list.map(([n, t]) => `<span>${n}<b>${t}</b></span>`).join('')}${dl ? `<span>莊家${r.streak ? `・連${r.streak}拉${r.streak}` : ''}<b>${dl.dealer}</b></span>` : ''}${!w.list.length && !dl ? '<span>屁胡，只收底</span>' : ''}</div>`;
   }
   const rd = v.ready[v.you], wait = v.seats.filter((s, i) => !v.ready[i] && !s.ai && i !== v.you).map(s => esc(s.name));
-  h += scoreRow(v, r.delta) + `<div class="bts"><button class="btn" id="next" type="button" ${rd ? 'disabled' : ''}>${rd ? (wait.length ? '等 ' + wait.join('、') + '…' : '準備中…') : r.over ? '看總成績' : '下一局'}</button><button class="btn alt" id="peek" type="button">看牌桌</button></div>`;
+  h += scoreRow(v, r.delta) + `<div class="bts"><button class="btn" id="next" type="button" ${rd ? 'disabled' : ''}>${rd ? (wait.length ? '等 ' + wait.join('、') + '…' : '準備中…') : r.over ? '看總成績' : '下一局'}</button><button class="btn alt" id="peek" type="button">看牌桌</button></div>${managed() && !rd ? '<p style="text-align:center;margin:.6em 0 0;color:#f0dcb8">託管中，幾秒後自動繼續</p>' : ''}`;
   $('sheet').innerHTML = `<div class="res">${h}</div>`; $('sheet').hidden = false;
   $('next').onclick = () => { $('next').disabled = true; $('next').textContent = '準備中…'; send({ a: 'ready', step: v.step }); };
   $('peek').onclick = () => { $('sheet').hidden = true; toast('點畫面任何地方回到結算'); setTimeout(() => cv.addEventListener('pointerup', () => { if (view && view.phase === 'end') result(); }, { once: true }), 50); };
@@ -247,7 +256,7 @@ function result() {
 function finalSheet() {
   const v = view; if (!room) store.del('solo'); const best = v.score.indexOf(Math.max(...v.score)); if (shownEnd !== 'over' + v.gid) { shownEnd = 'over' + v.gid; A.play('win'); A.say(z(best), 'zimo'); tb.act(best, 'win', 6); }
   $('sheet').innerHTML = `<div class="res"><div class="rh"><img src="${PIC[z(best)]}" alt=""><div><h2>大贏家</h2><b>${esc(v.seats[best].name)}</b>　打了 ${v.handNo} 局</div></div>${scoreRow(v, null, true)}<div class="bts">${room && !room.isHost ? '<span>等房主決定要不要再來一場…</span>' : '<button class="btn" id="again" type="button">再來一場</button>'}<button class="btn alt" id="quit" type="button">離開</button></div></div>`; $('sheet').hidden = false;
-  if ($('again')) $('again').onclick = () => { if (room) room.start(fillSeats); else solo(pref.solo); }; $('quit').onclick = () => quit();
+  if ($('again')) $('again').onclick = () => { if (room) room.start(fillSeats); else { const au = managed(); solo(pref.solo); if (au) send({ a: 'auto', on: true }); } }; $('quit').onclick = () => quit();
 }
 async function quit() { if (room) { const r = room; room = null; store.del('last'); await r.leave().catch(() => {}); } stopAll(); exit(); }
 
@@ -259,7 +268,7 @@ const picker = () => `<div class="zs">${ZODIAC.map(x => `<button type="button" d
 function who() { const x = Z[pref.z], e = EL[x.el]; $('who').style.cssText = `--e:${e.c};--e2:${e.c2}`; $('who').innerHTML = `<div class="el">${e.n}</div><div><b>${x.n}・${x.nick}</b><small>屬${e.n}｜${x.tag}</small></div><div class="hear">${[['pon', '碰'], ['kan', '槓'], ['hu', '胡']].map(([k, t]) => `<button type="button" data-h="${k}">🔊 ${t}</button>`).join('')}</div>`; $('who').querySelectorAll('[data-h]').forEach(b => { b.onclick = async () => { await A.init(); demo(b.dataset.h); }; }); }
 function demo(k) { const x = Z[pref.z]; A.say(x.k, k); A.play((k === 'hu' || k === 'kan' ? 'E_' : 'e_') + x.el, { vol: 0.8, delay: 0.1 }); A.play(x.k, { delay: k === 'hu' ? 1.4 : 0.8, vol: 0.7 }); }
 function bindPick(el) { who(); el.querySelectorAll('[data-z]').forEach(b => { b.onclick = async () => { pref.z = b.dataset.z; save(); el.querySelectorAll('[data-z]').forEach(x => x.classList.toggle('on', x === b)); who(); if (room) room.setMe({ z: pref.z }); await A.init(); A.say(pref.z, 'hi'); A.play(pref.z, { delay: 1.8, vol: 0.6 }); }; }); }
-function setsHTML() { return `<div class="sets">${Object.entries(TILES).map(([k, t]) => `<button type="button" data-t="${k}" class="${k === pref.tiles ? 'on' : ''}" style="--atlas:url('tiles/${k}.webp');--back:${t.back}"><div class="pv">${[0, 9, 18, 31].map(q => tile(q)).join('')}</div>${t.n}</button>`).join('')}</div>`; }
+function setsHTML() { return `<div class="sets">${Object.entries(TILES).map(([k, t]) => `<button type="button" data-t="${k}" class="${k === pref.tiles ? 'on' : ''}" style="--atlas:url('${tileUrl(k)}');--back:${t.back}"><div class="pv">${[0, 9, 18, 31].map(q => tile(q)).join('')}</div>${t.n}</button>`).join('')}</div>`; }
 function bindSets(el) { el.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { pref.tiles = b.dataset.t; save(); skin(); el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); }; }); }
 function home() {
   const m = $('menu'), s = store.get('solo', null), old = s && s.phase !== 'over', last = store.get('last', null); m.hidden = false; tb.hideHand = true;

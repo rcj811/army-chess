@@ -163,7 +163,7 @@ export class MjRoom {
   async setMe(me) { this.me = { ...this.me, ...me }; await this.hello(); if (this.seat() >= 0 && me.z) this.act({ a: 'z', z: me.z }); }
   async start(fill) {
     if (!this.isHost) return; const { cfg } = this.meta;
-    const hs = this.roster().filter(m => m.on).slice(0, cfg.n).map(m => ({ uid: m.uid, name: m.name, z: m.z }));
+    const hs = this.roster().filter(m => m.on).slice(0, cfg.n).map(m => { const o = this.host && this.host.st && this.host.st.seats.find(s => s.uid === m.uid); return { uid: m.uid, name: m.name, z: m.z, ...(o && o.auto === 1 ? { auto: 1 } : {}) }; }); // 託管開著就延續到下一場
     const seats = fill(hs, cfg); if (this.host) this.host.stop(); this.makeHost();
     this.view = null; this.host.start(cfg, seats);
     await this.t.update(this.base + '/meta', { status: 'playing' });

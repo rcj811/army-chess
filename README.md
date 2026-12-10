@@ -123,6 +123,7 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 檔案：`tiles.js` 牌、`hand.js` 胡牌與向聽、`score.js` 算台、`game.js` 牌局引擎、`ai.js` 電腦、`host.js` 主持、`room.js` 房間、`scene.js` 牌桌、`zodiac.js` 生肖、`audio.js` 聲音、`main.js` 畫面
 - 測試：`node mahjong/test/rules.test.mjs`；連線加資料庫規則：`node mahjong/test/net.test.mjs rules`；難度比較：`node mahjong/test/rules.test.mjs sim 100 hard,normal,easy,normal`
 - 胡牌大特效 `src/cine.js`：水海嘯、火火山、土天崩地裂、木龍捲風、金萬劍，胡／自摸演出不同；設定可關、點畫面可跳過
+- 聽牌光環 `src/aura.js`：報聽的人整排手牌依五行發光（火焰、閃電、水浪、旋風、光柱），名牌也會發光；默聽只有自己看得到
 - 配樂：平常過年喜慶曲，有人報聽或自己聽牌時切換成緊張曲（`scripts/mj-music.py` 產生，原創）；特效聲 `scripts/mj-big.py`
 - 素材產生：`scripts/mj-tiles.py`（牌面）、`scripts/mj-sfx.py`（音效）、`scripts/mj-brush.py`（毛筆字）、`scripts/mj-voice.py`（語音）
 - 參考的 GitHub 專案：datamllab/rlcard、EndlessCheng/mahjong-helper、yuanfengyun/q_algorithm、Equim-chan/Mortal、lonng/nanoserver（只參考做法，程式自行撰寫）

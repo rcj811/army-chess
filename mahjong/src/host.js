@@ -16,7 +16,7 @@ export class Host {
   grace() { const e = this.st.ev.at(-1); const dealt = this.st.ev.some(x => x.t === 'deal') && !this.st.river.some(r => r.length) && !this.st.called; if (dealt && this.st.phase === 'play') return 4200; return e && ['chi', 'pon', 'kan', 'ting'].includes(e.t) ? 500 : 0; }
   wait(i) {
     const st = this.st, g = this.grace() * this.speed;
-    if (st.phase === 'end') return st.seats[i].ai || st.seats[i].off ? 600 * this.speed : this.limit();
+    if (st.phase === 'end') return st.seats[i].ai || st.seats[i].off ? 600 * this.speed : st.seats[i].auto ? 10000 * this.speed : this.limit(); // 託管：看完結算自動進下一局
     if (this.isAuto(i)) return g + (st.phase === 'claim' ? 550 : 700 + 700 * this.rand) * this.speed;
     if (st.phase === 'play' && st.ting[i]) { const v = viewFor(st, i); if (!v.opt.zimo) return g + 800 * this.speed; }
     const l = this.limit(); return l ? l + g : 0;
@@ -24,13 +24,13 @@ export class Host {
   tick() {
     const st = this.st; if (!st || this.paused) return;
     let ch = false;
-    st.seats.forEach((s, i) => { if (s.ai) return; const off = !this.isOn(s.uid); if (!!s.off !== off) { s.off = off; ch = true; if (!off) { s.auto = false; this.miss[i] = 0; } } });
+    st.seats.forEach((s, i) => { if (s.ai) return; const off = !this.isOn(s.uid); if (!!s.off !== off) { s.off = off; ch = true; if (!off) { if (s.auto !== 1) s.auto = 0; this.miss[i] = 0; } } });
     if (st.phase !== 'over') {
       const t = this.now() - this.since;
       for (const i of waiting(st)) {
         const w = this.wait(i); if (!w || t < w) continue;
         const s = st.seats[i];
-        if (!this.isAuto(i) && st.phase !== 'end' && !st.ting[i]) { this.miss[i] = (this.miss[i] || 0) + 1; if (this.miss[i] >= 2) s.auto = true; }
+        if (!this.isAuto(i) && st.phase !== 'end' && !st.ting[i]) { this.miss[i] = (this.miss[i] || 0) + 1; if (this.miss[i] >= 2) s.auto = 2; }
         this.auto(i); ch = true; break;
       }
     }
@@ -49,9 +49,10 @@ export class Host {
   action(i, a) {
     const st = this.st; if (!st || i < 0 || !a) return;
     const s = st.seats[i];
-    if (a.a === 'auto') { if (!!s.auto !== !!a.on) { s.auto = !!a.on; this.miss[i] = 0; this.flush(); } return; }
+    // s.auto：1 = 自己按的託管（只有再按一次才會關）、2 = 連續超時暫時代打（自己一出手就恢復）
+    if (a.a === 'auto') { const v = a.on ? 1 : 0; if ((s.auto || 0) !== v) { s.auto = v; this.miss[i] = 0; this.flush(); } return; }
     if (a.a === 'z') { if (s.z !== a.z) { s.z = a.z; this.flush(); } return; }
-    if (act(st, i, a)) { this.miss[i] = 0; s.auto = false; this.mark(); this.flush(); }
+    if (act(st, i, a)) { this.miss[i] = 0; if (s.auto !== 1) s.auto = 0; this.mark(); this.flush(); }
   }
   views() {
     const st = this.st, t = this.now() - this.since, out = {};

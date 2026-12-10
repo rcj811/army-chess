@@ -72,3 +72,11 @@ ok('兩人整場模擬', () => { for (let i = 0; i < 6; i++) { const { st, stat 
 ok('舊的動作（步數不符）會被拒絕', () => { const st = newMatch({ n: 4 }, [1, 2, 3, 4].map(() => ({}))); assert(!act(st, st.turn, { a: 'discard', k: st.hands[st.turn][0], step: st.step - 1 })); assert(!act(st, (st.turn + 1) % 4, { a: 'discard', k: 0, step: st.step })); });
 if (process.argv[2] === 'sim') { const t = [0, 0, 0, 0], N = +process.argv[3] || 10, lv = (process.argv[4] || 'hard,normal,easy,normal').split(','); const a = { hands: 0, flow: 0, self: 0, wins: 0, tai: 0, multi: 0, ting: 0 }; for (let i = 0; i < N; i++) { const { st, stat } = play({ n: lv.length, rounds: 1 }, lv); st.score.forEach((v, j) => { t[j] += v; }); for (const k in a) a[k] += stat[k]; } console.log(lv.join(' '), t.join(' '), JSON.stringify(a)); }
 console.log(`麻將規則測試通過（${n} 項）`);
+// 託管：自己按的只有再按一次才關；連續超時的代打，一出手就恢復
+{
+  const { Host } = await import('../src/host.js'); let t = 0; const h = new Host({ send() {}, now: () => t }), st = newMatch({ n: 2, rounds: 4, timer: 0 }, [{ uid: 'me', name: 'A' }, { ai: true, name: 'B' }]); h.load(st); clearInterval(h.iv);
+  h.action(0, { a: 'auto', on: true }); let hands = 0, last = st.handNo;
+  for (let i = 0; i < 200000 && hands < 3 && st.phase !== 'over'; i++) { t += 200; h.tick(); assert.equal(st.seats[0].auto, 1, '託管自己關掉了'); if (st.handNo !== last) { last = st.handNo; hands++; } }
+  assert(hands >= 3, '託管沒有自動進下一局'); while (st.phase !== 'end') { t += 200; h.tick(); } h.action(0, { a: 'ready', step: st.step }); assert.equal(st.seats[0].auto, 1, '按下一局不該取消託管'); h.action(0, { a: 'auto', on: false }); assert.equal(st.seats[0].auto, 0);
+  console.log('  ✓ 託管跨局一直開著，再按一次才關');
+}
