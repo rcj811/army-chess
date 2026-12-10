@@ -34,7 +34,7 @@ try { const c = JSON.parse(localStorage.getItem('club_nick') || 'null'); if (c) 
 if (!nick) nick = '玩家' + Math.floor(100 + Math.random() * 900);
 store.set('nick', nick);
 
-const pref = { z: ZODIAC[Math.floor(Math.random() * 12)].k, tiles: 'classic', cloth: 'green', solo: { n: 4, rounds: 1, level: 'normal' }, room: { ...DEFAULT_CFG }, snd: { sfx: true, voice: true, names: true, music: true }, one: false, big: true, ...store.get('pref', {}) };
+const pref = { z: ZODIAC[Math.floor(Math.random() * 12)].k, tiles: 'classic', cloth: 'green', solo: { n: 4, rounds: 1, level: 'normal' }, room: { ...DEFAULT_CFG }, snd: { sfx: true, voice: true, names: true, music: true }, one: false, big: true, peek: true, ...store.get('pref', {}) };
 const save = () => store.set('pref', pref); Object.assign(A.set, pref.snd); save();
 
 // ---------- 場景 ----------
@@ -74,10 +74,10 @@ function solo(cfg) {
   stopAll(); host = new Host({ send: (st, vs) => { store.set('solo', st); onView(JSON.parse(JSON.stringify(vs.me))); } }); enter();
   if (cfg) host.start({ ...DEFAULT_CFG, ...cfg, timer: 0 }, fillSeats([{ uid: 'me', name: nick, z: pref.z }], cfg)); else { const st = store.get('solo', null); const s = st.seats.find(x => x.uid === 'me'); s.off = false; if (s.auto !== 1) s.auto = 0; s.z = pref.z; s.name = nick; host.load(st); }
 }
-function stopAll() { if (host) { host.stop(); host = null; } view = null; lastEv = 0; shownEnd = ''; predicted = null; sel = null; }
+function stopAll() { stopPeek(); if (host) { host.stop(); host = null; } view = null; lastEv = 0; shownEnd = ''; predicted = null; sel = null; }
 function enter() { inGame = true; $('menu').hidden = true; $('dlg').hidden = true; $('hud').hidden = false; $('sheet').hidden = true; tb.hideHand = false; layout(); A.init(); goFull(); }
 function goFull() { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen && matchMedia('(pointer:coarse)').matches) d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); }
-function exit() { afterCine = null; cine.stop(); A.setMood('festive'); inGame = false; view = null; $('hud').hidden = true; $('sheet').hidden = true; $('shout').innerHTML = ''; layout(); home(); }
+function exit() { stopPeek(); afterCine = null; cine.stop(); A.setMood('festive'); inGame = false; view = null; $('hud').hidden = true; $('sheet').hidden = true; $('shout').innerHTML = ''; layout(); home(); }
 
 // ---------- 收到新畫面 ----------
 function onView(v) {
@@ -89,6 +89,8 @@ function onView(v) {
   if (predicted && v.step > predicted.step) predicted = { ...predicted, done: true };
   const now = performance.now(); deadline = v.ms ? now + v.ms : 0; turnEnd = v.tms ? now + v.tms : 0;
   tb.hiK = null; tb.show(v, gap && !fresh, { deal: fresh });
+  if (peek && peek.key !== v.gid + v.step) stopPeek();
+  startPeek(v, !gap && !fresh && evs.some(e => e.t === 'draw' && e.s === v.you));
   hand(fresh ? 'deal' : gap ? 'snap' : evs.some(e => e.t === 'draw' && e.s === v.you) ? 'draw' : '');
   if (!gap || fresh) playEvents(evs, fresh); if (predicted && predicted.done) predicted = null;
   if (passed && canPlay()) { passed = false; guard = performance.now() + 600; } // 剛用打牌代替「過」：連點時不會把下一張也打出去
@@ -130,7 +132,7 @@ function myTiles() {
   const dr = v.drawn != null && v.drawn >= 0 && v.turn === m && v.phase === 'play' ? v.drawn : null, end = v.phase === 'end' || v.phase === 'over', win = end && v.result && !v.result.flow && v.result.wins.some(w => w.s === m && !isFl(w)) ? v.result.k : null, ex = dr ?? win;
   const W = h.length + (ex != null ? 1.2 : 0); let x = -W / 2 + 0.5;
   for (const k of h) { out.push({ key: key(k), k, x }); x += 1; }
-  if (ex != null) out.push({ key: key(ex), k: ex, x: x + 0.2, drawn: true, gold: win != null });
+  if (ex != null && !peek) out.push({ key: key(ex), k: ex, x: x + 0.2, drawn: true, gold: win != null });
   return out;
 }
 function hand(mode = '') {
@@ -139,16 +141,47 @@ function hand(mode = '') {
   tb.showHand(l, mode === 'snap'); const s = l.find(t => t.key === sel), hk = s ? s.k : null; if (tb.hiK !== hk) { tb.hiK = hk; tb.show(view, false); } tip(s);
 }
 let chiUse = null;
+// ---------- 咪牌：聽牌後每次摸牌先蓋著，慢慢推開 ----------
+// 不動手會自己慢慢開；用手指（滑鼠）往下推可以自己控制；點一下直接開
+let peek = null;
+function startPeek(v, drew) {
+  if (peek || !drew || v.phase !== 'play' || v.turn !== v.you || v.drawn == null || v.drawn < 0 || v.seats[v.you].auto) return;
+  const ws = waitsOf(v.hands[v.you], v.melds[v.you].length); if (!ws.length) return;
+  if (!pref.peek) { if (v.ting[v.you] && !v.opt.zimo) autoThrow(v, 800); return; }
+  const el = $('peek'), k = v.drawn; peek = { key: v.gid + v.step, v, k, p: 0, t: 0, drag: null, done: 0, win: !!v.opt.zimo, beat: 0 };
+  el.className = ''; el.hidden = false; el.style.setProperty('--ph', Math.round(tb.h * 0.5) + 'px'); el.querySelector('.face').style.backgroundPosition = `${(k % 8) / 7 * 100}% ${Math.floor(k / 8) / 5 * 100}%`; el.querySelector('.cover').style.transform = '';
+  el.querySelector('p').innerHTML = `<small>往下推開慢慢咪，點一下直接開</small>要這張 ${ws.filter(x => inSet(v.n, x)).slice(0, 9).map(x => tile(x)).join('')}`;
+}
+function stopPeek() { if (!peek) return; peek = null; $('peek').hidden = true; }
+// 報聽後沒中：自動打出剛摸的牌
+function autoThrow(v, ms) { const key = v.gid + v.step; setTimeout(() => { if (view && view.gid + view.step === key && canPlay() && !managed()) { const t = myTiles().find(q => q.drawn); if (t) discard(t); } }, ms); }
+// 每一格更新；p 是推開的比例
+function peekFrame(dt) {
+  const q = peek; if (!q) return; q.t += dt;
+  if (q.done) { if (q.t > q.done) { const { v, win } = q; stopPeek(); hand('snap'); acts(); waitBox(); if (!win && v.ting[v.you]) autoThrow(v, 250); } return; }
+  if (!q.drag) q.p += dt * (q.p < 0.12 ? 0.22 : q.p < 0.5 ? 0.17 : q.p < 0.62 ? 0.1 : 0.9); // 開頭快一點、中間吊胃口、最後一口氣
+  if (q.t - q.beat > 0.75 - q.p * 0.4) { q.beat = q.t; A.play('tick', { vol: 0.9, rate: 0.55 }); }
+  const sh = q.drag ? 0 : Math.sin(q.t * 31) * 0.25; $('peek').querySelector('.cover').style.transform = `translate(${sh}%,${Math.min(1.05, q.p) * 100}%)`;
+  if (q.p >= 0.97) openPeek();
+}
+function openPeek() {
+  const q = peek; if (!q || q.done) return; q.drag = null; q.done = q.t + (q.win ? 1.0 : 0.55); $('peek').querySelector('.cover').style.transform = 'translateY(106%)'; $('peek').className = q.win ? 'hit' : 'miss';
+  $('peek').querySelector('p').innerHTML = q.win ? `中了！${NAMES[q.k]}，自摸！` : `${NAMES[q.k]}，不是這張`; if (q.win) { A.playBig('slam', { vol: 0.8 }); A.play('win', { vol: 0.6 }); tb.shake = 1; } else A.play('place-2', { vol: 0.8 });
+}
+$('peek').addEventListener('pointerdown', e => { const q = peek; if (!q || q.done) return; const p = pt(e); q.drag = { y: p.y, p: q.p, t: performance.now() }; $('peek').setPointerCapture(e.pointerId); });
+$('peek').addEventListener('pointermove', e => { const q = peek; if (!q || !q.drag || q.done) return; q.p = Math.max(0, Math.min(1, q.drag.p + (pt(e).y - q.drag.y) / (tb.h * 0.5))); });
+const peekUp = e => { const q = peek; if (!q || !q.drag) return; const d = q.drag; q.drag = null; if (!q.done && Math.abs(pt(e).y - d.y) < 8 && performance.now() - d.t < 350) openPeek(); };
+$('peek').addEventListener('pointerup', peekUp); $('peek').addEventListener('pointercancel', () => { if (peek) peek.drag = null; });
 // 自己按了託管：電腦一直幫你打，直到再按一次
 const managed = () => !!view && view.seats[view.you].auto === 1;
 // 提示：打開後每一手都會建議（只在自己對電腦練習時有，線上對真人不提供）
 function suggest() {
-  const v = view, key = v.gid + v.step; if (!pref.hint || room || managed() || !v.opt || predicted || v.ting[v.you] || (v.phase === 'claim' && sent === key)) { if (hints) { hints = null; hand(); } return; }
+  const v = view, key = v.gid + v.step; if (peek || !pref.hint || room || managed() || !v.opt || predicted || v.ting[v.you] || (v.phase === 'claim' && sent === key)) { if (hints) { hints = null; hand(); } return; }
   if (hints && hints.key === key) { markHint(); return; }
   setTimeout(() => { if (view !== v || !pref.hint || managed()) return; const a = aiAct(v, 'hard'); hints = { ...a, key }; hand(); markHint(); }, 30);
 }
 function markHint() { if (!hints || !view || view.phase !== 'claim') return; document.querySelectorAll('#acts button').forEach(b => { const a = JSON.parse(b.dataset.a); b.classList.toggle('sug', a.a === hints.a && (a.a !== 'chi' || a.k === hints.k)); }); }
-const canPlay = () => view && view.phase === 'play' && view.turn === view.you && view.opt && !predicted;
+const canPlay = () => !peek && view && view.phase === 'play' && view.turn === view.you && view.opt && !predicted;
 const rest = k => { let c = 4; const v = view; for (const x of v.hands[v.you]) if (x === k) c--; if (v.drawn === k) c--; for (const r of v.river) for (const x of r) if (!x.c && x.k === k) c--; for (const ms of v.melds) for (const m of ms) for (const t of m.tiles) if (t === k) c--; return Math.max(0, c); };
 const waitHTML = ws => ws.filter(k => inSet(view.n, k)).map(k => { const r = rest(k); return tile(k, r ? '' : 'zero', `<u>${r}</u>`); }).join('');
 function tip(s) {
@@ -205,7 +238,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- 吃碰槓胡按鈕 ----------
 function acts() {
-  const el = $('acts'), v = view, o = managed() ? null : v.opt; let h = ''; chiUse = null; const b = (c, t, d) => `<button type="button" class="act a-${c} ${t.length > 1 ? 'two' : ''}" data-a='${JSON.stringify(d)}' aria-label="${t}"><span>${t}</span></button>`;
+  const el = $('acts'), v = view, o = managed() || peek ? null : v.opt; let h = ''; chiUse = null; const b = (c, t, d) => `<button type="button" class="act a-${c} ${t.length > 1 ? 'two' : ''}" data-a='${JSON.stringify(d)}' aria-label="${t}"><span>${t}</span></button>`;
   if (o && v.phase === 'claim' && !predicted && sent !== v.gid + v.step) {
     if (skip && !o.hu) { send({ a: 'pass', step: v.step }); el.innerHTML = ''; return; }
     if (o.chi) { for (const l of o.chi) h += `<button type="button" class="chi" style="--tw:3em" data-a='${JSON.stringify({ a: 'chi', k: l })}' aria-label="吃 ${[l, l + 1, l + 2].map(k => NAMES[k]).join('、')}"><b>吃</b>${[l, l + 1, l + 2].map(k => tile(k, k === v.claim.k ? 'hi' : '')).join('')}</button>`; }
@@ -287,9 +320,9 @@ const closeDlg = () => { $('dlg').hidden = true; $('dlg').innerHTML = ''; screen
 let screenNow = '';
 const CL = '<div class="bts"><button class="btn" data-close type="button">好</button></div>';
 function settings() {
-  const c = (k, t) => `<label class="chk"><input type="checkbox" data-c="${k}" ${k === 'one' || k === 'big' ? (pref[k] ? 'checked' : '') : pref.snd[k] ? 'checked' : ''}>${t}</label>`;
-  dlg(`<h2>設定</h2>${c('voice', '生肖語音（喊吃碰槓胡）')}${c('names', '打牌時報牌名')}${c('sfx', '牌聲與五行音效')}${c('music', '背景音樂（聽牌時會變緊張）')}${c('big', '胡牌大特效（天災＋大字，點畫面可跳過）')}${c('one', '手機點一下就出牌（不用點兩下）')}<span class="fl">麻將牌</span>${setsHTML()}<span class="fl">桌布</span>${seg('cloth', Object.entries(CLOTH).map(([k, v]) => [k, v[2]]), pref.cloth)}${CL}`, true);
-  $('dlg').querySelectorAll('[data-c]').forEach(i => { i.onchange = () => { if (i.dataset.c === 'one' || i.dataset.c === 'big') pref[i.dataset.c] = i.checked; else { pref.snd[i.dataset.c] = i.checked; Object.assign(A.set, pref.snd); A.applyMusic(); } save(); }; }); bindSets($('dlg')); bindSeg($('dlg'), (k, v) => { pref.cloth = v; save(); skin(); });
+  const c = (k, t) => `<label class="chk"><input type="checkbox" data-c="${k}" ${['one', 'big', 'peek'].includes(k) ? (pref[k] ? 'checked' : '') : pref.snd[k] ? 'checked' : ''}>${t}</label>`;
+  dlg(`<h2>設定</h2>${c('voice', '生肖語音（喊吃碰槓胡）')}${c('names', '打牌時報牌名')}${c('sfx', '牌聲與五行音效')}${c('music', '背景音樂（聽牌時會變緊張）')}${c('big', '胡牌大特效（天災＋大字，點畫面可跳過）')}${c('peek', '咪牌（聽牌後摸牌慢慢開）')}${c('one', '手機點一下就出牌（不用點兩下）')}<span class="fl">麻將牌</span>${setsHTML()}<span class="fl">桌布</span>${seg('cloth', Object.entries(CLOTH).map(([k, v]) => [k, v[2]]), pref.cloth)}${CL}`, true);
+  $('dlg').querySelectorAll('[data-c]').forEach(i => { i.onchange = () => { if (['one', 'big', 'peek'].includes(i.dataset.c)) pref[i.dataset.c] = i.checked; else { pref.snd[i.dataset.c] = i.checked; Object.assign(A.set, pref.snd); A.applyMusic(); } save(); }; }); bindSets($('dlg')); bindSeg($('dlg'), (k, v) => { pref.cloth = v; save(); skin(); });
 }
 function rules() {
   dlg(`<h2>規則與台數表</h2><p><b>胡牌：</b>手上 16 張，湊成 5 組（順子或刻子）加 1 對將就胡。摸到花牌自動亮出來補一張。</p><p><b>聽牌：</b>可以聽的時候，左下會列出打哪張、聽哪幾張、各剩幾張。直接打牌是默聽；按「報聽」多 1 台，之後只能打剛摸的牌。</p><p><b>吃碰槓：</b>只能吃上家的牌，碰、槓、胡不限。胡 &gt; 碰槓 &gt; 吃。要吃就點牌組，不要就按「過」或直接打手牌；能胡的時候要按「過」才會放掉。放過可以胡的牌，要等自己下次摸牌後才能再胡別人（過水）。</p><p><b>莊家：</b>莊家胡牌或流局就連莊；每連一次，跟莊家之間的輸贏多 2 台。</p><p><b>算分：</b>底＋台數×每台。放槍一家付，自摸每家都付。</p><p><b>四人：</b>144 張全用，剩 16 張不摸，摸完流局。</p><p><b>兩人：</b>只用萬子、字牌、花牌共 72 張，雙方互為上下家、都能吃；莊家坐東、對家坐西，剩 8 張流局。</p><table class="tai">${TABLE.map(([n, t, d]) => `<tr><td>${n}</td><td>${t} 台</td><td>${d}</td></tr>`).join('')}</table><p><b>操作：</b>電腦用滑鼠點牌就打出去；手機點一下抬起、再點一下（或往上滑）打出去。</p>${CL}`, true);
@@ -360,7 +393,7 @@ let lastSec = -1;
 function loop() {
   requestAnimationFrame(loop); if (document.hidden) return; if (!inGame) { if (loop.n = (loop.n || 0) + 1, loop.n % 3) return; }
   const t0 = performance.now(), dt = Math.min(0.3, (t0 - (loop.t || t0)) / 1000); loop.t = t0;
-  tb.frame(); if (cine.on) cine.draw(dt); if (!view) return; const now = performance.now(), d = deadline || (view.phase === 'play' ? turnEnd : 0), c = $('clock');
+  tb.frame(); if (cine.on) cine.draw(dt); if (!view) return; peekFrame(dt); const now = performance.now(), d = deadline || (view.phase === 'play' ? turnEnd : 0), c = $('clock');
   if (d && view.phase !== 'end') { const s = Math.max(0, Math.ceil((d - now) / 1000)), mine = !!deadline; if (s !== lastSec) { lastSec = s; c.textContent = mine || s <= 10 ? s : ''; c.className = mine ? (s <= 5 ? 'mine hot' : 'mine') : ''; if (mine && s <= 5 && s > 0) A.play('tick'); } } else if (c.textContent) { c.textContent = ''; c.className = ''; lastSec = -1; }
 }
 // 首頁背景：一張擺好的牌桌

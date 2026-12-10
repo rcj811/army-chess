@@ -18,7 +18,7 @@ export class Host {
     const st = this.st, g = this.grace() * this.speed;
     if (st.phase === 'end') return st.seats[i].ai || st.seats[i].off ? 600 * this.speed : st.seats[i].auto ? 10000 * this.speed : this.limit(); // 託管：看完結算自動進下一局
     if (this.isAuto(i)) return g + (st.phase === 'claim' ? 550 : 700 + 700 * this.rand) * this.speed;
-    if (st.phase === 'play' && st.ting[i]) { const v = viewFor(st, i); if (!v.opt.zimo) return g + 800 * this.speed; }
+    if (st.phase === 'play' && st.ting[i]) { const v = viewFor(st, i); if (!v.opt.zimo) return g + 9000 * this.speed; } // 報聽後沒胡：玩家咪完牌會自己打出，這裡只是保險
     const l = this.limit(); return l ? l + g : 0;
   }
   tick() {
