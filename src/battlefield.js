@@ -23,47 +23,114 @@ function boardTexture() {
   const W = Math.round(BW * PX), H = Math.round(BD * PX);
   const [cv, g] = canvas(W, H);
   const P = i => { const v = cellPos(i); return [W / 2 + v.x * PX, H / 2 + v.z * PX]; };
-  // 草地
-  g.fillStyle = '#76a04f'; g.fillRect(0, 0, W, H);
-  for (let k = 0; k < 26000; k++) { g.fillStyle = (rnd() < 0.5 ? 'rgba(40,80,20,' : 'rgba(190,215,120,') + (rnd() * 0.16).toFixed(2) + ')'; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 3, 2 + rnd() * 6); }
-  // 花朵
-  for (let k = 0; k < 160; k++) { g.fillStyle = ['#fff6b0', '#ffffff', '#ffb0c8', '#ffd84a'][k % 4]; g.beginPath(); g.arc(rnd() * W, rnd() * H, 2.5, 0, 7); g.fill(); }
-  // 兩軍陣地邊框（紅、藍）
-  g.lineWidth = 12;
-  g.strokeStyle = 'rgba(200,50,43,.55)'; g.strokeRect(14, H / 2 + RIVER * PX * 0.45, W - 28, H / 2 - RIVER * PX * 0.45 - 14);
-  g.strokeStyle = 'rgba(36,86,168,.55)'; g.strokeRect(14, 14, W - 28, H / 2 - RIVER * PX * 0.45 - 14);
-  // 河道（底色，3D 水面蓋在上面）
-  g.fillStyle = '#4a7f9e'; g.fillRect(0, H / 2 - RIVER * PX * 0.42, W, RIVER * PX * 0.84);
-  // 泥土路
+  const stations = []; for (let i = 0; i < CELLS; i++) stations.push(P(i));
+  const nearStation = (x, y, r) => stations.some(([sx, sy]) => Math.hypot(sx - x, sy - y) < r);
+  const riverY0 = H / 2 - RIVER * PX * 0.42, riverY1 = H / 2 + RIVER * PX * 0.42;
+  // 野戰地面：橄欖綠草地，被踩過、被炸過
+  g.fillStyle = '#6a7d43'; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 30000; k++) { g.fillStyle = (rnd() < 0.55 ? 'rgba(45,58,22,' : 'rgba(160,170,95,') + (rnd() * 0.16).toFixed(2) + ')'; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 3, 2 + rnd() * 6); }
+  // 泥地、被履帶翻過的土
+  for (let k = 0; k < 46; k++) {
+    const x = rnd() * W, y = rnd() * H, r = (0.35 + rnd() * 0.9) * PX;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(96,72,44,.55)'); gr.addColorStop(0.7, 'rgba(110,86,52,.25)'); gr.addColorStop(1, 'rgba(110,86,52,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r * (0.6 + rnd() * 0.4), rnd() * 3, 0, 7); g.fill();
+  }
+  // 履帶痕（兩條平行的齒痕，彎彎地開過去）
+  g.lineCap = 'butt';
+  for (let k = 0; k < 4; k++) {
+    const x0 = rnd() * W, y0 = rnd() < 0.5 ? rnd() * riverY0 : riverY1 + rnd() * (H - riverY1);
+    const ang = rnd() * Math.PI * 2, len = (3 + rnd() * 4) * PX, bend = (rnd() - 0.5) * 2 * PX;
+    for (const off of [-0.17, 0.17]) {
+      const nx = -Math.sin(ang) * off * PX, ny = Math.cos(ang) * off * PX;
+      g.strokeStyle = 'rgba(60,46,28,.38)'; g.lineWidth = 0.13 * PX; g.setLineDash([0.05 * PX, 0.045 * PX]);
+      g.beginPath(); g.moveTo(x0 + nx, y0 + ny);
+      g.quadraticCurveTo(x0 + Math.cos(ang) * len / 2 + nx + bend, y0 + Math.sin(ang) * len / 2 + ny - bend, x0 + Math.cos(ang) * len + nx, y0 + Math.sin(ang) * len + ny); g.stroke();
+    }
+  }
+  g.setLineDash([]);
+  // 彈坑（避開站點）
+  const crater = (x, y, r) => {
+    const sc = g.createRadialGradient(x, y, r * 0.6, x, y, r * 2.1); sc.addColorStop(0, 'rgba(30,24,16,.45)'); sc.addColorStop(1, 'rgba(30,24,16,0)');
+    g.fillStyle = sc; g.beginPath(); g.arc(x, y, r * 2.1, 0, 7); g.fill();                 // 燒焦
+    g.fillStyle = '#8a7350'; g.beginPath(); g.arc(x, y, r * 1.12, 0, 7); g.fill();       // 翻起的土
+    const hole = g.createRadialGradient(x - r * 0.2, y - r * 0.2, r * 0.1, x, y, r); hole.addColorStop(0, '#2c2216'); hole.addColorStop(1, '#5a4630');
+    g.fillStyle = hole; g.beginPath(); g.arc(x, y, r * 0.88, 0, 7); g.fill();
+    for (let k = 0; k < 14; k++) { const a = rnd() * 7, d = r * (1.1 + rnd() * 0.9); g.fillStyle = 'rgba(60,46,30,.6)'; g.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3 + rnd() * 4, 3 + rnd() * 4); }
+  };
+  for (let k = 0, n = 0; k < 400 && n < 26; k++) {
+    const x = rnd() * W, y = rnd() * H, r = (0.1 + rnd() * 0.16) * PX;
+    if (y > riverY0 - r * 2 && y < riverY1 + r * 2) continue;
+    if (nearStation(x, y, 0.62 * PX + r)) continue;
+    crater(x, y, r); n++;
+  }
+  // 兩軍陣地的界線（漆在地上的粗虛線）
+  g.lineWidth = 10; g.setLineDash([34, 20]);
+  g.strokeStyle = 'rgba(200,50,43,.6)'; g.strokeRect(16, riverY1 + 10, W - 32, H - riverY1 - 26);
+  g.strokeStyle = 'rgba(36,86,168,.6)'; g.strokeRect(16, 16, W - 32, riverY0 - 26);
+  g.setLineDash([]);
+  // 河道底色（3D 水面蓋在上面），兩岸泥灘
+  g.fillStyle = '#5f4a30'; g.fillRect(0, riverY0 - 10, W, riverY1 - riverY0 + 20);
+  g.fillStyle = '#41708a'; g.fillRect(0, riverY0, W, riverY1 - riverY0);
+  // 泥濘車轍路
   const road = (a, b) => { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
   g.lineCap = 'round';
-  for (const [w, col] of [[22, '#8a6a42'], [15, '#b8925e']]) { g.strokeStyle = col; g.lineWidth = w; for (let i = 0; i < CELLS; i++) for (const j of ROAD[i]) if (j > i) road(P(i), P(j)); }
+  for (const [w, col] of [[26, '#5e4628'], [19, '#8b6c43'], [4, 'rgba(70,52,30,.7)']]) {
+    g.strokeStyle = col; g.lineWidth = w;
+    for (let i = 0; i < CELLS; i++) for (const j of ROAD[i]) if (j > i) {
+      if (w === 4) { // 兩道車輪壓痕
+        const [ax, ay] = P(i), [bx, by] = P(j); const L = Math.hypot(bx - ax, by - ay) || 1; const nx = -(by - ay) / L * 5, ny = (bx - ax) / L * 5;
+        road([ax + nx, ay + ny], [bx + nx, by + ny]); road([ax - nx, ay - ny], [bx - nx, by - ny]);
+      } else road(P(i), P(j));
+    }
+  }
   // 鐵路碎石道床
   g.lineCap = 'butt';
-  for (const L of RAIL_LINES) { g.strokeStyle = '#7b7468'; g.lineWidth = 34; road(P(L[0]), P(L[L.length - 1])); g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 40; g.setLineDash([3, 9]); road(P(L[0]), P(L[L.length - 1])); g.setLineDash([]); }
+  for (const L of RAIL_LINES) {
+    g.strokeStyle = '#6e6a60'; g.lineWidth = 36; road(P(L[0]), P(L[L.length - 1]));
+    g.strokeStyle = 'rgba(30,28,24,.22)'; g.lineWidth = 42; g.setLineDash([2, 7]); road(P(L[0]), P(L[L.length - 1])); g.setLineDash([]);
+  }
   // 站點
   const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const rivets = (x, y, w, h) => { g.fillStyle = 'rgba(30,32,24,.75)'; for (const [dx, dy] of [[0.08, 0.15], [0.92, 0.15], [0.08, 0.85], [0.92, 0.85]]) { g.beginPath(); g.arc(x + w * dx, y + h * dy, 4, 0, 7); g.fill(); } };
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let i = 0; i < CELLS; i++) {
     const [x, y] = P(i);
     if (CAMP[i]) {
-      g.fillStyle = '#a5835a'; g.beginPath(); g.arc(x, y, 0.44 * PX, 0, 7); g.fill();
-      g.fillStyle = '#c6a676'; g.beginPath(); g.arc(x, y, 0.36 * PX, 0, 7); g.fill();
+      // 行營：挖下去的散兵坑（3D 沙包圍在外面）
+      g.fillStyle = '#4e3b26'; g.beginPath(); g.arc(x, y, 0.47 * PX, 0, 7); g.fill();
+      const pit = g.createRadialGradient(x, y, 0.05 * PX, x, y, 0.4 * PX); pit.addColorStop(0, '#6e5636'); pit.addColorStop(1, '#3e2e1c');
+      g.fillStyle = pit; g.beginPath(); g.arc(x, y, 0.4 * PX, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,230,160,.35)'; g.lineWidth = 3; g.setLineDash([8, 8]); g.beginPath(); g.arc(x, y, 0.3 * PX, 0, 7); g.stroke(); g.setLineDash([]);
     } else if (HQ[i]) {
-      g.fillStyle = '#a7a59c'; rr(x - 0.62 * PX, y - 0.4 * PX, 1.24 * PX, 0.8 * PX, 0.1 * PX); g.fill();
-      g.strokeStyle = '#6f6d66'; g.lineWidth = 5; g.stroke();
-      g.save(); g.beginPath(); rr(x - 0.62 * PX, y - 0.4 * PX, 1.24 * PX, 0.8 * PX, 0.1 * PX); g.clip();
-      g.strokeStyle = 'rgba(240,200,40,.5)'; g.lineWidth = 9; for (let k = -2; k < 8; k++) { g.beginPath(); g.moveTo(x - 0.62 * PX + k * 22, y + 0.4 * PX); g.lineTo(x - 0.62 * PX + k * 22 + 50, y - 0.4 * PX); g.stroke(); }
+      // 大本營：水泥碉堡地基＋警示斜紋
+      const w = 1.3 * PX, h = 0.86 * PX;
+      g.fillStyle = '#3a3a34'; rr(x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12, 0.12 * PX); g.fill();
+      g.fillStyle = '#9d9b90'; rr(x - w / 2, y - h / 2, w, h, 0.1 * PX); g.fill();
+      g.save(); g.beginPath(); rr(x - w / 2, y - h / 2, w, h, 0.1 * PX); g.clip();
+      for (let k = 0; k < 30; k++) { g.fillStyle = 'rgba(60,60,55,.25)'; g.fillRect(x - w / 2 + rnd() * w, y - h / 2 + rnd() * h, 2, 2); }
+      g.strokeStyle = 'rgba(240,190,30,.75)'; g.lineWidth = 11;
+      for (let k = -3; k < 10; k++) { g.beginPath(); g.moveTo(x - w / 2 + k * 26, y + h / 2); g.lineTo(x - w / 2 + k * 26 + 46, y - h / 2); g.stroke(); }
+      g.fillStyle = '#9d9b90'; rr(x - w * 0.36, y - h * 0.3, w * 0.72, h * 0.6, 8); g.fill();
       g.restore();
-      g.fillStyle = 'rgba(40,40,40,.65)'; g.font = `900 ${PX * 0.19}px ${FONT}`; g.fillText('大本營', x, y + 0.27 * PX);
+      g.fillStyle = 'rgba(30,30,28,.8)'; g.font = `900 ${PX * 0.2}px ${FONT}`; g.fillText('大本營', x, y + 0.24 * PX);
     } else {
-      g.fillStyle = '#d6bf8a'; rr(x - 0.5 * PX, y - 0.3 * PX, PX, 0.6 * PX, 0.14 * PX); g.fill();
-      g.strokeStyle = '#8f7447'; g.lineWidth = 4; g.stroke();
+      // 一般站點：鉚釘鐵板
+      const w = 1.02 * PX, h = 0.64 * PX;
+      g.fillStyle = 'rgba(20,20,14,.45)'; rr(x - w / 2 + 3, y - h / 2 + 5, w, h, 0.1 * PX); g.fill();
+      const pl = g.createLinearGradient(x, y - h / 2, x, y + h / 2); pl.addColorStop(0, '#8e9271'); pl.addColorStop(1, '#6c7055');
+      g.fillStyle = pl; rr(x - w / 2, y - h / 2, w, h, 0.1 * PX); g.fill();
+      g.strokeStyle = '#3e4232'; g.lineWidth = 4; g.stroke();
+      g.save(); g.beginPath(); rr(x - w / 2, y - h / 2, w, h, 0.1 * PX); g.clip();
+      g.strokeStyle = 'rgba(255,255,240,.12)'; g.lineWidth = 3;
+      for (let k = -4; k < 12; k++) { g.beginPath(); g.moveTo(x - w / 2 + k * 14, y + h / 2); g.lineTo(x - w / 2 + k * 14 + 10, y + h / 2 - 10); g.stroke(); g.beginPath(); g.moveTo(x - w / 2 + k * 14 + 7, y - h / 2 + 18); g.lineTo(x - w / 2 + k * 14 + 17, y - h / 2 + 8); g.stroke(); }
+      g.restore();
+      rivets(x - w / 2, y - h / 2, w, h);
     }
   }
-  g.font = `900 ${PX * 0.3}px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.7)';
-  g.fillText('紅 軍 陣 地', W / 2, H - 0.3 * PX);
-  g.save(); g.translate(W / 2, 0.3 * PX); g.rotate(Math.PI); g.fillText('藍 軍 陣 地', 0, 0); g.restore();
+  // 噴漆的陣地名稱
+  g.font = `900 ${PX * 0.34}px ${FONT}`; g.fillStyle = 'rgba(235,225,190,.55)';
+  g.fillText('★ 紅 軍 陣 地 ★', W / 2, H - 0.32 * PX);
+  g.save(); g.translate(W / 2, 0.32 * PX); g.rotate(Math.PI); g.fillText('★ 藍 軍 陣 地 ★', 0, 0); g.restore();
   return tex(cv, 8);
 }
 function waterTexture() {
@@ -109,11 +176,90 @@ export class Battlefield {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map: grassTexture('#5f8a3e', 512, 14), roughness: 0.95 }));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.01; ground.receiveShadow = true; root.add(ground);
     // 棋盤（微微隆起的草地台）
-    const side = M('#6b4f31');
+    const side = M('#5a4630', { roughness: 1 });
     const board = new THREE.Mesh(new THREE.BoxGeometry(BW, TOP, BD), [side, side, new THREE.MeshStandardMaterial({ map: boardTexture(), roughness: 0.92 }), side, side, side]);
     board.position.y = TOP / 2; board.receiveShadow = true; root.add(board);
-    this.addRiver(); this.addRails(); this.addCamps(); this.addTrees(); this.addCamp(0); this.addCamp(1); this.addDrones(); this.addLaunchers();
+    this.addRiver(); this.addRails(); this.addCamps(); this.addTrees(); this.addCamp(0); this.addCamp(1); this.addWarDecor(); this.addDrones(); this.addLaunchers();
     if (models.plane) this.addPlane();
+  }
+  // 戰地布置：棋盤四周沙包牆、河岸鐵絲網與拒馬、燒毀的坦克、戰火黑煙、彈藥箱
+  addWarDecor() {
+    const o = new THREE.Object3D();
+    // 沙包牆（棋盤外緣一圈，河道那段留空）
+    const bags = [];
+    const ex = BW / 2 + 0.22, ez = BD / 2 + 0.22;
+    for (let x = -ex; x <= ex + 0.01; x += 0.34) for (const z of [-ez, ez]) bags.push([x, z, 0]);
+    for (let z = -ez + 0.34; z < ez - 0.2; z += 0.34) { if (Math.abs(z) < RIVER * 0.5) continue; for (const x of [-ex, ex]) bags.push([x, z, Math.PI / 2]); }
+    const bg = new THREE.SphereGeometry(0.17, 7, 5); bg.scale(1.15, 0.5, 0.7);
+    const bim = new THREE.InstancedMesh(bg, M('#a8916a', { flatShading: true }), bags.length * 2);
+    let n = 0;
+    for (const [x, z, a] of bags) for (let layer = 0; layer < 2; layer++) {
+      o.position.set(x + (layer ? 0.17 * Math.cos(a) : 0), 0.08 + layer * 0.15, z + (layer ? 0.17 * Math.sin(a) : 0)); o.rotation.set(0, a + (rnd() - 0.5) * 0.2, 0); o.scale.setScalar(0.92 + rnd() * 0.16); o.updateMatrix(); bim.setMatrixAt(n++, o.matrix);
+    }
+    bim.count = n; bim.castShadow = true; bim.receiveShadow = true; this.root.add(bim);
+    // 河岸鐵絲網（三座橋的位置留通道）
+    const coils = [], posts = [];
+    const bridgeX = [0, 2, 4].map(c => (c - 2) * CX);
+    for (const s of [-1, 1]) {
+      const z = s * (RIVER * 0.42 + 0.1);
+      for (let x = -BW / 2 + 0.2; x <= BW / 2 - 0.2; x += 0.2) {
+        if (bridgeX.some(bx => Math.abs(bx - x) < 0.62)) continue;
+        coils.push([x, z]);
+        if (Math.abs((x * 5) % 4) < 0.5) posts.push([x, z]);
+      }
+    }
+    const wire = new THREE.InstancedMesh(new THREE.TorusGeometry(0.085, 0.009, 4, 12), M('#5e5e58', { metalness: 0.6, roughness: 0.4 }), coils.length);
+    coils.forEach(([x, z], k) => { o.position.set(x, TOP + 0.085, z); o.rotation.set(0, Math.PI / 2 + (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 0.6); o.scale.setScalar(1); o.updateMatrix(); wire.setMatrixAt(k, o.matrix); });
+    this.root.add(wire);
+    const pim = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.24, 0.03), M('#4b3820'), Math.max(1, posts.length));
+    posts.forEach(([x, z], k) => { o.position.set(x, TOP + 0.12, z); o.rotation.set(0, 0, 0); o.updateMatrix(); pim.setMatrixAt(k, o.matrix); });
+    pim.count = posts.length; this.root.add(pim);
+    // 反坦克拒馬（三根交叉的鐵條），擺在山兩側的河岸
+    const hog = []; for (const c of [1, 3]) for (const s of [-1, 1]) for (const dx of [-0.42, 0.42]) hog.push([(c - 2) * CX + dx, s * (RIVER * 0.42 + 0.3)]);
+    const barG = new THREE.BoxGeometry(0.045, 0.045, 0.42);
+    const him = new THREE.InstancedMesh(barG, M('#4a4c50', { metalness: 0.7, roughness: 0.45 }), hog.length * 3);
+    n = 0;
+    for (const [x, z] of hog) { const ry = rnd() * 3; for (const [rx, rz] of [[0.6, 0], [-0.6, 0], [0, 1.57]]) { o.position.set(x, TOP + 0.13, z); o.rotation.set(rx, ry + (rz ? 0 : rx > 0 ? 1.05 : -1.05), rz); o.updateMatrix(); him.setMatrixAt(n++, o.matrix); } }
+    him.castShadow = true; this.root.add(him);
+    // 彈藥箱
+    const ammo = M('#4d5a32'), stripe = M('#c9b45a');
+    for (const [x, z, s] of [[-BW / 2 - 1.2, 2.2, 1], [BW / 2 + 1.3, -2.6, -1], [-BW / 2 - 1.4, -5.4, -1], [BW / 2 + 1.2, 4.8, 1]]) {
+      for (let k = 0; k < 3; k++) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.28, 0.32), ammo); b.position.set(x + (k % 2) * 0.52 - 0.26, 0.14 + (k === 2 ? 0.28 : 0), z); b.rotation.y = s * 0.15; b.castShadow = true; this.root.add(b);
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.51, 0.05, 0.33), stripe); st.position.copy(b.position); st.position.y += 0.05; st.rotation.y = b.rotation.y; this.root.add(st);
+      }
+    }
+    // 燒毀的坦克（燒黑、歪一邊，還冒著火）
+    const tm = this.models.tankA || this.models.tankB;
+    const wreckAt = new THREE.Vector3(-BW / 2 - 3.1, 0, 1.9);
+    if (tm) {
+      const w = this.makeTank(tm, 0).root;
+      w.traverse(m => { if (m.isMesh) m.material = M('#2b2622', { roughness: 0.95 }); });
+      w.position.copy(wreckAt); w.rotation.set(0.12, 2.4, 0.18); this.root.add(w);
+    }
+    // 黑煙柱＋火光
+    const smokeTex = (() => { const [cv, g] = canvas(64, 64); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return tex(cv); })();
+    const columns = [[wreckAt.x, 0.6, wreckAt.z, true], [BW / 2 + 6.5, 0.2, -6.5, false], [-BW / 2 - 7.5, 0.2, -10, false]];
+    for (const [x, y, z, fire] of columns) {
+      const puffs = [];
+      for (let k = 0; k < 9; k++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: '#3a3632', transparent: true, depthWrite: false, opacity: 0.6 }));
+        sp.userData.ph = k / 9; this.root.add(sp); puffs.push(sp);
+      }
+      let flame = null;
+      if (fire) {
+        flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: '#ff7a1a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        flame.position.set(x, y, z); this.root.add(flame);
+      }
+      this.anim.push(dt => {
+        for (const sp of puffs) {
+          sp.userData.ph = (sp.userData.ph + dt * 0.12) % 1; const k = sp.userData.ph;
+          sp.position.set(x + Math.sin(k * 5 + x) * 0.3 + k * 1.2, y + k * 5.5, z + k * 0.5);
+          const s = 0.7 + k * 2.6; sp.scale.set(s, s, 1); sp.material.opacity = (k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85) * 0.55;
+        }
+        if (flame) { const f = 0.9 + Math.sin(this.t * 17) * 0.15 + Math.sin(this.t * 7.3) * 0.12; flame.scale.set(1.1 * f, 1.3 * f, 1); flame.material.opacity = 0.7 + Math.sin(this.t * 11) * 0.2; }
+      });
+    }
   }
   addRiver() {
     const wt = this.waterTex = waterTexture();

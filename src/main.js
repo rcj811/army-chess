@@ -78,6 +78,15 @@ function boot() {
   window.__scene = scene;
   scene.onCellClick = cell => onCell(cell);
   scene.onCellHold = cell => onHold(cell);
+  // 按住自己的棋拖到目的地放開（布陣時拖到另一顆自己的棋上就交換）
+  scene.onDragCheck = cell => !!dragInfo(cell, false);
+  scene.onDragStart = cell => dragInfo(cell, true);
+  scene.onDrop = (from, to) => {
+    const v = G.view; if (!v) return false; const me = mySeatNow();
+    if (v.phase === 'setup') { G.swapIdx = cellToIdx(me, from); onCell(to); return false; }
+    G.sel = from; onCell(to); return true;
+  };
+  scene.onDragCancel = () => { render(); };
   scene.onStep = (rail, first) => { if (rail) { if (first) sfx.rail(); } else sfx.step(); };
   scene.onAmbient = name => { if (sfx[name] && !document.hidden) sfx[name](); };
   const ld = document.getElementById('loading');
@@ -448,6 +457,27 @@ const mySeatNow = () => {
 };
 const canPlay = () => { const v = G.view; const me = mySeatNow(); return v && v.phase === 'play' && me >= 0 && v.turn === me && !G.busy && !G.waiting && G.cover == null && G.full !== undefined && (G.mode !== 'local' || G.full.seq === v.seq); };
 function cellToIdx(seat, cell) { const k = R.localRow(cell, seat); if (k < 1 || k > 6 || R.halfOf(cell) !== seat) return -1; return (k - 1) * 5 + (cell % 5); }
+// 這格的棋能不能拖；commit 為真時順便選起來，並回傳可以放下的格子
+function dragInfo(cell, commit) {
+  const v = G.view; if (!v || G.cover != null) return null;
+  const me = mySeatNow(); if (me < 0) return null;
+  if (v.phase === 'setup') {
+    if (!G.layout || (v.setups[me] && v.setups[me] !== true && Array.isArray(v.setups[me]))) return null;
+    const idx = cellToIdx(me, cell); if (idx < 0 || R.LOCAL_CAMP_IDX.has(idx)) return null;
+    if (!commit) return true;
+    G.swapIdx = idx; sfx.select(); drawSetupPreview(); render();
+    const out = []; for (let c = 0; c < R.CELLS; c++) { const k = cellToIdx(me, c); if (k >= 0 && k !== idx && !R.LOCAL_CAMP_IDX.has(k)) out.push(c); }
+    return out;
+  }
+  if (v.phase !== 'play' || !canPlay()) return null;
+  const id = v.board[cell]; const p = id >= 0 ? v.pieces[id] : null;
+  const myC = v.colorOf ? v.colorOf[me] : null;
+  if (!p || p.c !== myC || p.t < 0 || (v.mode === 'flip' && !p.up)) return null;
+  const ms = R.movesFrom(v, cell); if (!ms.length) return null;
+  if (!commit) return true;
+  G.sel = cell; sfx.select(); render();
+  return ms.map(m => m.to);
+}
 function onCell(cell) {
   const v = G.view; if (!v || G.cover != null) return;
   const me = mySeatNow();

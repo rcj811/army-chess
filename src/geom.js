@@ -1,7 +1,7 @@
 // 棋盤在 3D 世界裡的尺寸與座標（場景、戰場布景、棋子共用）
 import * as THREE from 'three';
 import { COLS, ROWS, rc } from './rules.js';
-export const CX = 1.55, RZ = 1.0, RIVER = 1.5, TOP = 0.14;
+export const CX = 1.75, RZ = 1.22, RIVER = 1.8, TOP = 0.14;
 export const BW = COLS * CX + 1.2, BD = ROWS * RZ + RIVER + 1.2;
 export const COLOR_HEX = ['#c8322b', '#2456a8'];
 export const FONT = '"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';

@@ -111,21 +111,79 @@ export class Scene3D {
       const cellPx = Math.max(24, Math.hypot(a[0] - b2[0], a[1] - b2[1]));
       return bd < cellPx * 0.75 ? best : -1;
     };
-    let down = null, holdT = null;
+    let down = null, holdT = null, drag = null;
+    const ptrs = new Set();
+    // 拖曳用：滑鼠位置投到棋盤平面
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP);
+    const groundAt = e => {
+      const rect = r.domElement.getBoundingClientRect();
+      ndc.set((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      ray.setFromCamera(ndc, this.camera); const v = new THREE.Vector3();
+      return ray.ray.intersectPlane(plane, v) ? v : null;
+    };
+    const nearCell = v => { let best = -1, bd = Math.min(CX, 1.3) * 0.62; for (let i = 0; i < CELLS; i++) { const p = cellPos(i); const d = Math.hypot(p.x - v.x, p.z - v.z); if (d < bd) { bd = d; best = i; } } return best; };
+    const dropRing = this.dropRing = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.58, 40), new THREE.MeshBasicMaterial({ color: '#4cff7a', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    dropRing.rotation.x = -Math.PI / 2; dropRing.visible = false; dropRing.renderOrder = 9; this.scene.add(dropRing);
+    const endDrag = ok => {
+      const dg = drag; drag = null; dropRing.visible = false;
+      if (!this.inBattle) this.controls.enabled = true;
+      if (!dg) return;
+      const u = dg.u;
+      if (ok && dg.over >= 0 && this.onDrop) {
+        u.setState('idle');
+        if (this.onDrop(dg.from, dg.over)) { this.dragged = { u, from: dg.from, to: dg.over }; return; }
+      }
+      // 放到不能走的地方：走回原位
+      const P0 = u.root.position.clone();
+      this.tween(220, k => { u.root.position.lerpVectors(P0, dg.home, easeOut(k)); }, () => { u.root.position.copy(dg.home); u.setState(this.selUnit === u ? 'wave' : 'idle'); });
+      if (this.onDragCancel) this.onDragCancel(dg.from);
+    };
     r.domElement.addEventListener('pointerdown', e => {
-      down = { x: e.clientX, y: e.clientY, t: Date.now() };
+      ptrs.add(e.pointerId);
+      if (ptrs.size > 1) { clearTimeout(holdT); down = null; if (drag) endDrag(false); else if (!this.inBattle) this.controls.enabled = true; return; }   // 兩指縮放
+      down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, dragCell: -1 };
+      // 按在自己可以走的棋上：先關掉轉視角，準備拖
+      if (!this.inBattle && this.onDragCheck) { const c = cellFromEvent(e); if (c >= 0 && this.onDragCheck(c)) { down.dragCell = c; this.controls.enabled = false; } }
       clearTimeout(holdT);
-      holdT = setTimeout(() => { if (down && this.onCellHold) { const c = cellFromEvent(e); if (c >= 0) { down.held = true; this.onCellHold(c, e); } } }, 550);
+      holdT = setTimeout(() => { if (down && !drag && this.onCellHold) { const c = cellFromEvent(e); if (c >= 0) { down.held = true; this.onCellHold(c, e); } } }, 550);
     });
-    r.domElement.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) clearTimeout(holdT); });
-    r.domElement.addEventListener('pointerup', e => {
+    r.domElement.addEventListener('pointermove', e => {
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) clearTimeout(holdT);
+      if (!down || e.pointerId !== down.id || down.dragCell < 0) return;
+      if (!drag) {
+        if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 9) return;
+        const targets = this.onDragStart ? this.onDragStart(down.dragCell) : null;
+        const u = this.pieceAtCell(down.dragCell);   // 布陣時選起來會重畫棋子，要在之後才拿
+        if (!targets || !u) { down.dragCell = -1; this.controls.enabled = true; return; }
+        drag = { u, from: down.dragCell, home: u.root.position.clone(), targets: new Set(targets), over: -1, last: u.root.position.clone() };
+        u.setState('run', { speed: 1.3 });
+        try { r.domElement.setPointerCapture(e.pointerId); } catch { /* 不支援 */ }
+      }
+      const v = groundAt(e); if (!v) return;
+      v.x = Math.max(-BW / 2, Math.min(BW / 2, v.x)); v.z = Math.max(-BD / 2, Math.min(BD / 2, v.z));
+      const u = drag.u;
+      const dx = v.x - drag.last.x, dz = v.z - drag.last.z;
+      if (dx * dx + dz * dz > 0.0004) { u.face(Math.atan2(dx, dz)); drag.last.copy(v); }
+      u.root.position.set(v.x, TOP + 0.22, v.z);
+      const c = nearCell(v);
+      drag.over = c >= 0 && drag.targets.has(c) ? c : -1;
+      dropRing.visible = drag.over >= 0;
+      if (drag.over >= 0) { const p = cellPos(drag.over); dropRing.position.set(p.x, TOP + 0.04, p.z); }
+    });
+    const up = e => {
+      ptrs.delete(e.pointerId);
       clearTimeout(holdT);
+      if (drag) { if (down && e.pointerId === down.id) { down = null; endDrag(e.type === 'pointerup'); } return; }
+      if (down && down.dragCell >= 0 && !this.inBattle) this.controls.enabled = true;
+      if (e.type === 'pointercancel') { down = null; return; }
       if (!down || down.held) { down = null; return; }
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
       if (moved > 8 || e.button === 2) return;
       if (this.inBattle) { this.skipBattle(); return; }
       const c = cellFromEvent(e); if (c >= 0 && this.onCellClick) this.onCellClick(c);
-    });
+    };
+    r.domElement.addEventListener('pointerup', up);
+    r.domElement.addEventListener('pointercancel', up);
     r.domElement.addEventListener('contextmenu', e => { e.preventDefault(); const c = cellFromEvent(e); if (c >= 0 && this.onCellHold) this.onCellHold(c, e); });
 
     this.clock = new THREE.Clock(); this.lastFrame = 0;
@@ -347,7 +405,7 @@ export class Scene3D {
   }
   // 播放一個事件；from 是舊狀態（畫面目前的樣子），to 是新狀態。fast：直接跳到結果
   async play(ev, from, to, fast, hooks = {}) {
-    if (!ev || fast || document.hidden || !this.models || window.__fastAnim) { this.sync(to); return; }
+    if (!ev || fast || document.hidden || !this.models || window.__fastAnim) { this.dragged = null; this.sync(to); return; }
     if (ev.kind === 'move' || ev.kind === 'attack') {
       const u = this.pieces.get('P' + ev.id);
       if (!u) { this.sync(to); return; }
@@ -355,7 +413,12 @@ export class Scene3D {
       const path = ev.path && ev.path.length ? ev.path : [ev.from, ev.to];
       const rail = path.length > 2;
       const walk = ev.kind === 'attack' ? path.slice(0, -1) : path;
-      if (walk.length > 1) await this.walkPath(u, walk, rail);
+      const dg = this.dragged; this.dragged = null;
+      if (dg && dg.u === u && dg.to === ev.to) {
+        // 玩家拖著走的：棋子已經在目的地附近，不用再走一遍
+        if (ev.kind === 'move') { await this.moveTo(u, cellPos(ev.to), 200, 'walk'); u.cell = ev.to; u.setState('idle'); this.sync(to); return; }
+        const pre = walk[walk.length - 1]; await this.moveTo(u, cellPos(pre), 240, 'run'); u.cell = pre;
+      } else if (walk.length > 1) await this.walkPath(u, walk, rail);
       if (ev.kind === 'move') { u.setState('idle'); await this.tween(160, k => u.face(u.root.rotation.y * (1 - k) + this.faceViewer() * k)); this.sync(to); return; }
       await this.fight(ev, u, from, to, hooks);
     } else if (ev.kind === 'flip') {
