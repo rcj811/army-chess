@@ -6,6 +6,7 @@ import { Room, firebaseTransport, broadcastTransport } from './net.js';
 import { initCloud } from './cloud.js';
 import { takeClubData, CLUB_URL, clubRelinkUrl } from './club.js';
 import { sfx, unlock, setMusic, setSfx, audioPrefs, setMusicVolume, setSfxVolume, setTrack, setMood, previewTrack, currentTrack, TRACKS } from './audio.js';
+import { nickAvatar } from '../portal/avatar.js';
 document.addEventListener('pointerdown', () => unlock(), { capture: true });
 document.addEventListener('click', e => { if (e.target.closest('button')) sfx.click(); }, { capture: true });
 
@@ -172,7 +173,7 @@ function showHome() {
   const name = defaultName(); const u = G.cloud.user;
   const last = store.get('lastRoom', null);
   $ui.innerHTML = `<div class="screen"><div class="card stack">
-    <div class="userbar">${u.photo ? `<img src="${esc(u.photo)}" alt="${esc(u.name)}" title="${esc(u.name)}" referrerpolicy="no-referrer">` : `<span class="av" title="${esc(u.name)}">👤</span>`}<span class="un"></span><button class="ghost sm" id="admin" style="display:none">🛠 後台</button><button class="ghost sm" id="logout">登出</button></div>
+    <div class="userbar"><span class="av nickav" id="myav"></span><span class="un"></span><button class="ghost sm" id="admin" style="display:none">🛠 後台</button><button class="ghost sm" id="logout">登出</button></div>
     <div class="title">陸軍棋</div>
     <div class="sub">3D 立體・暗棋裁判制 × 翻棋</div>
     <div><label for="nm">你的暱稱（可以自己改）</label><input id="nm" maxlength="12" value="${esc(name)}"></div>
@@ -185,6 +186,8 @@ function showHome() {
     <div class="err" id="err"></div>
     <div class="small" style="text-align:center">版本 ${esc(VERSION)}</div>
   </div></div>`;
+  const paintAv = () => { const el = document.getElementById('myav'), n = document.getElementById('nm').value.trim() || name, a = nickAvatar(n); el.textContent = a.text; el.style.background = a.color; el.title = n; el.classList.toggle('two', [...a.text].length > 1); };
+  paintAv(); document.getElementById('nm').addEventListener('input', paintAv);
   const nm = () => { const v = document.getElementById('nm').value.trim(); if (!v) { document.getElementById('err').textContent = '請先輸入暱稱'; return null; } store.set('name', v); return v; };
   on('local', () => { if (nm()) showSetup('local'); });
   on('create', () => { if (nm()) showSetup('online'); });

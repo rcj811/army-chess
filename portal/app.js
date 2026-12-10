@@ -1,6 +1,7 @@
 // 桌遊俱樂部首頁：依 games.js 自動排出遊戲架
 import { GAMES, COMING, CATS } from './games.js';
 import { initAuth, signIn, signOut, tokenForGame, gameUrl } from './auth.js';
+import { nickAvatar } from './avatar.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -33,6 +34,7 @@ function toast(t, ms = 2600) { const el = document.createElement('div'); el.clas
 let user = null, nickEditing = false;
 const NICK_A = ['快樂', '無敵', '神算', '閃電', '幸運', '飛天', '雷霆', '常勝', '超級', '酷炫'];
 const NICK_B = ['玩家', '棋王', '大富翁', '司令', '骰子王', '小兵', '軍師', '冠軍', '高手', '旅人'];
+const avHTML = n => { const a = nickAvatar(n); return `<span class="av nickav${[...a.text].length > 1 ? ' two' : ''}" style="background:${a.color}" title="${esc(n)}">${esc(a.text)}</span>`; };
 const getNick = () => store.get('nick', '') || '';
 const inApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
 function drawPlayer(err = '') {
@@ -49,7 +51,7 @@ function drawPlayer(err = '') {
         const u = await signIn(); if (!u) return;
         user = u;
         if (!getNick()) store.set('nick', (u.name || '').slice(0, 12) || NICK_A[Math.floor(Math.random() * 10)] + NICK_B[Math.floor(Math.random() * 10)]);
-        fanfare(); drawPlayer(); toast(`歡迎，${user.name}！`);
+        fanfare(); drawPlayer(); toast(`歡迎，${getNick() || user.name}！`);
         const r = $('player').getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + 30);
       } catch (e) {
         console.error(e); b.disabled = false;
@@ -62,7 +64,7 @@ function drawPlayer(err = '') {
   const nick = getNick();
   // 存好的暱稱只顯示、不能直接改；按 ✏️ 才進入修改
   const editing = !nick || nickEditing;
-  el.innerHTML = `<div class="pl-row">${user.photo ? `<img src="${esc(user.photo)}" alt="" referrerpolicy="no-referrer">` : '<span class="av">👤</span>'}
+  el.innerHTML = `<div class="pl-row">${avHTML(nick || user.name)}
       <div class="pl-hi"><b>歡迎回來，${esc(nick || user.name)}！</b><span>${esc(user.email)}・進遊戲會自動登入</span></div>
       <button class="btn ghost" id="logout" type="button">登出</button></div>
     ${editing

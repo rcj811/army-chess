@@ -151,3 +151,6 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px calc(28px + env(safe-are
   .shelf-title{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.pl-row .nickav{color:#fff;font-weight:900;font-size:24px;text-shadow:0 1px 2px rgba(0,0,0,.35);line-height:1}
+.pl-row .nickav.two{font-size:18px;letter-spacing:-1px}

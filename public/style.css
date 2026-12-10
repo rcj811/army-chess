@@ -178,3 +178,6 @@ input.vol::-moz-range-track{background:transparent}
   .evbanner .et{font-size:16px}.evbanner .ei{font-size:32px}
 }
 @media(prefers-reduced-motion:reduce){.pchip.cur,.vs.mine{animation:none}}
+
+.userbar .nickav{color:#fff;font-weight:900;font-size:14px;line-height:1;text-shadow:0 1px 1px rgba(0,0,0,.3)}
+.userbar .nickav.two{font-size:11px;letter-spacing:-.5px}
