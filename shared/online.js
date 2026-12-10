@@ -223,6 +223,8 @@ export function createOnline(o) {
         if (r.isHost && !listening) { listening = true; r.listenActions(handle); }
         if (r.isHost && r.meta.status === 'playing' && !hg && !resumed) { resumed = true; await resumeHost(); }
         if (r.meta.status !== 'playing' && screen !== 'menu') lobby();
+        // 對局畫面可能比「開始對戰」的狀態先到（Firebase 會先通知自己寫的資料），狀態到了要補進對局
+        if (r.meta.status === 'playing' && r.view) { api.st = r.view; if (screen === 'lobby') hide(); drawPill(); o.onState(api.st, api.myColor); }
       }
       if (what === 'members') {
         for (const [uid, m] of Object.entries(r.members)) {
@@ -337,7 +339,8 @@ export function createOnline(o) {
     const [a, b] = [o.sides[0].c, o.sides[1].c];
     full = { gid: Date.now(), colors: { [r.uid]: hostFirst ? a : b, [guest.uid]: hostFirst ? b : a }, names: { [hostFirst ? a : b]: r.name, [hostFirst ? b : a]: guest.name }, moves: [], over: null, seq: 0 };
     hg = o.newGame();
-    await write(); await r.setStatus('playing'); r.markOver(false);
+    try { await write(); await r.setStatus('playing'); r.markOver(false); }
+    catch (e) { console.error(e); full = null; hg = null; busy('olStart', false, '▶ 開始對戰'); err('開始失敗：' + (e.code || e.message || e) + '，請再按一次'); }
   }
   async function resumeHost() {
     const s = await room.readHostState();
