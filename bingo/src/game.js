@@ -24,7 +24,7 @@ export const fullLines = (cd, hit) => LINES.filter(l => l.every(i => !cd[i] || h
 export function near(cd, hit) { let best = 5; const want = new Set(); for (const l of LINES) { const m = l.filter(i => cd[i] && !hit.has(cd[i])); best = Math.min(best, m.length); if (m.length === 1) want.add(cd[m[0]]); } return { best, want }; }
 
 const AIS = ['珍奶', '雞排', '糖葫蘆', '烤玉米', '剉冰', '魷魚', '地瓜球', '煎餃', '霜淇淋', '西瓜汁', '熱狗', '甜甜圈', '章魚燒', '蔥油餅', '車輪餅', '爆米花', '滷味', '木瓜牛奶', '臭豆腐', '肉圓'];
-export const FOODS = ['🧋', '🍗', '🍡', '🌽', '🍧', '🦑', '🍠', '🥟', '🍦', '🍉', '🌭', '🍩', '🐙', '🥞', '🥮', '🍿', '🍢', '🥛', '🧆', '🍘'];
+export const FOODS = ['🥤', '🍗', '🍡', '🌽', '🍧', '🦑', '🍠', '🥟', '🍦', '🍉', '🌭', '🍩', '🐙', '🥞', '🥮', '🍿', '🍢', '🥛', '🍲', '🍘'];
 
 export function newGame(cfg) { return { gid: rnd(1e9).toString(36), rev: 0, cfg: { ...DEFAULT_CFG, ...cfg }, round: 0, nid: 1, seats: [], bank: {}, kick: {}, fill: false, phase: 'end', deck: [], k: 0, win: [] }; }
 export const humans = st => st.seats.filter(s => !s.ai);

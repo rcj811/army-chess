@@ -27,7 +27,7 @@ const pref = { n: 4, gap: 'normal', hide: false, sn: 4, sgap: 'normal', snd: { .
 const cv = $('cv'); let globe = null; try { globe = new Globe(cv); } catch (e) { console.warn('這台裝置不能用 3D', e); cv.hidden = true; }
 if (document.fonts) document.fonts.load('60px Bowlby', '0123456789BINGO').then(() => globe && globe.reskin()).catch(() => {});
 if (globe) { globe.onHit = A.click; globe.onCue = A.play; }
-const place = () => { const s = $('slot'); cv.style.visibility = s ? '' : 'hidden'; if (!s) return; const b = s.getBoundingClientRect(), k = [b.left, b.top + scrollY, b.width, b.height].join(); if (k === place.k) return; place.k = k; cv.style.transform = `translate(${b.left + scrollX}px,${b.top + scrollY}px)`; cv.style.width = b.width + 'px'; cv.style.height = b.height + 'px'; if (globe) globe.size(b.width, b.height); };
+const place = () => { const s = $('slot'); cv.style.display = s ? '' : 'none'; if (!s) return; const b = s.getBoundingClientRect(), k = [b.left, b.top + scrollY, b.width, b.height].join(); if (k === place.k) return; place.k = k; cv.style.transform = `translate(${b.left + scrollX}px,${b.top + scrollY}px)`; cv.style.width = b.width + 'px'; cv.style.height = b.height + 'px'; if (globe) globe.size(b.width, b.height); };
 let last = performance.now(); (function loop(t) { requestAnimationFrame(loop); const dt = (t - last) / 1000 || 0; last = t; place(); if (globe && $('slot')) globe.frame(dt); fxFrame(dt); })(last);
 
 // ---------- 彩帶 ----------

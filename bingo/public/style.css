@@ -110,7 +110,7 @@ input:not(.sw){background:var(--deep);border:2px solid #4843a0;border-radius:9px
  .hm{grid-template-columns:minmax(0,1fr);gap:18px;padding:60px 16px 10px}.hero{position:static;text-align:center}.hero p{margin-inline:auto}.hero #slot{height:34vh}
  #bar{gap:9px;padding-inline:10px}.pot b{font-size:1.08rem}#bar .btn{padding:.45em .65em;font-size:.84rem}.pot small,.ti small{font-size:.7rem}.ti b{font-size:.9rem}.ic{width:38px;height:38px}
  #main:not([data-m=shop]){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding:0 14px 10px;align-items:start;align-content:start}
- .mid{grid-column:1/-1;order:-1;display:grid;grid-template-columns:1.45fr 1fr;align-items:center}.mid #slot{height:27vh;grid-row:1/3}#now{min-height:0;font-size:1rem}#rec{flex-wrap:wrap;min-height:0;align-self:start}.ball{width:34px;height:34px}.call b{font-size:1.35rem}.call{gap:9px}.ball.xl{width:56px;height:56px}
+ .mid{grid-column:1/-1;order:-1;display:grid;grid-template-columns:1.45fr 1fr;align-items:center}.mid #slot{height:22vh;grid-row:1/3}#now{min-height:0;font-size:1rem}#rec{flex-wrap:wrap;min-height:0;align-self:start}.ball{width:34px;height:34px}.call b{font-size:1.35rem}.call{gap:9px}.ball.xl{width:56px;height:56px}
  .cards{gap:18px}.cards .card{max-width:none!important}.card footer{font-size:.68rem;padding-inline:2px}
  #main[data-c="1"] #cl{grid-column:1/-1}#main[data-c="1"] #cl .card{max-width:330px!important}#main[data-c="1"] #cr{display:none}#main[data-c="2"] .cards .card{font-size:1em}
  #board i{font-size:.62rem;border-radius:3px}#board{gap:2px}#board>div{gap:2px}
@@ -118,4 +118,15 @@ input:not(.sw){background:var(--deep);border:2px solid #4843a0;border-radius:9px
  .shop{padding-inline:12px}.buy .btn{padding:.6em .8em;font-size:.94rem}.ctl{gap:0 16px;font-size:.86rem}.num button{width:36px;height:36px}
 }
 @media (max-height:760px) and (min-width:821px){.mid #slot{height:40vh}#board i{line-height:1.45}#main:not([data-m=shop]) .cards .card{max-width:min(290px,40vh)}}
+/* 電腦：卡片大小跟著視窗高度走，不會被底部工具列或號碼表遮住 */
+@media (min-width:821px){
+ .shop{max-width:none;padding-bottom:10px}.sh{justify-content:center}
+ .shop .card{--ar:.68}#shelf{--w:clamp(180px,calc(((100dvh - 334px)/2 - 62px)/.68),330px);grid-template-columns:repeat(3,var(--w));justify-content:center;gap:20px 24px}
+ #main:not([data-m=shop]) .cards .card{max-width:clamp(170px,calc(((100dvh - 306px)/2 - 62px)/.68),310px)}
+ #main[data-c="1"]:not([data-m=shop]) .cards .card,#main[data-c="2"]:not([data-m=shop]) .cards .card{max-width:clamp(220px,calc((100dvh - 380px)/.7),400px)}
+ #main:not([data-m=shop]) .mid #slot{height:clamp(200px,calc(100dvh - 400px),520px)}
+}
+@media (min-width:1180px) and (max-height:780px){#shelf{--w:min(250px,calc((100vw - 140px)/6));grid-template-columns:repeat(6,var(--w));gap:18px}}
+/* 手機：底部只固定買卡按鈕，設定往下捲就看得到 */
+@media (max-width:820px){#foot:has(.buy):has(.ctl){bottom:-88px}.cards .card{--ar:.74}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
