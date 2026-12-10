@@ -1,6 +1,6 @@
 // 方塊領地：規則引擎（純邏輯，瀏覽器、背景執行緒、Node 測試共用）
 // 玩法：21 種 1～5 格方塊，同色只能「角碰角」、不能「邊碰邊」，第一塊要蓋住起點。
-// 兩人：14×14，起點 (4,4)、(9,9)；四人：20×20，起點在四個角。
+// 兩人：14×14（另有 17、20），起點 (4,4)、(9,9)；四人：20×20（另有 24、28），起點在四個角。
 // 計分：放上去的格數；21 塊全放完 +15，最後一塊是單格再 +5。
 
 export const PIECES = [
@@ -58,16 +58,25 @@ export const SETUPS = {
   2: { n: 14, starts: [[4, 4], [9, 9]], names: ['藍方', '橘方'], colors: ['#3d8bff', '#ff9a1f'] },
   4: { n: 20, starts: [[0, 0], [19, 0], [19, 19], [0, 19]], names: ['藍方', '黃方', '紅方', '綠方'], colors: ['#3d8bff', '#ffd02a', '#ff4d5e', '#2fd36b'] },
 };
+// 棋盤尺寸：標準／大／超大
+export const SIZES = { 2: [14, 17, 20], 4: [20, 24, 28] };
+export const SIZE_NAMES = ['標準', '大', '超大'];
+function startsFor(np, n) {
+  if (np === 4) return [[0, 0], [n - 1, 0], [n - 1, n - 1], [0, n - 1]];
+  const k = Math.round((n - 1) * 4 / 13);   // 14 格時在 (4,4)、(9,9)，放大後等比例往外
+  return [[k, k], [n - 1 - k, n - 1 - k]];
+}
 export const REASONS = { end: '大家都放不下了', resign: '對手認輸' };
 
 // 招式編碼：from = 方塊×8 + 擺法，to = 左上角格子 y×n + x
 export const enc = (p, k) => p * 8 + k;
 export const dec = from => [from >> 3, from & 7];
 
-export function newGame(np = 2) {
-  const S = SETUPS[np];
+export function newGame(np = 2, n = SETUPS[np].n) {
+  if (!SIZES[np].includes(+n)) n = SETUPS[np].n;
+  n = +n;
   return {
-    np, n: S.n, starts: S.starts, board: new Uint8Array(S.n * S.n),
+    np, n, starts: startsFor(np, n), board: new Uint8Array(n * n),
     turn: 1, left: Array.from({ length: np + 1 }, () => new Array(NP).fill(true)),
     placed: new Array(np + 1).fill(0), lastSize: new Array(np + 1).fill(0), done: new Array(np + 1).fill(false),
     history: [], over: false, winner: null, reason: null,
@@ -204,8 +213,8 @@ function advance(g) {
   g.winner = r.length > 1 && r[0].score === r[1].score ? 0 : r[0].c;
   return passed;
 }
-export function replay(np, moves) {
-  const g = newGame(np);
+export function replay(np, moves, n) {
+  const g = newGame(np, n);
   for (const m of moves) play(g, m.from ?? m[0], m.to ?? m[1]);
   return g;
 }

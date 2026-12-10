@@ -1,5 +1,5 @@
 // 方塊領地規則測試：node blocks/test/rules.test.mjs
-import { explain, PIECES, ORIENTS, TOTAL, newGame, play, genMoves, isLegal, replay, score, ranking, enc, SETUPS } from '../src/rules.js';
+import { SIZES, explain, PIECES, ORIENTS, TOTAL, newGame, play, genMoves, isLegal, replay, score, ranking, enc, SETUPS } from '../src/rules.js';
 import { chooseMove } from '../src/ai.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.error('✗', m); } else console.log('✓', m); };
 ok(PIECES.length === 21 && TOTAL === 89, '21 種方塊共 89 格');
@@ -38,6 +38,14 @@ for (const np of [2, 4]) {
     const again = replay(np, h.history);
     ok(again.over && again.board.every((v, i) => v === h.board[i]) && again.winner === h.winner, `${np} 人・${lv}：重播結果一樣`);
   }
+}
+// 大／超大棋盤：起點、整局下完、重播
+for (const np of [2, 4]) for (const n of SIZES[np]) {
+  const h = newGame(np, n); let steps = 0;
+  ok(h.n === n && h.board.length === n * n, `${np} 人 ${n}×${n} 棋盤建立`);
+  while (!h.over && steps < 300) { const mv = chooseMove(h, 'normal'); if (!mv) break; play(h, mv[0], mv[1]); steps++; }
+  const again = replay(np, h.history, n);
+  ok(h.over && again.board.every((v, i) => v === h.board[i]), `${np} 人 ${n}×${n}：${steps} 步下完，起點 ${JSON.stringify(h.starts[0])}，重播一致`);
 }
 if (fail) { console.error(fail + ' 項失敗'); process.exit(1); }
 console.log('全部通過');

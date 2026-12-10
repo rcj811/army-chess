@@ -57,7 +57,8 @@
       <button type="button" data-mode="watch"><b>🍿 電腦對打</b><small>看電腦怎麼下</small></button>
     </div>
     <div class="only for-ai for-watch">
-      <div class="row"><label>人數</label><div class="seg" id="npSeg"><button type="button" data-np="2">👥 雙人 14×14</button><button type="button" data-np="4">🎉 四人 20×20</button></div></div>
+      <div class="row"><label>人數</label><div class="seg" id="npSeg"><button type="button" data-np="2">👥 雙人</button><button type="button" data-np="4">🎉 四人</button></div></div>
+      <div class="row"><label>棋盤</label><div class="seg" id="sizeSeg"></div></div>
     </div>
     <div class="only for-ai">
       <div class="row np2"><label>我是</label><div class="seg"><button type="button" data-human="1"><i class="sw" style="background:#3d8bff"></i>藍方（先）</button><button type="button" data-human="2"><i class="sw" style="background:#ff9a1f"></i>橘方（後）</button></div></div>
@@ -80,7 +81,7 @@
     <h2>📖 方塊領地怎麼玩</h2>
     <ol class="rules">
       <li>每人有 <b>21 塊</b>不同形狀的方塊（1～5 格，共 89 格）。</li>
-      <li>第一塊要<b>蓋住自己的起點</b>（雙人是棋盤上的兩個 ★，四人是四個角落）。</li>
+      <li>第一塊要<b>蓋住自己的起點</b>（雙人是棋盤上的兩個 ★，四人是四個角落）。棋盤有標準／大／超大三種，越大地盤越多、越好發揮。</li>
       <li>之後每塊都要跟<b>自己的方塊角碰角</b>，但<b>不能邊碰邊</b>。跟別人的顏色怎麼碰都可以。</li>
       <li>放不下就自動跳過；大家都放不下時遊戲結束。</li>
       <li>得分＝放上去的格數；21 塊全放完 <b>+15</b>，最後一塊是單格再 <b>+5</b>。分數最高的贏！</li>

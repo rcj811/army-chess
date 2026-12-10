@@ -1,5 +1,5 @@
 // 方塊領地：畫面流程（選單、棋盤、托盤、拖曳放置、電腦、悔棋、提示、線上房間、結算）
-import { PIECES, ORIENTS, TMAP, NP, SETUPS, newGame, play, replay, isLegal, explain, genMoves, anchors, enc, dec, cellsOf, score, ranking, leftSquares } from './rules.js';
+import { PIECES, ORIENTS, TMAP, NP, SETUPS, SIZES, SIZE_NAMES, newGame, play, replay, isLegal, explain, genMoves, anchors, enc, dec, cellsOf, score, ranking, leftSquares } from './rules.js';
 import { LEVELS } from './ai.js';
 import { drawBlock } from './draw.js';
 import { startBackground } from './bg.js';
@@ -17,7 +17,8 @@ startBackground($('bg'));
 $('ver').textContent = VERSION;
 
 // ===== 設定 =====
-const cfg = Object.assign({ mode: 'ai', np: 2, human: 1, level: 'normal', watchLv: 'hard', fast: false }, store.get('cfg', {}));
+const cfg = Object.assign({ mode: 'ai', np: 2, human: 1, level: 'normal', watchLv: 'hard', fast: false, size: 0 }, store.get('cfg', {}));
+const boardN = () => SIZES[cfg.np][cfg.size] || SIZES[cfg.np][0];
 if (cfg.mode === 'online') cfg.mode = 'ai';
 const saveCfg = () => store.set('cfg', { ...cfg, mode: cfg.mode === 'online' ? 'ai' : cfg.mode });
 let nick = store.get('nick', '');
@@ -40,11 +41,11 @@ function aiMove(gg, level, time = 1200) {
     worker.onmessage = e => { const r = pending.get(e.data.id); if (r) { pending.delete(e.data.id); r(e.data.move); } };
   }
   const id = ++reqId;
-  return new Promise(res => { pending.set(id, res); worker.postMessage({ id, np: gg.np, moves: gg.history.map(h => [h.from, h.to]), level, time }); });
+  return new Promise(res => { pending.set(id, res); worker.postMessage({ id, np: gg.np, n: gg.n, moves: gg.history.map(h => [h.from, h.to]), level, time }); });
 }
 
 // ===== 對局狀態 =====
-let g = newGame(cfg.np), gen = 0, busy = false;
+let g = newGame(cfg.np, boardN()), gen = 0, busy = false;
 // sel：手上拿著的方塊 { p, t, x, y }（x,y = 方塊「中心格」在棋盤上的位置）
 let sel = null, fx = null, lastCells = null, lastAt = 0, particles = [], stuck = new Set(), anchorSet = [];
 const ON = () => cfg.mode === 'online';
@@ -519,7 +520,7 @@ function finish() {
   else title = `😵 ${who(g.winner)} 贏了`;
   if (g.reason === 'resign') title += '（對手認輸）';
   if (cfg.mode === 'ai') {
-    const k = `${g.np}_${cfg.level}`; const s = stats[k] || { w: 0, l: 0, d: 0 };
+    const k = `${g.np}_${g.n}_${cfg.level}`; const s = stats[k] || { w: 0, l: 0, d: 0 };
     if (g.winner === 0) s.d++; else if (win) s.w++; else s.l++;
     stats[k] = s; store.set('stats', stats);
   }
@@ -535,11 +536,11 @@ function finish() {
 // ===== 開局、悔棋、提示 =====
 function startGame() {
   gen++; busy = false; sel = null; fx = null; lastCells = null; particles = [];
-  g = newGame(cfg.mode === 'online' ? 2 : cfg.np);
+  g = cfg.mode === 'online' ? newGame(2) : newGame(cfg.np, boardN());
   $('result').hidden = true; $('menu').hidden = true;
   layout(); refreshStuck(); hud(); drawTray();
   sfx.start(); startMusic();
-  say(cfg.mode === 'watch' ? '🍿 電腦對打開始！' : g.np === 4 ? '四人大混戰！你是藍方，先下' : (cfg.human === 1 ? '你是藍方，先下' : '你是橘方，電腦先下'), 'me', 1800);
+  say(g.n !== SETUPS[g.np].n && cfg.mode !== 'online' ? `${SIZE_NAMES[cfg.size]}棋盤 ${g.n}×${g.n}，地盤更大了！` : cfg.mode === 'watch' ? '🍿 電腦對打開始！' : g.np === 4 ? '四人大混戰！你是藍方，先下' : (cfg.human === 1 ? '你是藍方，先下' : '你是橘方，電腦先下'), 'me', 1800);
   setTimeout(() => next(), 500);
 }
 $('undo').onclick = () => {
@@ -549,7 +550,7 @@ $('undo').onclick = () => {
   while (i >= 0 && g.history[i].c !== me) i--;
   if (i < 0) return;
   gen++; busy = false; fx = null; sel = null;
-  g = replay(g.np, g.history.slice(0, i));
+  g = replay(g.np, g.history.slice(0, i), g.n);
   lastCells = g.history.length ? g.history[g.history.length - 1].cells : null; lastAt = performance.now();
   $('result').hidden = true; sfx.rotate(); say('↩️ 悔棋了', '', 1200);
   refreshStuck(); hud(); drawTray(); next();
@@ -592,12 +593,13 @@ function drawMenu() {
   m.querySelectorAll('[data-np]').forEach(b => b.classList.toggle('on', +b.dataset.np === cfg.np));
   m.querySelector('.np2').style.display = cfg.np === 2 ? '' : 'none';
   m.querySelector('.np4').style.display = cfg.np === 4 ? '' : 'none';
+  $('sizeSeg').innerHTML = SIZES[cfg.np].map((n, i) => `<button type="button" data-size="${i}" class="${i === cfg.size ? 'on' : ''}">${SIZE_NAMES[i]} ${n}×${n}</button>`).join('');
   m.querySelectorAll('[data-human]').forEach(b => b.classList.toggle('on', +b.dataset.human === cfg.human));
   m.querySelectorAll('[data-level]').forEach(b => b.classList.toggle('on', b.dataset.level === cfg.level));
   m.querySelectorAll('[data-wl]').forEach(b => b.classList.toggle('on', b.dataset.wl === cfg.watchLv));
   $('fast').checked = cfg.fast;
-  const s = stats[`${cfg.np}_${cfg.level}`];
-  $('rec').textContent = s ? `戰績（${cfg.np} 人・${LEVELS[cfg.level].name}）：${s.w} 勝 ${s.l} 敗 ${s.d} 和` : '';
+  const s = stats[`${cfg.np}_${boardN()}_${cfg.level}`];
+  $('rec').textContent = s ? `戰績（${cfg.np} 人・${boardN()}×${boardN()}・${LEVELS[cfg.level].name}）：${s.w} 勝 ${s.l} 敗 ${s.d} 和` : '';
   $('go').textContent = cfg.mode === 'online' ? (online.inRoom ? '回到房間' : '建立／加入房間') : '開始！';
 }
 function openMenu() { drawMenu(); $('menu').hidden = false; }
@@ -605,10 +607,11 @@ $('menu').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.mode) cfg.mode = b.dataset.mode;
   if (b.dataset.np) cfg.np = +b.dataset.np;
+  if (b.dataset.size) cfg.size = +b.dataset.size;
   if (b.dataset.human) cfg.human = +b.dataset.human;
   if (b.dataset.level) cfg.level = b.dataset.level;
   if (b.dataset.wl) cfg.watchLv = b.dataset.wl;
-  if (b.dataset.mode || b.dataset.np || b.dataset.human || b.dataset.level || b.dataset.wl) { sfx.select(); drawMenu(); }
+  if (b.dataset.mode || b.dataset.np || b.dataset.size || b.dataset.human || b.dataset.level || b.dataset.wl) { sfx.select(); drawMenu(); }
 });
 $('fast').onchange = () => { cfg.fast = $('fast').checked; };
 $('go').onclick = () => {
@@ -630,7 +633,7 @@ const online = createOnline({
   onState: st => { netQ = st; pumpNet(); },
   onLeave: back => {
     if (quietLeave) { quietLeave = false; return; }
-    if (cfg.mode === 'online') { cfg.mode = 'ai'; gen++; netGid = null; busy = false; g = newGame(cfg.np); sel = null; lastCells = null; layout(); refreshStuck(); hud(); drawTray(); $('result').hidden = true; say(back ? '' : '已離開房間'); }
+    if (cfg.mode === 'online') { cfg.mode = 'ai'; gen++; netGid = null; busy = false; g = newGame(cfg.np, boardN()); sel = null; lastCells = null; layout(); refreshStuck(); hud(); drawTray(); $('result').hidden = true; say(back ? '' : '已離開房間'); }
     openMenu();
   },
   onToast: t => say(t, 'warn'),
