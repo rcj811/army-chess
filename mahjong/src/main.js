@@ -125,7 +125,7 @@ const waitHTML = ws => ws.filter(k => inSet(view.n, k)).map(k => { const r = res
 function tip(s) {
   const el = $('tip'), o = view.opt; let h = '';
   $('wait').querySelectorAll('.rw').forEach(x => x.classList.toggle('on', !!s && +x.dataset.k === s.k));
-    if (view.phase === 'claim' && view.opt && !view.opt.hu && !skip && sent !== claimKey()) h = `<div class="msg">要就點${view.opt.chi ? '牌組' : '按鈕'}，不要就直接打手牌</div>`;
+    if (view.phase === 'claim' && view.opt && !view.opt.hu && !skip && sent !== claimKey()) h = `<div class="msg">要就點${view.opt.chi ? '牌組' : '按鈕'}，不要就按「過」或直接打手牌</div>`;
   else if (canPlay() && hints) h = `<div>建議打 ${tile(hints.k)}</div>`;
   el.innerHTML = h;
 }
@@ -178,7 +178,7 @@ function acts() {
   if (o && v.phase === 'claim' && !predicted && sent !== v.gid + v.step) {
     if (skip && !o.hu) { send({ a: 'pass', step: v.step }); el.innerHTML = ''; return; }
     if (o.chi) { for (const l of o.chi) h += `<button type="button" class="chi" style="--tw:3em" data-a='${JSON.stringify({ a: 'chi', k: l })}' aria-label="吃 ${[l, l + 1, l + 2].map(k => NAMES[k]).join('、')}"><b>吃</b>${[l, l + 1, l + 2].map(k => tile(k, k === v.claim.k ? 'hi' : '')).join('')}</button>`; }
-    if (o.pon) h += b('pon', '碰', { a: 'pon' }); if (o.kan) h += b('kan', '槓', { a: 'kan' }); if (o.hu) h += b('hu', '胡', { a: 'hu' }) + b('pass', '過', { a: 'pass' });
+    if (o.pon) h += b('pon', '碰', { a: 'pon' }); if (o.kan) h += b('kan', '槓', { a: 'kan' }); if (o.hu) h += b('hu', '胡', { a: 'hu' }); h += b('pass', '過', { a: 'pass' });
     if (el.dataset.k !== v.gid + v.step) A.play('turn', { vol: 0.5 });
   } else if (o && v.phase === 'play' && !predicted) {
     if (!v.ting[v.you]) { for (const k of o.ankan) h += `<button type="button" class="chi" style="--tw:2.2em" data-a='${JSON.stringify({ a: 'ankan', k })}' aria-label="暗槓">${tile(k)}</button>` + b('kan', '暗槓', { a: 'ankan', k }); for (const k of o.kakan) h += b('kan', '加槓', { a: 'kakan', k }); }
@@ -261,7 +261,7 @@ function settings() {
   $('dlg').querySelectorAll('[data-c]').forEach(i => { i.onchange = () => { if (i.dataset.c === 'one') pref.one = i.checked; else { pref.snd[i.dataset.c] = i.checked; Object.assign(A.set, pref.snd); A.applyMusic(); } save(); }; }); bindSets($('dlg')); bindSeg($('dlg'), (k, v) => { pref.cloth = v; save(); skin(); });
 }
 function rules() {
-  dlg(`<h2>規則與台數表</h2><p><b>胡牌：</b>手上 16 張，湊成 5 組（順子或刻子）加 1 對將就胡。摸到花牌自動亮出來補一張。</p><p><b>聽牌：</b>可以聽的時候，左下會列出打哪張、聽哪幾張、各剩幾張。直接打牌是默聽；按「報聽」多 1 台，之後只能打剛摸的牌。</p><p><b>吃碰槓：</b>只能吃上家的牌，碰、槓、胡不限。胡 &gt; 碰槓 &gt; 吃。要吃就點牌組，不要就直接打手牌（等於過）；能胡的時候要按「過」才會放掉。放過可以胡的牌，要等自己下次摸牌後才能再胡別人（過水）。</p><p><b>莊家：</b>莊家胡牌或流局就連莊；每連一次，跟莊家之間的輸贏多 2 台。</p><p><b>算分：</b>底＋台數×每台。放槍一家付，自摸每家都付。</p><p><b>四人：</b>144 張全用，剩 16 張不摸，摸完流局。</p><p><b>兩人：</b>只用萬子、字牌、花牌共 72 張，雙方互為上下家、都能吃；莊家坐東、對家坐西，剩 8 張流局。</p><table class="tai">${TABLE.map(([n, t, d]) => `<tr><td>${n}</td><td>${t} 台</td><td>${d}</td></tr>`).join('')}</table><p><b>操作：</b>電腦用滑鼠點牌就打出去；手機點一下抬起、再點一下（或往上滑）打出去。</p>${CL}`, true);
+  dlg(`<h2>規則與台數表</h2><p><b>胡牌：</b>手上 16 張，湊成 5 組（順子或刻子）加 1 對將就胡。摸到花牌自動亮出來補一張。</p><p><b>聽牌：</b>可以聽的時候，左下會列出打哪張、聽哪幾張、各剩幾張。直接打牌是默聽；按「報聽」多 1 台，之後只能打剛摸的牌。</p><p><b>吃碰槓：</b>只能吃上家的牌，碰、槓、胡不限。胡 &gt; 碰槓 &gt; 吃。要吃就點牌組，不要就按「過」或直接打手牌；能胡的時候要按「過」才會放掉。放過可以胡的牌，要等自己下次摸牌後才能再胡別人（過水）。</p><p><b>莊家：</b>莊家胡牌或流局就連莊；每連一次，跟莊家之間的輸贏多 2 台。</p><p><b>算分：</b>底＋台數×每台。放槍一家付，自摸每家都付。</p><p><b>四人：</b>144 張全用，剩 16 張不摸，摸完流局。</p><p><b>兩人：</b>只用萬子、字牌、花牌共 72 張，雙方互為上下家、都能吃；莊家坐東、對家坐西，剩 8 張流局。</p><table class="tai">${TABLE.map(([n, t, d]) => `<tr><td>${n}</td><td>${t} 台</td><td>${d}</td></tr>`).join('')}</table><p><b>操作：</b>電腦用滑鼠點牌就打出去；手機點一下抬起、再點一下（或往上滑）打出去。</p>${CL}`, true);
 }
 function credits() { dlg(`<h2>素材來源</h2><div class="credit"><p><b>牌面：</b>FluffyStuff/riichi-mahjong-tiles（CC0）、lietxia/mahjong_graphic 與 zddd312/mahjong-tiles（M+ 字型授權，含 I.Mahjong 字型），配色與刻痕另外處理。</p><p><b>玩法參考：</b>datamllab/rlcard、EndlessCheng/mahjong-helper、yuanfengyun/q_algorithm、Equim-chan/Mortal、lonng/nanoserver 的做法與架構；規則、算台、電腦、連線程式都是自行撰寫。</p><p><b>語音：</b>Kokoro-82M 語音模型（Apache 2.0）合成，經 k2-fsa/sherpa-onnx 產生，再調整音高。</p><p><b>音效：</b>牌聲 Kenney Casino Audio（CC0）；狗 felix.blume、雞 cocoricosound、牛 felix.blume、豬 tompallant（Freesound，CC0，取自 ESC-50）；其他叫聲與五行音效為程式合成。</p><p><b>字型：</b>Yuji Boku（SIL OFL 1.1）。生肖角色、牌桌、音樂為原創。</p></div>${CL}`); }
 function gameMenu() {
