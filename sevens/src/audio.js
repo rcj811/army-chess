@@ -17,6 +17,7 @@ function hiss(t, d, v, f0, f1, q = 0.9, dst = out) { const s = ac.createBufferSo
 const S = {
   play: t => { hiss(t, 0.09, 0.8, 2800, 900); hiss(t + 0.06, 0.05, 1.1, 1700, 500, 1.6); tone(170, t + 0.06, 0.07, 0.6, 'sine', 80); },
   seven: t => { S.play(t); [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + 0.05 + i * 0.06, 0.25, 0.3)); },
+  cover: t => { hiss(t, 0.18, 0.9, 900, 250, 0.7); tone(120, t + 0.02, 0.18, 0.7, 'sine', 60); },
   pass: t => { tone(330, t, 0.1, 0.35, 'sine', 300); tone(262, t + 0.11, 0.16, 0.35, 'sine', 240); },
   no: t => { tone(190, t, 0.1, 0.4, 'square', 150); tone(150, t + 0.11, 0.14, 0.4, 'square', 110); },
   turn: t => { tone(660, t, 0.12, 0.4); tone(990, t + 0.1, 0.2, 0.4); },

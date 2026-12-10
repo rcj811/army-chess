@@ -84,7 +84,7 @@ function solo(cfg) {
   if (cfg) { const c = { ...DEFAULT_CFG, ...cfg }; host.start(c, fillSeats([{ uid: 'me', name: nick, z: pref.z }], c)); try { club.start({ mode: 'ai', level: c.level, np: 4 }); } catch { /* 紀錄失敗不影響 */ } return; }
   const st = store.get('solo', null), s = st.seats.find(x => x.uid === 'me'); Object.assign(s, { off: false, z: pref.z, name: nick }); if (s.auto !== 1) s.auto = 0; host.load(st);
 }
-function stopAll() { if (host) { host.stop(); host = null; } timers.forEach(clearTimeout); timers.clear(); clearTimeout(autoT); view = null; lastEv = 0; shownEnd = ''; sent = ''; sel = null; $('fly').innerHTML = ''; $('throne').hidden = true; $('throne').innerHTML = ''; calm($('crowd')); $('hand').innerHTML = ''; $('board').innerHTML = ''; tip(); }
+function stopAll() { if (host) { host.stop(); host = null; } timers.forEach(clearTimeout); timers.clear(); clearTimeout(autoT); view = null; lastEv = 0; shownEnd = ''; sent = ''; sel = null; $('fly').innerHTML = ''; $('ask').hidden = true; $('throne').hidden = true; $('throne').innerHTML = ''; calm($('crowd')); $('hand').innerHTML = ''; $('board').innerHTML = ''; tip(); }
 function enter() { inGame = true; $('menu').hidden = true; closeDlg(); stage.hidden = false; $('conn').hidden = true; A.init(); layout(); if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); }
 function exit() { stopAll(); A.mood(false); inGame = false; stage.hidden = true; home(); }
 function quit() { const r = room; room = null; store.del('last'); exit(); if (r) r.leave(); }
@@ -107,10 +107,10 @@ function onView(v) {
   if (!gap) events(evs, fresh);
   status(); A.mood(v.phase === 'play' && v.cnt.some(c => c > 0 && c <= 2));
   if (v.phase === 'play' && v.turn === v.you && (!was || was.turn !== v.you || first)) { A.play('turn', fresh ? 1.2 : 0.25); if (navigator.vibrate && document.hasFocus()) navigator.vibrate(30); }
-  clearTimeout(autoT);
-  if (v.phase === 'play' && v.turn === v.you && v.opt && v.opt.pass && pref.autoPass) { const k = stepKey(); autoT = setTimeout(() => { if (view && stepKey() === k && view.opt && view.opt.pass) pass(true); }, 1100); }
+  myCov(); if (!$('ask').hidden && $('ask').dataset.key !== stepKey()) $('ask').hidden = true;
   if (v.phase === 'over') { const key = v.gid; if (shownEnd !== key) { shownEnd = key; later(gap ? 100 : 1000, throne); } }
 }
+function myCov() { const v = view, el = $('mycov'); if (!v.mycov.length) { el.innerHTML = '<span>還沒蓋牌</span>'; el.classList.remove('has'); return; } el.classList.add('has'); el.innerHTML = `<span>我蓋的牌</span><span class="mc">${v.mycov.map(k => cardHTML(k, 'mini')).join('')}</span><b>${v.mycov.reduce((a, k) => a + rank(k), 0)} 點</b>`; }
 function events(evs, fresh) {
   let d = 0;
   for (const e of evs) {
@@ -119,13 +119,12 @@ function events(evs, fresh) {
       A.play(rank(e.k) === 7 ? 'seven' : 'play', d);
       if (rank(e.k) === 7 && !fresh) later(d * 1000 + 200, () => cheer($('crowd')));
       if (rank(e.k) === 7 && e.k !== 6 && !fresh) later(d * 1000 + 300, () => bubble(e.s, `開${SUIT_NAMES[suit(e.k)]}！`, 'open'));
-      if (e.left === 1) later(d * 1000 + 350, () => { bubble(e.s, '剩 1 張！', 'hot'); A.play('last'); cheer($('crowd')); });
-      if (e.left === 2 && e.s !== view.you) later(d * 1000 + 350, () => bubble(e.s, '剩 2 張', 'warm'));
       d += 0.12;
     }
-    if (e.t === 'pass') { A.play('pass', d); later(d * 1000, () => bubble(e.s, '過', 'pass')); d += 0.12; }
+    if (e.t === 'cover') { A.play('cover', d); later(d * 1000, () => { if (e.s !== view.you) bubble(e.s, '蓋牌！', 'pass'); bump(e.s); }); d += 0.12; }
   }
 }
+function bump(s) { const b = s === view.you ? $('mycov') : seatEl(s) && seatEl(s).querySelector('.cvn'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } }
 function bubble(s, t, cls = '') {
   const se = seatEl(s); if (!se) return; const p = mid(se), d = document.createElement('div'); d.className = 'bub ' + cls; d.textContent = t;
   const me = s === view.you; d.style.left = Math.max(60, Math.min(W - 60, p.x)) + 'px'; d.style.top = (me ? p.y - 40 : p.y + (stage.classList.contains('ls') && rel(s) !== 2 ? -10 : 36)) + 'px';
@@ -138,7 +137,7 @@ function seats() {
   el.innerHTML = v.seats.map((s, i) => {
     const r = rel(i), turn = v.phase === 'play' && v.turn === i, c = v.cnt[i], st = s.off ? '離線，電腦代打' : s.auto ? '託管中' : s.ai ? `電腦・${LEVELS[s.level] || LEVELS[v.cfg.level] || ''}` : '';
     const fan = r ? `<div class="fan">${Array.from({ length: Math.min(c, 13) }, (_, j) => `<i style="--j:${j - (Math.min(c, 13) - 1) / 2}"></i>`).join('')}</div>` : '';
-    return `<div class="seat r${r} ${turn ? 'turn' : ''} ${c <= 2 && v.phase === 'play' ? 'hot' : ''} ${v.winner === i ? 'win' : ''}" data-s="${i}"><div class="av"><img src="${pic(s.z)}" alt=""><svg class="tm" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"></circle></svg></div><div class="nm"><b>${esc(s.name)}${i === v.you ? '（你）' : ''}</b><small>${st || (v.passes[i] ? `過了 ${v.passes[i]} 次` : '')}</small></div>${r ? `<div class="cnt"><span>${c}</span>張</div>${fan}` : ''}</div>`;
+    return `<div class="seat r${r} ${turn ? 'turn' : ''} ${(v.kings || []).includes(i) ? 'win' : ''}" data-s="${i}"><div class="av"><img src="${pic(s.z)}" alt=""><svg class="tm" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"></circle></svg></div><div class="nm"><b>${esc(s.name)}${i === v.you ? '（你）' : ''}</b><small>${st}</small>${r ? `<span class="cvn ${v.cov[i] ? 'on' : ''}">蓋 ${v.cov[i]} 張</span>` : ''}</div>${r ? `<div class="cnt"><span>${c}</span>張</div>${fan}` : ''}</div>`;
   }).join('');
 }
 
@@ -172,30 +171,66 @@ $('board').onclick = e => { const t = e.target.closest('.slot.tgt'); if (t) tryP
 function hand(mode = '') {
   const v = view, el = $('hand'), my = v.phase === 'play' && v.turn === v.you, ok = targets(), h = v.hand, n = h.length;
   const hw = parseFloat(stage.style.getPropertyValue('--hw')) || 60, avail = Math.min(W - 16, 13 * hw * 0.72 + hw), step = n > 1 ? Math.min(hw * 0.92, (avail - hw) / (n - 1)) : 0, x0 = (W - (step * (n - 1) + hw)) / 2;
-  el.innerHTML = h.map((k, i) => cardHTML(k, `${my && ok.has(k) ? 'ok' : ''} ${my && !ok.has(k) ? 'no' : ''} ${sel === k ? 'sel' : ''} ${mode === 'deal' ? 'deal' : ''}`, `data-k="${k}" style="left:${(x0 + i * step).toFixed(1)}px;z-index:${i + 1};animation-delay:${mode === 'deal' ? i * 60 : 0}ms" role="button" tabindex="0" aria-label="${cardName(k)}"`)).join('');
+  const cv = my && v.opt && v.opt.cover;
+  el.innerHTML = h.map((k, i) => cardHTML(k, `${cv ? 'cv' : ''} ${my && ok.has(k) ? 'ok' : ''} ${my && !cv && !ok.has(k) ? 'no' : ''} ${sel === k ? 'sel' : ''} ${mode === 'deal' ? 'deal' : ''}`, `data-k="${k}" style="left:${(x0 + i * step).toFixed(1)}px;z-index:${i + 1};animation-delay:${mode === 'deal' ? i * 60 : 0}ms" role="button" tabindex="0" aria-label="${cardName(k)}"`)).join('');
 }
-$('hand').onclick = e => { const c = e.target.closest('.cd'); if (c) tryPlay(+c.dataset.k); };
+$('hand').onclick = e => { if (performance.now() - drag.end < 350) return; const c = e.target.closest('.cd'); if (c) tryPlay(+c.dataset.k); };
+// 拖拉出牌：把牌往上拖到牌桌（離開手牌區）放開就出牌；沒牌可接時，拖上去就是蓋這張
+const drag = { end: 0 };
+$('hand').addEventListener('pointerdown', e => {
+  const c = e.target.closest('.cd'); if (!c || !view || e.button > 0) return;
+  Object.assign(drag, { k: +c.dataset.k, el: c, x: e.clientX, y: e.clientY, id: e.pointerId, on: false, g: null });
+});
+addEventListener('pointermove', e => {
+  if (drag.k == null || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.on) {
+    if (Math.hypot(dx, dy) < 10) return;
+    drag.on = true; const r = drag.el.getBoundingClientRect(); drag.ox = drag.x - r.left; drag.oy = drag.y - r.top;
+    const g = document.createElement('div'); g.className = 'ghost'; g.style.setProperty('--w', r.width + 'px'); g.innerHTML = cardHTML(drag.k); $('fly').append(g); drag.g = g; drag.el.classList.add('drag'); tip();
+  }
+  drag.g.style.transform = `translate(${e.clientX - drag.ox}px,${e.clientY - drag.oy}px) rotate(${Math.max(-12, Math.min(12, dx / 12))}deg)`;
+  const up = e.clientY < $('hand').getBoundingClientRect().top - 10; drag.g.classList.toggle('go', up); $('board').classList.toggle('drop', up);
+  e.preventDefault();
+}, { passive: false });
+function dragEnd(e) {
+  if (drag.k == null || (e && e.pointerId !== drag.id)) return;
+  const k = drag.k, was = drag.on, up = e && e.type === 'pointerup' && e.clientY < $('hand').getBoundingClientRect().top - 10;
+  if (drag.g) drag.g.remove(); if (drag.el) drag.el.classList.remove('drag'); $('board').classList.remove('drop'); drag.k = null; drag.on = false;
+  if (!was) return; drag.end = performance.now();
+  if (up) tryPlay(k, true); else if (view) { sel = null; hand(); board(); status(); }
+}
+addEventListener('pointerup', dragEnd); addEventListener('pointercancel', dragEnd);
 $('hand').onkeydown = e => { if (e.key === 'Enter') { const c = e.target.closest('.cd'); if (c) tryPlay(+c.dataset.k); } };
 function tryPlay(k, fromBoard = false) {
   const v = view; if (!v || v.phase !== 'play') return;
   if (v.turn !== v.you) { tip(`還沒輪到你，現在是 ${v.seats[v.turn].name}`); A.play('no'); return; }
   if (!v.hand.includes(k)) return;
+  if (v.opt && v.opt.cover) { sel = k; A.play('sel'); hand(); status(); askCover(k); return; }
   const why = whyNot(v.rows, k, v.rows.every(r => !r));
   if (why) { tip(why); A.play('no'); shakeCard(k); sel = null; hand(); board(); return; }
   if (sel === k || pref.one || fromBoard) { commit(k); return; }
-  sel = k; A.play('sel'); tip(`再點一次出${cardName(k)}，或點牌桌上發亮的格子`); hand(); board();
+  sel = k; A.play('sel'); tip(`再點一次出${cardName(k)}，或往上拖到牌桌`); hand(); board(); status();
 }
 function commit(k) { if (sent === stepKey()) return; sent = stepKey(); sel = null; tip(); send({ a: 'play', k, step: view.step }); }
-function pass(auto) { if (!view || !view.opt || !view.opt.pass || sent === stepKey()) return; sent = stepKey(); if (auto) toast('你沒有能接的牌，自動過', 1500); send({ a: 'pass', step: view.step }); }
+// 蓋牌一定要先確認：蓋了就收不回來
+function askCover(k) {
+  tip(); const el = $('ask'), key = stepKey();
+  el.innerHTML = `<div class="ak"><div class="t">確定要蓋這張嗎？</div>${cardHTML(k, 'big')}<p>${cardName(k)}，<b>${rank(k)} 點</b>會算進你的蓋牌點數，<br>蓋了就收不回來。</p><div class="bts"><button class="btn pri cvb" id="akY" type="button">確定蓋牌</button><button class="btn" id="akN" type="button">再想想</button></div></div>`;
+  el.hidden = false; el.dataset.key = key;
+  $('akY').onclick = () => { el.hidden = true; if (view && stepKey() === key) coverIt(k); };
+  $('akN').onclick = () => { el.hidden = true; sel = null; if (view) { hand(); status(); } };
+}
+function coverIt(k) { if (!view.opt || !view.opt.cover || sent === stepKey()) return; sent = stepKey(); sel = null; tip(); send({ a: 'cover', k, step: view.step }); }
 function shakeCard(k) { const c = document.querySelector(`#hand .cd[data-k="${k}"]`); if (c) { c.classList.remove('shk'); void c.offsetWidth; c.classList.add('shk'); } }
 let tipT = 0; function tip(t) { clearTimeout(tipT); const e = $('tip'); if (!t) { e.hidden = true; return; } e.textContent = t; e.hidden = false; tipT = setTimeout(() => { e.hidden = true; }, 3200); }
 
 // ---------- 狀態列、按鈕、計時 ----------
 function status() {
   const v = view, my = v.phase === 'play' && v.turn === v.you, s = $('say'), b = $('acts');
-  if (v.phase === 'over') { s.textContent = `${v.seats[v.winner].name} 出完了！`; b.innerHTML = ''; return; }
+  if (v.phase === 'over') { s.textContent = '全部出完，開始算蓋牌點數！'; b.innerHTML = ''; return; }
   if (my) {
-    if (v.opt.pass) { s.innerHTML = '<b>沒有能接的牌</b>'; b.innerHTML = `<button class="btn pri big" id="bPass" type="button">過</button>`; $('bPass').onclick = () => pass(); }
+    if (v.opt.cover) { s.innerHTML = '<b>沒有能接的牌</b>：選一張蓋起來（點數算你的，越小越好）'; b.innerHTML = sel != null ? `<button class="btn pri big cvb" id="bCov" type="button">蓋 ${SUITS[suit(sel)]}${RANKS[rank(sel)]}</button>` : ''; if ($('bCov')) $('bCov').onclick = () => askCover(sel); }
     else { s.innerHTML = v.rows.every(r => !r) ? '<b>先出黑桃 7</b>' : `<b>輪到你</b>：選一張發亮的牌（${v.opt.play.length} 張能出）`; b.innerHTML = sel != null ? `<button class="btn pri big" id="bGo" type="button">出 ${SUITS[suit(sel)]}${RANKS[rank(sel)]}</button>` : ''; if ($('bGo')) $('bGo').onclick = () => commit(sel); }
   } else { s.textContent = `${v.seats[v.turn].name} 想牌中…`; b.innerHTML = ''; }
   const me = v.seats[v.you]; $('bAuto').textContent = me && me.auto ? '取消託管' : '託管'; $('bAuto').classList.toggle('on', !!(me && me.auto));
@@ -230,14 +265,22 @@ const THRONE = `<svg class="chair" viewBox="0 0 400 470" aria-hidden="true"><def
 <path d="M60 410 L48 462 H86 L96 410 Z M340 410 L352 462 H314 L304 410 Z" fill="url(#gd)" stroke="#7a4b08" stroke-width="5"/>
 <text x="200" y="400" text-anchor="middle" font-size="26" font-weight="900" fill="#7a2a00" letter-spacing="6">大 7 王 座</text></svg>`;
 const CROWN = `<svg class="crown" viewBox="0 0 120 80" aria-hidden="true"><path d="M8 70 L4 18 L32 42 L60 6 L88 42 L116 18 L112 70 Z" fill="url(#gd2)" stroke="#7a4b08" stroke-width="4" stroke-linejoin="round"/><defs><linearGradient id="gd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".5" stop-color="#f4b62b"/><stop offset="1" stop-color="#c47a12"/></linearGradient></defs><circle cx="60" cy="52" r="8" fill="#e0123d"/><circle cx="30" cy="56" r="6" fill="#1e7bff"/><circle cx="90" cy="56" r="6" fill="#1e7bff"/><circle cx="4" cy="18" r="5" fill="#fff2a8"/><circle cx="60" cy="6" r="5" fill="#fff2a8"/><circle cx="116" cy="18" r="5" fill="#fff2a8"/></svg>`;
+const KING = `<svg class="king" viewBox="0 0 640 210" role="img" aria-label="大7王"><defs>
+<linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".42" stop-color="#ffd54a"/><stop offset=".62" stop-color="#e8921a"/><stop offset="1" stop-color="#ffe680"/></linearGradient>
+<linearGradient id="k7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd0d0"/><stop offset=".45" stop-color="#ff3b3b"/><stop offset="1" stop-color="#a30b1f"/></linearGradient></defs>
+<g font-weight="900" text-anchor="middle" stroke="#4a1500" stroke-width="16" stroke-linejoin="round" paint-order="stroke">
+<text x="118" y="178" font-size="176" fill="url(#kg)" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei','Heiti TC',sans-serif">大</text>
+<text x="320" y="188" font-size="214" fill="url(#k7)" font-family="Georgia,'Times New Roman',serif" transform="rotate(-6 320 120)">7</text>
+<text x="522" y="178" font-size="176" fill="url(#kg)" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei','Heiti TC',sans-serif">王</text></g></svg>`;
 function throne() {
-  const v = view; if (!v || v.phase !== 'over') return; const w = v.winner, me = w === v.you, ws = v.seats[w], el = $('throne'); tip();
-  try { club.end({ mode: room ? 'online' : 'ai', np: 4, humans: v.seats.filter(s => !s.ai).length, won: me, level: v.cfg.level, result: me ? 'win' : 'lose' }, v.gid); } catch (e) { console.warn(e); }
-  const isHost = !room || room.isHost;
-  const rows = v.order.map((i, n) => `<div class="${i === w ? 'w' : ''}"><span class="no">${n === 0 ? '👑' : n + 1}</span><img src="${pic(v.seats[i].z)}" alt=""><span class="nm">${esc(v.seats[i].name)}${i === v.you ? '（你）' : ''}</span><span class="cs">${i === w ? '<b>全部出完！</b>' : (v.hands ? v.hands[i] : []).map(k => cardHTML(k, 'mini')).join('')}</span><span class="sc">${i === w ? '大7王' : `剩 ${v.cnt[i]} 張`}</span></div>`).join('');
+  const v = view; if (!v || v.phase !== 'over') return; const w = v.winner, ks = v.kings && v.kings.length ? v.kings : [w], me = ks.includes(v.you), ws = v.seats[w], el = $('throne'); tip();
+  try { club.end({ mode: room ? 'online' : 'ai', np: 4, humans: v.seats.filter(s => !s.ai).length, won: me, level: v.cfg.level, result: me ? 'win' : 'lose', pts: v.pts[v.you] }, v.gid); } catch (e) { console.warn(e); }
+  const isHost = !room || room.isHost, names = ks.map(i => v.seats[i].name), wp = v.pts[w];
+  const rows = v.order.map((i, n) => `<div class="${ks.includes(i) ? 'w' : ''}"><span class="no">${ks.includes(i) ? '👑' : n + 1}</span><img src="${pic(v.seats[i].z)}" alt=""><span class="nm">${esc(v.seats[i].name)}${i === v.you ? '（你）' : ''}</span><span class="cs">${v.covers[i].length ? v.covers[i].map(k => cardHTML(k, 'mini')).join('') : '<b>一張都沒蓋！</b>'}</span><span class="sc">${v.pts[i]} 點</span></div>`).join('');
+  const sub = wp === 0 ? '一張都沒蓋，完美登基！' : `蓋牌只有 ${wp} 點，全場最少！`;
   el.innerHTML = `<div class="rays"></div><div class="spot"></div><canvas id="conf"></canvas>
-  <div class="th"><div class="king">大<span>7</span>王</div><div class="seatwrap">${THRONE}<div class="hero"><img src="${pic(ws.z, true)}" alt=""></div>${CROWN}</div><div class="who">${esc(ws.name)}</div><div class="sub">${me ? '恭喜你！最先出完 13 張牌，登上大 7 王座！' : '最先出完 13 張牌，登上大 7 王座！'}</div></div>
-  <div class="res"><div class="rk">${rows}</div><div class="bts">${isHost ? '<button class="btn pri" id="rA" type="button">再來一局</button>' : '<b class="wait">等房主開下一局…</b>'}${room && isHost ? '<button class="btn" id="rL" type="button">回房間改設定</button>' : ''}<button class="btn" id="rQ" type="button">${room ? '離開房間' : '回首頁'}</button></div></div>`;
+  <div class="th">${KING}<div class="who ${names.join('').length > 8 ? 'long' : ''}">${names.map(esc).join('、')}</div>${ks.length > 1 ? '<div class="sub">並列大 7 王！</div>' : ''}<div class="seatwrap">${THRONE}<div class="hero"><img src="${pic(ws.z, true)}" alt=""></div>${CROWN}</div><div class="sub">${me ? '恭喜你！' : ''}${sub}</div></div>
+  <div class="res"><h3>蓋牌點數</h3><div class="rk">${rows}</div><div class="bts">${isHost ? '<button class="btn pri" id="rA" type="button">再來一局</button>' : '<b class="wait">等房主開下一局…</b>'}${room && isHost ? '<button class="btn" id="rL" type="button">回房間改設定</button>' : ''}<button class="btn" id="rQ" type="button">${room ? '離開房間' : '回首頁'}</button></div></div>`;
   el.hidden = false; cheer($('crowd'), true); A.play('win'); if (!me) A.play('lose', 2.4); confetti($('conf'));
   if ($('rA')) $('rA').onclick = () => { if (room) { $('rA').disabled = true; room.start(fillSeats).catch(e => toast(errMsg(e))); } else solo(v.cfg); };
   if ($('rL')) $('rL').onclick = () => room.backToLobby(); $('rQ').onclick = () => { if (!room) store.del('solo'); quit(); };
@@ -266,8 +309,8 @@ const faceHTML = cur => `<div class="faces" data-seg="face">${Object.entries(FAC
 const zodHTML = () => `<div class="zs">${ZOD.map(([k, n]) => `<button type="button" data-z="${k}" class="${k === pref.z ? 'on' : ''}" aria-pressed="${k === pref.z}"><img src="${pic(k)}" alt="" loading="lazy">${n}</button>`).join('')}</div>`;
 function bindZod(el) { all('[data-z]', el).forEach(b => { b.onclick = () => { pref.z = b.dataset.z; save(); all('[data-z]', el).forEach(x => x.classList.toggle('on', x === b)); if (room) room.setMe({ z: pref.z }); }; }); }
 function home() {
-  inGame = false; crowdAt(); const m = $('menu'), s = store.get('solo', null), old = s && s.phase === 'play', last = store.get('last', null), c = pref.solo; m.hidden = false; setFace(c.face);
-  m.innerHTML = `<div class="home"><header class="hero"><div class="logo"><span class="c7">7</span></div><h1>排<em>7</em>接龍</h1><p>4 人一桌，從 7 開始往上、往下接。能出一定要出，沒牌才能過。<br>最先把 13 張牌出完的人，坐上<b>大 7 王座</b>！</p><a class="back" href="../">← 回桌遊俱樂部</a></header>
+  inGame = false; crowdAt(); const m = $('menu'), s = store.get('solo', null), old = s && s.phase === 'play' && Array.isArray(s.covers), last = store.get('last', null), c = pref.solo; m.hidden = false; setFace(c.face);
+  m.innerHTML = `<div class="home"><header class="hero"><div class="logo"><span class="c7">7</span></div><h1>排<em>7</em>接龍</h1><p>4 人一桌，從 7 開始往上、往下接。能出一定要出，沒牌可接就要蓋一張。<br>最後蓋牌點數最少的人，坐上<b>大 7 王座</b>！</p><a class="back" href="../">← 回桌遊俱樂部</a></header>
   <section class="play"><button class="btn pri online" id="gOn" type="button">跟朋友線上開房<small>4 人一桌，不夠的由電腦補上</small></button>${last ? `<button class="btn online" id="gBack" type="button">回到房間 ${esc(last.code)}</button>` : ''}
   <div class="panel"><h3>跟 3 位電腦玩</h3><div class="row"><label>電腦</label>${seg('level', LV, c.level)}</div><div class="row"><label>出牌秒數</label>${seg('timer', [[0, '不限'], ...TIMERS.slice(0, 4)], c.timer)}</div><span class="fl">牌形</span>${faceHTML(c.face)}<div class="bts"><button class="btn pri" id="gSolo" type="button">開始玩</button>${old ? '<button class="btn" id="gCont" type="button">繼續上次</button>' : ''}</div></div>
   <div class="panel"><h3>你的角色</h3>${zodHTML()}<span class="fl">暱稱</span><input type="text" id="hNick" maxlength="12" value="${esc(nick)}"></div>
@@ -284,11 +327,11 @@ function closeDlg() { $('dlg').hidden = true; $('dlg').innerHTML = ''; screenNow
 const OK = '<div class="bts"><button class="btn pri" data-close type="button">好</button></div>';
 function settings() {
   const c = (k, t, on) => `<label class="chk"><input type="checkbox" data-c="${k}" ${on ? 'checked' : ''}><span>${t}</span></label>`;
-  dlg(`<h2>設定</h2>${c('one', '點一下就出牌（不用點兩下）', pref.one)}${c('autoPass', '沒牌可出時自動「過」', pref.autoPass)}${c('sfx', '音效', pref.snd.sfx)}${c('music', '背景音樂', pref.snd.music)}${OK}`);
+  dlg(`<h2>設定</h2>${c('one', '點一下就出牌／蓋牌（不用點兩下）', pref.one)}${c('sfx', '音效', pref.snd.sfx)}${c('music', '背景音樂', pref.snd.music)}${OK}`);
   all('[data-c]', $('dlg')).forEach(i => { i.onchange = () => { const k = i.dataset.c; if (k in pref.snd) { pref.snd[k] = i.checked; Object.assign(A.set, pref.snd); A.init(); A.music(); sndBtn(); } else pref[k] = i.checked; save(); }; });
 }
 function rules() {
-  dlg(`<h2>怎麼玩</h2><p><b>人數：</b>一定 4 人一桌，每人 13 張。線上房間人不夠，空位由電腦接替。</p><p><b>開局：</b>拿到<b>黑桃 7</b> 的人先出黑桃 7。</p><p><b>接龍：</b>之後輪到你時，可以出任何一張 <b>7</b> 開新的一排；或在已經開的排上，往下接 6、5、4…A，往上接 8、9、10…K。一次出一張，按逆時針輪流。</p><p><b>能出一定要出：</b>手上有能接的牌就不能過；完全沒有能接的牌才按「過」。</p><p><b>勝負：</b>最先把 13 張出完的人坐上<b>大 7 王座</b>！其他人照剩幾張排名次。</p><p><b>小技巧：</b>手上能接的牌有好幾張時，先出「下一張也在自己手上」的，別人還是接不上；自己在某個方向的最後一張，可以晚點出卡住別人。</p><p><b>操作：</b>能出的牌會亮起來，點一下選牌、再點一次出牌（設定裡可改成點一下就出）；也可以點牌桌上發亮的格子。點不能出的牌，會告訴你為什麼。</p>${OK}`);
+  dlg(`<h2>怎麼玩</h2><p><b>人數：</b>一定 4 人一桌，每人 13 張。線上房間人不夠，空位由電腦接替。</p><p><b>開局：</b>拿到<b>黑桃 7</b> 的人先出黑桃 7。</p><p><b>接龍：</b>之後輪到你時，可以出任何一張 <b>7</b> 開新的一排；或在已經開的排上，往下接 6、5、4…A，往上接 8、9、10…K。一次出一張，按逆時針輪流。</p><p><b>能出一定要出：</b>手上有能接的牌就一定要接。</p><p><b>蓋牌：</b>完全沒有能接的牌，就要挑一張手牌<b>蓋起來</b>（別人看不到是哪張）。蓋掉的牌點數算你的：A 是 1 點、2～10 照數字、J 11、Q 12、K 13。</p><p><b>勝負：</b>全部的牌都出完或蓋完後攤開來算，<b>蓋牌點數最少</b>的人坐上<b>大 7 王座</b>！一樣多就比蓋的張數少。</p><p><b>小技巧：</b>能接的牌有好幾張時，先出「下一張也在自己手上」的，別人還是接不上。要蓋牌時挑點數小的；但小心——蓋掉 8，你手上同花色的 9、10、J…也永遠出不去了。反過來，蓋住別人要的關鍵牌，他們只好跟著蓋。</p><p><b>操作：</b>能出的牌會亮起來。把牌<b>往上拖到牌桌</b>就出牌；或點一下選牌、再點一次出牌（設定裡可改成點一下就出）；也可以點牌桌上發亮的格子。點不能出的牌，會告訴你為什麼。</p>${OK}`);
 }
 function credits() { dlg(`<h2>素材來源</h2><p>排七（Sevens／Fan Tan）是傳統撲克牌遊戲。牌面、大 7 王座、特效、音效和配樂都由程式產生。</p><p><b>做法參考：</b>GitHub zaymonoid/fan-tan-strategy 的電腦出牌想法（優先出下一張也在自己手上的牌、留住卡別人的牌）；線上房間沿用本站台灣麻將的連線架構。規則、電腦與畫面程式自行撰寫。</p><p><b>角色頭像：</b>與變色大戰相同的原創角色。</p>${OK}`); }
 function gameMenu() {

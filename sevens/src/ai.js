@@ -4,6 +4,8 @@
 //  2. 同一個方向後面還有自己的牌，要早點打通，不然最後自己會卡住
 //  3. 自己在這個方向的最後一張（後面全是別人的牌）盡量留著，卡住別人
 //  4. 某個花色只有一張 7，能不開就不開
+//  5. 沒牌可接要蓋牌時：蓋掉的牌後面（離 7 更遠）的牌永遠出不去，所以算「蓋這張會害死自己幾點」，挑最便宜的；
+//     困難的電腦還會想：蓋住關鍵牌，別人在那個方向的牌也全卡死
 import { suit, rank, card } from './game.js';
 export const LEVELS = { easy: '簡單', normal: '普通', hard: '困難' };
 
@@ -32,7 +34,7 @@ function score(k, hand, v, hard) {
 
 export function aiAct(v, level = 'normal') {
   const o = v.opt; if (!o) return null;
-  if (o.pass) return { a: 'pass', step: v.step };
+  if (o.cover) return { a: 'cover', k: coverPick(v, level), step: v.step };
   const p = o.play; if (p.length === 1) return { a: 'play', k: p[0], step: v.step };
   if (level === 'easy' && Math.random() < 0.65) return { a: 'play', k: p[Math.floor(Math.random() * p.length)], step: v.step };
   const hard = level === 'hard';
@@ -40,4 +42,17 @@ export function aiAct(v, level = 'normal') {
   for (const k of p) { const s = score(k, v.hand, v, hard) + Math.random() * (hard ? 0.2 : 1.5); if (s > bs) { bs = s; best = k; } }
   return { a: 'play', k: best, step: v.step };
 }
-export const _card = card;
+// 蓋這張牌的代價：自己因此出不去的點數（含這張），困難再扣掉別人被卡死的點數
+function coverPick(v, level) {
+  const h = v.hand, mine = new Set(h), seen = new Set(v.mycov);
+  v.rows.forEach((r, s) => { if (r) for (let x = r[0]; x <= r[1]; x++) seen.add(card(s, x)); });
+  let best = h[0], bc = Infinity;
+  for (const k of h) {
+    const s = suit(k), r = rank(k), dirs = r === 7 ? [-1, 1] : r < 7 ? [-1] : [1];
+    let me = r, them = 0;
+    for (const d of dirs) for (let x = r + d; x >= 1 && x <= 13; x += d) { const c = card(s, x); if (mine.has(c)) me += x; else if (!seen.has(c)) them += x; }
+    const cost = me - (level === 'hard' ? 0.35 : level === 'normal' ? 0.1 : 0) * them + (level === 'easy' ? Math.random() * 8 : Math.random() * 0.5);
+    if (cost < bc) { bc = cost; best = k; }
+  }
+  return best;
+}

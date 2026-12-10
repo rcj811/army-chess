@@ -214,17 +214,18 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 #conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 @keyframes spin{to{transform:rotate(360deg)}}
 .th{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;margin-top:min(2vh,16px)}
-.king{font:900 clamp(56px,17vw,120px)/1 "Kaiti TC","BiauKai","DFKai-SB",serif;letter-spacing:.06em;background:linear-gradient(#fff7c2,#ffd23f 45%,#e08a12 60%,#fff0a0);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #7a3a00;filter:drop-shadow(0 6px 0 #5a1d00) drop-shadow(0 0 18px rgba(255,200,60,.7));animation:slam .7s cubic-bezier(.2,1.6,.4,1) both}
-.king span{font-family:Georgia,serif;font-size:1.25em;color:transparent;display:inline-block;transform:rotate(-6deg)}
+.king{width:min(88vw,460px,48vh);height:auto;display:block;overflow:visible;filter:drop-shadow(0 6px 0 #3a1000) drop-shadow(0 0 16px rgba(255,200,60,.65));animation:slam .7s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes slam{from{transform:scale(3);opacity:0}to{transform:none;opacity:1}}
-.seatwrap{position:relative;width:min(64vw,300px,40vh);aspect-ratio:400/470;margin-top:6px;animation:rise .8s .2s cubic-bezier(.2,1.2,.4,1) both}
+.seatwrap{position:relative;width:min(52vw,260px,32vh);aspect-ratio:400/470;margin-top:8px;animation:rise .8s .2s cubic-bezier(.2,1.2,.4,1) both}
 @keyframes rise{from{transform:translateY(60px) scale(.8);opacity:0}}
 .seatwrap .chair{width:100%;height:100%;display:block;filter:drop-shadow(0 12px 18px rgba(0,0,0,.5))}
 .seatwrap .hero{position:absolute;left:50%;top:27%;width:50%;aspect-ratio:1;overflow:hidden;transform:translateX(-50%);border-radius:50%;border:5px solid #ffd23f;background:#fff1d0;box-shadow:0 0 0 4px #7a3a00,0 8px 18px rgba(0,0,0,.4)}
 .seatwrap .hero img{width:100%;height:100%;object-fit:cover;transform:scale(1.45) translateY(4%)}
 .seatwrap .crown{position:absolute;left:50%;top:12%;width:30%;transform:translateX(-50%);animation:crown 1s .9s cubic-bezier(.3,1.5,.5,1) both;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
 @keyframes crown{from{transform:translate(-50%,-260%) rotate(-20deg);opacity:0}to{transform:translateX(-50%) rotate(-6deg)}}
-.who{font:900 clamp(34px,10vw,64px)/1.1 system-ui,"Noto Sans TC",sans-serif;color:#fff;text-align:center;margin-top:8px;-webkit-text-stroke:1.5px #b36b00;text-shadow:0 4px 0 #7a3a00,0 0 20px rgba(255,200,60,.8);animation:slam .6s 1.2s cubic-bezier(.2,1.6,.4,1) both;max-width:94vw;word-break:break-all}
+.who{font:900 clamp(36px,11vw,68px)/1.15 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff8d6;text-align:center;margin-top:2px;padding:2px 22px 6px;border-radius:18px;background:linear-gradient(90deg,transparent,rgba(160,20,40,.85) 15%,rgba(160,20,40,.85) 85%,transparent);text-shadow:3px 0 0 #6a2600,-3px 0 0 #6a2600,0 3px 0 #6a2600,0 -3px 0 #6a2600,2px 2px 0 #6a2600,-2px 2px 0 #6a2600,2px -2px 0 #6a2600,-2px -2px 0 #6a2600,0 6px 0 #3a1000,0 0 24px rgba(255,210,80,.9);animation:slam .6s .5s cubic-bezier(.2,1.6,.4,1) both;max-width:94vw;word-break:break-all}
+.who.long{font-size:clamp(28px,8vw,52px)}
+#throne .res h3{margin:0 0 4px;text-align:center}
 .sub{color:#ffe9a8;font-weight:700;margin-top:6px;text-align:center;animation:fade .5s 1.6s both}
 #throne .res{position:relative;z-index:2;margin-top:16px;background:rgba(255,250,240,.96);border-radius:18px;padding:12px 14px;width:min(560px,100%);animation:fade .5s 2.2s both}
 .rk>div{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #eadfca}
@@ -244,10 +245,38 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 @media (orientation:landscape) and (max-height:700px){
   #throne{flex-direction:row;justify-content:center;align-items:center;gap:18px;padding:8px 14px}
   .th{margin:0}
-  .king{font-size:min(15vh,96px)}
-  .seatwrap{width:min(28vw,48vh);margin-top:2px}
-  .who{font-size:min(10vh,56px);margin-top:4px}
+  .king{width:min(40vw,44vh*3)}
+  .th .seatwrap{width:min(24vw,34vh)}
+  .who{font-size:min(9vh,52px);margin-top:0}
   .sub{font-size:13px}
   #throne .res{margin:0;width:min(48vw,520px);max-height:94vh;overflow:auto}
   .rk>div{padding:4px}
 }
+
+/* 蓋牌 */
+#mycov{display:flex;align-items:center;gap:6px;font-size:13px;color:#5a4a35;background:rgba(255,253,245,.85);border-radius:999px;padding:3px 10px;--w:18px}
+#mycov .mc{display:flex;gap:2px}
+#mycov b{color:#8e24aa;font-size:15px}
+#mycov.bump,.seat .cvn.bump{animation:bumpk .5s}
+@keyframes bumpk{40%{transform:scale(1.25)}}
+.seat .cvn{font-size:11px;font-weight:800;color:#9a8a75;background:#efe4d0;border-radius:8px;padding:1px 7px;margin-top:2px;align-self:flex-start}
+#stage.pt .seat .cvn,#stage.ls .seat .cvn{align-self:center}
+.seat .cvn.on{background:#8e24aa;color:#fff}
+.cd.mini b{font-size:9px!important}.cd.mini i{display:none}.cd.mini u{font-size:11px!important}
+#hand .cd.cv{box-shadow:0 0 0 3px #b04ad0,0 4px 10px rgba(0,0,0,.3)}
+#hand .cd.cv.sel{box-shadow:0 0 0 4px #8e24aa,0 10px 20px rgba(0,0,0,.4)}
+.btn.cvb{background:linear-gradient(#b04ad0,#7b1fa2);box-shadow:0 3px 0 #4a0f63}
+/* 拖拉 */
+#hand .cd{touch-action:none}
+#hand .cd.drag{opacity:.25}
+.ghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;transition:filter .15s}
+.ghost .cd{box-shadow:0 16px 30px rgba(0,0,0,.45)}
+.ghost.go .cd{box-shadow:0 0 0 4px #ffd23f,0 16px 30px rgba(0,0,0,.45)}
+#board.drop{box-shadow:0 0 0 5px #ffd23f,0 10px 24px rgba(60,35,10,.45),inset 0 0 0 4px #8a5a2c}
+#ask{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;background:rgba(30,10,40,.45);padding:12px}
+#ask .ak{background:#fffaf0;border-radius:20px;padding:16px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5);border:3px solid #b04ad0;max-width:340px;animation:pop .2s ease-out both}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+#ask .t{font-size:20px;font-weight:900;color:#7b1fa2;margin-bottom:8px}
+#ask .cd.big{--w:84px;margin:0 auto;transform:rotate(-4deg)}
+#ask p{margin:10px 0 0;line-height:1.5}
+#ask p b{color:#8e24aa;font-size:18px}

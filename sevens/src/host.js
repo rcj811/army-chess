@@ -34,7 +34,7 @@ export class Host {
   auto(i) {
     const st = this.st, v = viewFor(st, i), s = st.seats[i];
     const a = aiAct(v, s.ai ? s.level || st.cfg.level : 'normal');
-    if (!a || !act(st, i, a)) act(st, i, { a: 'pass', step: st.step });
+    if (!a || !act(st, i, a)) { const o = v.opt || {}; act(st, i, o.play ? { a: 'play', k: o.play[0], step: st.step } : { a: 'cover', k: v.hand[0], step: st.step }); }
   }
   // 玩家的動作。步數不符（重送、太晚）會被忽略，所以重送很安全
   action(i, a) {
