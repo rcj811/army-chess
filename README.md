@@ -141,3 +141,11 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 背景夜市攤和實體球圖由 `node scripts/bingo-stall/render.mjs` 產生（程式建模，原創造型）
 - 測試：`node bingo/test/rules.test.mjs`、`node bingo/test/net.test.mjs`；本機多人：網址加 `?net=local` 開多個分頁
 - 字型：WDXL Lubrifont TC、Bowlby One（SIL OFL 1.1），重新產生用 `scripts/bg-font.py`
+
+## 來客數限制（整個桌遊俱樂部）
+
+- 大廳和每款遊戲（陸軍棋、西瓜棋、山水象棋、方塊領地、賓果、麻將、變色大戰）在登入後會檢查「同時在線人數」，超過上限就顯示「客滿」畫面，20 秒自動重試；已經進來的人不會被踢出去，管理員一律放行
+- 上限預設 80 人，管理員可在大廳會員卡下方的「👑 管理員」列，或陸軍棋後台「總覽」直接修改（存在 `config/maxOnline`）
+- 在線紀錄：`presence/{uid}/{連線}`（關網頁自動刪除，2.5 分鐘沒心跳就不算），同一人開多個分頁只算一人
+- 沒登入只玩電腦對戰的人不會連資料庫，不算人數；讀不到資料時一律放行
+- 程式：`portal/club-gate.js`（共用）、`shared/club-gate-game.js`（遊戲用）；測試：`node portal/test/gate.test.mjs`

@@ -4,6 +4,7 @@ import { LEVELS } from './ai.js';
 import { Scene3D } from './scene.js';
 import { sfx, sound, startAmbience } from './audio.js';
 import { createOnline } from '../../shared/online.js';
+import { gateGame } from '../../shared/club-gate-game.js';
 
 const $ = id => document.getElementById(id);
 const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
@@ -344,3 +345,6 @@ window.__wm.screenOf = (pt) => {
   const r = s.renderer.domElement.getBoundingClientRect();
   return [r.left + (P.x + 1) / 2 * r.width, r.top + (1 - P.y) / 2 * r.height];
 };
+
+// 桌遊俱樂部來客數限制（客滿時先擋在門口）
+gateGame('../');

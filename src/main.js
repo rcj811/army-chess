@@ -7,6 +7,7 @@ import { initCloud } from './cloud.js';
 import { takeClubData, CLUB_URL } from './club.js';
 import { sfx, unlock, setMusic, setSfx, audioPrefs, setMusicVolume, setSfxVolume, setTrack, setMood, previewTrack, currentTrack, TRACKS } from './audio.js';
 import { nickAvatar } from '../portal/avatar.js';
+import { gateGame } from '../shared/club-gate-game.js';
 document.addEventListener('pointerdown', () => unlock(), { capture: true });
 document.addEventListener('click', e => { if (e.target.closest('button')) sfx.click(); }, { capture: true });
 
@@ -1062,6 +1063,8 @@ async function showAdmin(tab = 'overview') {
       <div class="card"><h3>最近 14 天每天開了幾局</h3><div class="bars">${perDay.map((n, k) => `<div class="abar"><span class="v">${n || ''}</span><i style="height:${Math.round(n / maxDay * 100)}%"></i><span class="d">${new Date(days[k]).getMonth() + 1}/${new Date(days[k]).getDate()}</span></div>`).join('')}</div></div>
       <div class="card"><h3>評分分布</h3>${dist.map(([n, c]) => `<div class="dist"><span>${n} ★</span><i style="width:${fbs.length ? c / fbs.length * 100 : 0}%"></i><span>${c}</span></div>`).join('')}</div>
       <div class="card"><h3>最新留言</h3>${fbs.slice(0, 5).map(fbItem).join('') || '<p class="small">還沒有人留言。</p>'}</div>
+      <div class="card stack"><h3>🎪 桌遊俱樂部來客數</h3><p class="small">同時在線超過上限時，新來的人會先看到「客滿」，有人離開才能進來（管理員不受限制）。整個桌遊俱樂部（大廳＋所有遊戲）一起算。</p>
+        <div class="row wrap"><span>目前在線 <b id="clubNow">…</b> 人</span><label>同時上限 <input id="clubMax" type="number" min="1" max="1000" style="width:6em"> 人</label><button class="primary sm" id="clubSave">儲存</button></div></div>
       <div class="card stack danger"><h3>🗑️ 清除紀錄</h3><p class="small">清除後無法復原。管理員身分不會被清掉。</p>
         <div class="row wrap"><button class="ghost" data-clear="games">清除對局紀錄（${games.length} 局）</button><button class="ghost" data-clear="feedback">清除留言（${fbs.length} 則）</button><button class="ghost" data-clear="users">清除玩家資料（${users.length} 人）</button><button class="primary" data-clear="all">全部清除</button></div></div>`;
   if (tab === 'feedback') body += `<div class="card">${fbs.map(fbItem).join('') || '<p class="small">還沒有人留言。</p>'}</div>`;
@@ -1069,6 +1072,16 @@ async function showAdmin(tab = 'overview') {
   if (tab === 'games') body += `<div class="card ascroll"><table class="atable"><tr><th>開始</th><th>玩家</th><th>方式</th><th>玩法</th><th>對手</th><th>結果</th><th>手數</th><th>下了多久</th></tr>${games.slice(0, 300).map(g => `<tr><td>${dstr(g.t)}</td><td>${esc(g.name)}</td><td>${g.mode === 'online' ? '連線房間' : '本機'}</td><td>${g.rule === 'flip' ? '翻棋' : '暗棋'}</td><td>${g.opp ? esc(g.opp.split(',').map(LV).join('、')) : (g.humans === 2 ? '真人' : '')}</td><td>${g.end ? (g.won ? '🏆 獲勝' : `${esc(g.winner || '')}${g.winner === '和棋' ? '' : ' 贏'}`) : (g.last && Date.now() - g.last < 30 * 60000 ? '進行中' : g.t && Date.now() - g.t < 30 * 60000 ? '進行中' : '沒下完')}</td><td>${g.rounds || '—'}</td><td>${g.end ? Math.max(1, Math.round((g.end - g.t) / 60000)) + ' 分' : '—'}</td></tr>`).join('')}</table>${games.length > 300 ? '<p class="small">只顯示最近 300 局</p>' : ''}</div>`;
   frame(body);
   document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => showAdmin(b.dataset.at));
+  const $c = id => document.getElementById(id);
+  if ($c('clubMax')) {
+    G.cloud.clubLimit().then(l => { $c('clubNow').textContent = l.count; $c('clubMax').value = l.max; }).catch(e => { $c('clubNow').textContent = '讀取失敗'; console.error(e); });
+    $c('clubSave').onclick = async () => {
+      const v = Math.floor(+$c('clubMax').value);
+      if (!(v >= 1 && v <= 1000)) { alert('上限要在 1～1000 之間'); return; }
+      try { await G.cloud.setClubLimit(v); $c('clubSave').textContent = '已儲存 ✔'; setTimeout(() => { if ($c('clubSave')) $c('clubSave').textContent = '儲存'; }, 1500); }
+      catch (e) { alert('儲存失敗：' + (e.message || e)); }
+    };
+  }
   const CLR = { games: ['games'], feedback: ['feedback'], users: ['users'], all: ['games', 'feedback', 'users'] };
   const CLR_NAME = { games: '所有對局紀錄', feedback: '所有留言', users: '所有玩家資料', all: '所有對局紀錄、留言和玩家資料' };
   document.querySelectorAll('[data-clear]').forEach(b => b.onclick = async () => {
@@ -1111,3 +1124,6 @@ function openAudio() {
 }
 
 boot();
+
+// 桌遊俱樂部來客數限制（客滿時先擋在門口）
+gateGame('https://rcj-boardgame-club.web.app/');

@@ -68,8 +68,21 @@
         }
       }
     },
+    "presence": {
+      ".read": "auth != null",
+      "$uid": {
+        "$conn": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+        }
+      }
+    },
     "config": {
       ".read": "auth != null",
+      "maxOnline": {
+        ".write": "auth != null && root.child('config/admin').val() === auth.uid",
+        ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000"
+      },
       "admin": {
         ".write": "auth != null && !data.exists() && auth.token.firebase.sign_in_provider === 'google.com'",
         ".validate": "newData.val() === auth.uid"

@@ -1,6 +1,7 @@
 // 桌遊俱樂部首頁：依 games.js 自動排出遊戲架
 import { GAMES, COMING, CATS } from './games.js';
-import { initAuth, signIn, signOut, gameUrl } from './auth.js';
+import { initAuth, signIn, signOut, gameUrl, clubIO } from './auth.js';
+import { clubGate, countOnline, maxOf, DEFAULT_MAX } from './club-gate.js';
 import { nickAvatar } from './avatar.js';
 
 const $ = id => document.getElementById(id);
@@ -32,6 +33,36 @@ function toast(t, ms = 2600) { const el = document.createElement('div'); el.clas
 
 // ===== 會員：Google 登入與暱稱 =====
 let user = null, nickEditing = false;
+// ===== 來客數限制：登入後檢查同時在線人數，客滿就先擋在門口 =====
+let gate = null, admin = null;   // admin：{ count, max }（只有管理員才有）
+async function enterClub() {
+  if (!user || gate) return;
+  const io = await clubIO().catch(e => { console.warn(e); return null; });
+  if (!io) return;
+  gate = clubGate(io, { uid: user.uid, onStatus: s => { if (s.admin && !admin) watchAdmin(io); } });
+}
+// 管理員：大廳顯示目前在線人數，可以直接改上限
+function watchAdmin(io) {
+  admin = { count: 0, max: DEFAULT_MAX, io };
+  io.watch('presence', v => { admin.count = countOnline(v, io.now(), null); drawAdmin(); });
+  io.watch('config/maxOnline', v => { admin.max = maxOf(v); drawAdmin(); });
+}
+function drawAdmin() {
+  let el = $('clubAdmin');
+  if (!admin || !user) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'clubAdmin'; el.className = 'club-admin'; }
+  const card = $('player'); if (el.parentNode !== card) card.appendChild(el);
+  if (el.contains(document.activeElement)) { el.querySelector('.ca-now').textContent = admin.count; return; }
+  el.innerHTML = `<span class="ca-t">👑 管理員</span><span>目前在線 <b class="ca-now">${admin.count}</b> 人</span><label>同時上限 <input id="caMax" type="number" min="1" max="1000" value="${admin.max}"> 人</label><button class="mini ok" id="caSave" type="button">儲存</button>`;
+  const save = async () => {
+    const v = Math.floor(+$('caMax').value);
+    if (!(v >= 1 && v <= 1000)) { toast('上限要在 1～1000 之間'); return; }
+    try { await admin.io.set('config/maxOnline', v); blip(880); toast(`同時在線上限改成 ${v} 人`); $('caMax').blur(); }
+    catch (e) { console.error(e); toast('儲存失敗：' + (e.message || e)); }
+  };
+  $('caSave').onclick = save;
+  $('caMax').onkeydown = e => { if (e.key === 'Enter') save(); };
+}
 const NICK_A = ['快樂', '無敵', '神算', '閃電', '幸運', '飛天', '雷霆', '常勝', '超級', '酷炫'];
 const NICK_B = ['玩家', '棋王', '大富翁', '司令', '骰子王', '小兵', '軍師', '冠軍', '高手', '旅人'];
 const avHTML = n => { const a = nickAvatar(n); return `<span class="av nickav${[...a.text].length > 1 ? ' two' : ''}" style="background:${a.color}" title="${esc(n)}">${esc(a.text)}</span>`; };
@@ -49,7 +80,7 @@ function drawPlayer(err = '') {
       const b = $('glogin'); b.disabled = true; blip(700);
       try {
         const u = await signIn(); if (!u) return;
-        user = u;
+        user = u; enterClub();
         if (!getNick()) store.set('nick', (u.name || '').slice(0, 12) || NICK_A[Math.floor(Math.random() * 10)] + NICK_B[Math.floor(Math.random() * 10)]);
         fanfare(); drawPlayer(); toast(`歡迎，${getNick() || user.name}！`);
         const r = $('player').getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + 30);
@@ -70,7 +101,8 @@ function drawPlayer(err = '') {
   el.innerHTML = `<div class="pl-row">${avHTML(nick || user.name)}
       <div class="pl-hi">${hi}<span>${esc(user.email)}・進遊戲會自動登入</span></div>
       <button class="btn ghost" id="logout" type="button">登出</button></div>`;
-  $('logout').onclick = async () => { if (!confirm('確定要登出嗎？')) return; await signOut(); user = null; nickEditing = false; drawPlayer(); };
+  drawAdmin();
+  $('logout').onclick = async () => { if (!confirm('確定要登出嗎？')) return; await signOut(); user = null; nickEditing = false; drawPlayer(); location.reload(); };
   if (!editing) { $('nickedit').onclick = () => { nickEditing = true; blip(700); drawPlayer(); const i = $('nick'); i.focus(); i.select(); }; return; }
   const save = () => { const v = $('nick').value.trim(); if (!v) { toast('暱稱不能空白'); return; } store.set('nick', v); nickEditing = false; blip(880); toast('暱稱已儲存，進遊戲會自動帶入'); drawPlayer(); };
   $('nicksave').onclick = save;
@@ -236,7 +268,7 @@ drawCats(); drawGrid(); drawRecent();
 // 舊版遊戲按「從桌遊俱樂部登入」會帶 ?relink= 回來
 const relink = new URLSearchParams(location.search).get('relink');
 initAuth().then(r => {
-  user = r.user; drawPlayer();
+  user = r.user; drawPlayer(); enterClub();
   if (relink) {   // 舊版遊戲會帶 ?relink= 回來，現在只要清掉網址就好
     history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).get('net') ? '?net=local' : ''));
   }

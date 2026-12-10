@@ -7,6 +7,7 @@ import { currentUser, googleSignIn, memoryHub } from '../../src/net.js';
 import * as A from './audio.js';
 import { papers } from './paper.js';
 import { Fortune } from './fortune.js';
+import { gateGame } from '../../shared/club-gate-game.js';
 
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev', $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -211,3 +212,6 @@ $('lights').innerHTML = `<svg viewBox="0 0 1200 90" preserveAspectRatio="none"><
 papers(); home();
 (async () => { if (invite) { const c = invite; if (await login(false).catch(() => false)) return join(c); dlg('inv', `<h2>朋友邀請你玩賓果</h2><p>房號 ${esc(c)}。登入後就會直接進房。</p><button class="btn" data-a="join" data-c="${esc(c)}" type="button">用 Google 登入並進房</button>`); return; } const l = store.get('last', null); if (l && !LOCAL && await login(false).catch(() => false)) join(l); })();
 window.__bg = { get room() { return room; }, get globe() { return globe; }, get god() { return god; }, openWin, BgRoom, confetti };
+
+// 桌遊俱樂部來客數限制（客滿時先擋在門口）
+gateGame('../');

@@ -16,8 +16,9 @@ export async function initAuth() {
     fetch('/__/firebase/init.json').then(r => (r.ok ? r.json() : Promise.reject(new Error('找不到 Firebase 設定')))),
     import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'),
   ]);
-  const a = auth.getAuth(app.initializeApp(cfg));
-  fb = { auth, a };
+  const fapp = app.initializeApp(cfg);
+  const a = auth.getAuth(fapp);
+  fb = { auth, a, fapp, cfg };
   try { await auth.getRedirectResult(a); } catch (e) { console.warn('redirect', e); }
   await new Promise(res => { const off = auth.onAuthStateChanged(a, () => { off(); res(); }); });
   return { user: toUser(a.currentUser) };
@@ -54,3 +55,40 @@ export function gameUrl(url, data) {
   return u.toString();
 }
 export const isLocal = LOCAL;
+
+// 來客數限制用的資料庫連線（登入後才連）
+export async function clubIO() {
+  if (LOCAL) return localIO();
+  if (!fb || !fb.cfg.databaseURL) return null;
+  const db = await import(FB + 'firebase-database.js');
+  const d = db.getDatabase(fb.fapp);
+  let off = 0;
+  db.onValue(db.ref(d, '.info/serverTimeOffset'), s => { off = s.val() || 0; });
+  return {
+    get: async p => (await db.get(db.ref(d, p))).val(),
+    set: (p, v) => db.set(db.ref(d, p), v),
+    watch: (p, cb) => db.onValue(db.ref(d, p), s => cb(s.val())),
+    newKey: () => db.push(db.ref(d, 'presence')).key,
+    join: async p => { const r = db.ref(d, p); await db.onDisconnect(r).remove(); await db.set(r, db.serverTimestamp()); },
+    now: () => Date.now() + off,
+    onReconnect: cb => { let was = null; db.onValue(db.ref(d, '.info/connected'), s => { const v = !!s.val(); if (v && was === false) cb(); if (was !== null || v) was = v; }); },
+  };
+}
+// 本機測試（?net=local）：資料放在 localStorage，可以開好幾個分頁模擬很多人
+function localIO() {
+  const K = 'club_fakedb';
+  const load = () => { try { return JSON.parse(localStorage.getItem(K) || '{}'); } catch { return {}; } };
+  const at = (o, p) => p.split('/').reduce((x, k) => (x == null ? undefined : x[k]), o);
+  const put = (p, v) => { const o = load(); const ks = p.split('/'); let x = o; ks.slice(0, -1).forEach(k => { x = x[k] = x[k] || {}; }); if (v === null) delete x[ks.at(-1)]; else x[ks.at(-1)] = v; localStorage.setItem(K, JSON.stringify(o)); };
+  const subs = [];
+  addEventListener('storage', e => { if (e.key === K) subs.forEach(([p, cb]) => cb(at(load(), p) ?? null)); });
+  return {
+    get: async p => at(load(), p) ?? null,
+    set: async (p, v) => { put(p, v); subs.forEach(([q, cb]) => cb(at(load(), q) ?? null)); },
+    watch: (p, cb) => { subs.push([p, cb]); cb(at(load(), p) ?? null); },
+    newKey: () => Math.random().toString(36).slice(2, 10),
+    join: async p => { put(p, Date.now()); addEventListener('pagehide', () => put(p, null)); },
+    now: () => Date.now(),
+    onReconnect: () => {},
+  };
+}

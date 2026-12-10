@@ -5,6 +5,7 @@
 //   games/{id}          每一局的紀錄：誰、單機或連線、幾個真人／電腦、開始與結束時間、輪數、是否獲勝
 //   feedback/{id}       留言評分（只有管理員看得到）
 import { getFirebase } from './net.js';
+import { countOnline, maxOf } from '../portal/club-gate.js';
 
 const now = () => Date.now();
 
@@ -58,6 +59,9 @@ async function firebaseCloud() {
       const [users, games, feedback] = await Promise.all([get('users'), get('games'), get('feedback')]);
       return { users: users || {}, games: games || {}, feedback: feedback || {} };
     },
+    // 桌遊俱樂部來客數：目前在線人數與同時上限
+    async clubLimit() { const [p, m] = await Promise.all([get('presence'), get('config/maxOnline')]); return { count: countOnline(p, Date.now(), null), max: maxOf(m) }; },
+    setClubLimit: v => db.set(r('config/maxOnline'), v),
     deleteFeedback: id => db.remove(r(`feedback/${id}`)),
     clearAll: what => Promise.all(what.map(k => db.remove(r(k)))),   // 管理員清除紀錄：games、feedback、users
   };
@@ -101,6 +105,8 @@ function localCloud() {
     async sendFeedback(f) { const v = load(); v.feedback = v.feedback || {}; v.feedback[id()] = { uid: c.user.uid, name: c.user.name, email: c.user.email, t: now(), ...f }; save(v); },
     async adminData() { const v = load(); if ((v.config || {}).admin !== c.user.uid) throw new Error('PERMISSION_DENIED'); return { users: v.users || {}, games: v.games || {}, feedback: v.feedback || {} }; },
     async deleteFeedback(k) { const v = load(); delete v.feedback[k]; save(v); },
+    async clubLimit() { const v = load(); return { count: 0, max: maxOf((v.config || {}).maxOnline) }; },
+    async setClubLimit(m) { const v = load(); v.config = v.config || {}; v.config.maxOnline = m; save(v); },
     async clearAll(what) { const v = load(); for (const k of what) delete v[k]; save(v); },
   };
   return c;

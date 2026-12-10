@@ -5,6 +5,7 @@ import { drawBlock } from './draw.js';
 import { startBackground } from './bg.js';
 import { sfx, sound, startMusic } from './audio.js';
 import { createOnline } from '../../shared/online.js';
+import { gateGame } from '../../shared/club-gate-game.js';
 
 const $ = id => document.getElementById(id);
 const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
@@ -676,3 +677,6 @@ openMenu();
 online.autoResume().then(ok => { if (ok) $('menu').hidden = true; });
 if (location.hash === '#auto') { cfg.mode = 'watch'; cfg.fast = true; $('menu').hidden = true; startGame(); }
 window.__bk = { get g() { return g; }, get sel() { return sel; }, cfg, pick, rotate, flip, confirmPlace, setPos, placement: () => sel && placement(sel), genMoves: () => genMoves(g), doMove };
+
+// 桌遊俱樂部來客數限制（客滿時先擋在門口）
+gateGame('../');

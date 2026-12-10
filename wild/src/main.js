@@ -10,6 +10,7 @@ import { Fx } from './fx.js';
 import * as A from './audio.js';
 import { fbTransport, localTransport } from '../../mahjong/src/transport.js';
 import { currentUser, googleSignIn } from '../../src/net.js';
+import { gateGame } from '../../shared/club-gate-game.js';
 
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev';
 const $ = id => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
@@ -417,3 +418,6 @@ ring(); skin(); home();
   const last = store.get('last', null); if (last) try { if (await login(false)) { if (await Room.alive(await trans(), last.code)) { if (!(await doJoin(last.code, last.pw, true))) { closeDlg(); home(); } } else { store.del('last'); home(); } } } catch { /* 之後再手動進房 */ }
 })();
 window.__wild = { get view() { return view; }, get room() { return room; }, get host() { return host; }, pref, solo, Room, fx, hand, onView };
+
+// 桌遊俱樂部來客數限制（客滿時先擋在門口）
+gateGame('../');

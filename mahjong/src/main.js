@@ -12,6 +12,7 @@ import { LEVELS, aiAct } from './ai.js';
 import { DEFAULT_CFG } from './game.js';
 import * as A from './audio.js';
 import { Cine } from './cine.js';
+import { gateGame } from '../../shared/club-gate-game.js';
 
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev';
 const $ = id => document.getElementById(id);
@@ -406,3 +407,6 @@ skin(); layout(); showcase(); home(); loop();
   const last = store.get('last', null); if (last) { try { if (await login(false)) { const t = await trans(); if (await MjRoom.alive(t, last.code)) await doJoin(last.code, last.pw, true).then(ok => { if (!ok) closeDlg(); }); else { store.del('last'); home(); } } } catch { /* 之後再手動進房 */ } }
 })();
 window.__mj = { tb, skin, get view() { return view; }, get room() { return room; }, get host() { return host; }, A, cine, celebrate, onView, MjRoom, solo, pref };
+
+// 桌遊俱樂部來客數限制（客滿時先擋在門口）
+gateGame('../');
