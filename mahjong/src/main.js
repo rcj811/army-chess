@@ -19,12 +19,13 @@ const store = { get(k, d) { try { const v = localStorage.getItem('mj_' + k); ret
 const params = new URLSearchParams(location.search), LOCAL = params.get('net') === 'local';
 function toast(t, ms = 2600) { const e = document.createElement('div'); e.textContent = t; $('toasts').appendChild(e); setTimeout(() => e.remove(), ms); }
 
-// ---------- 大廳帶來的登入與暱稱、邀請連結 ----------
-let clubToken = null, invite = null, nick = store.get('nick', '');
+// ---------- 大廳帶來的暱稱、邀請連結 ----------
+// 登入跟桌遊俱樂部同一個網站，大廳登入過這裡就是登入狀態；網址裡不帶任何憑證
+let invite = null, nick = store.get('nick', '');
 try { const c = JSON.parse(localStorage.getItem('club_nick') || 'null'); if (c) nick = c; } catch { /* 沒有 */ }
 {
   const m = location.hash.match(/club=([\w-]+)/);
-  if (m) try { let b = m[1].replace(/-/g, '+').replace(/_/g, '/'); b += '==='.slice((b.length + 3) % 4); const d = JSON.parse(decodeURIComponent(escape(atob(b)))); if (d.n) nick = String(d.n).slice(0, 12); if (d.t && !String(d.t).startsWith('fake:')) clubToken = d.t; } catch { /* 格式不對 */ }
+  if (m) try { let b = m[1].replace(/-/g, '+').replace(/_/g, '/'); b += '==='.slice((b.length + 3) % 4); const d = JSON.parse(decodeURIComponent(escape(atob(b)))); if (d.n) nick = String(d.n).slice(0, 12); } catch { /* 格式不對 */ }
   const p = location.hash.match(/(?:^#|&)pw=([^&]*)/), code = params.get('room'); if (code) invite = { code, pw: p ? decodeURIComponent(p[1]) : '' };
   if (!invite) try { invite = JSON.parse(sessionStorage.getItem('mj_invite') || 'null'); sessionStorage.removeItem('mj_invite'); } catch { /* 無法存取 */ }
   if (m || p || code) { const q = new URLSearchParams(location.search); q.delete('room'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
@@ -252,7 +253,6 @@ function gameMenu() {
 let T = null;
 async function login(interactive) {
   if (LOCAL) return true; let u = await currentUser(); if (u && !u.isAnonymous) return true;
-  if (clubToken) { try { await googleSignIn(clubToken); return true; } catch { clubToken = null; } }
   if (!interactive) return false; if (invite) try { sessionStorage.setItem('mj_invite', JSON.stringify(invite)); } catch { /* 無法存取 */ }
   return !!(await googleSignIn());
 }
@@ -282,8 +282,8 @@ function bindRoom(r) {
   r.on((w, x) => {
     if (room !== r) return;
     if (w === 'closed') { toast('房間已經關閉'); room = null; store.del('last'); stopAll(); exit(); return; }
-    if (w === 'view' && r.view) { if (r.meta && r.meta.status === 'playing' || r.isHost) { if (!inGame) enter(); screenNow = ''; onView(r.view); } }
-    if (w === 'meta' && r.meta) { if (r.meta.status === 'lobby') { if (inGame) { stopAll(); exit(); } lobby(); } else if (r.view && !inGame) { enter(); onView(r.view); } }
+    if (w === 'view' && r.view) { if ((r.meta && r.meta.status === 'playing') || (r.isHost && r.host)) { if (!inGame) enter(); screenNow = ''; onView(r.view); } }
+    if (w === 'meta' && r.meta) { if (r.meta.status === 'lobby') { if (inGame) { stopAll(); exit(); } lobby(); } else if (r.view && !inGame) { enter(); screenNow = ''; onView(r.view); } else if (screenNow === 'lobby') closeDlg(); }
     if (w === 'members') { for (const [u, m] of Object.entries(r.members)) { if (u !== r.uid && inGame) { if (prev[u] === true && !m.online) toast(`${m.name} 斷線了，電腦先幫他打`); if (prev[u] === false && m.online) toast(`${m.name} 回來了`); } prev[u] = !!m.online; } if (r.meta && r.meta.status === 'lobby') lobby(); }
     if (w === 'host') toast('原房主離線，已自動接手主持，牌局繼續'); if (w === 'conn') conn(); if (w === 'chat' && view && x.text[0] === '@') said(view.seats.findIndex(s => s.uid === x.uid), x.text.slice(1));
   });
@@ -294,7 +294,7 @@ function conn() { clearTimeout(connT); if (!room || room.connected) { if (!$('co
 const link = () => `${location.origin}${location.pathname}${LOCAL ? '?net=local&' : '?'}room=${room.code}#pw=${encodeURIComponent(pw)}`;
 async function copyInvite(share) { const t = `來打台灣麻將！點連結直接進房：\n${link()}\n（房號 ${room.code}・密碼 ${pw}）`; if (share && navigator.share) { try { await navigator.share({ title: '台灣麻將', text: t }); return; } catch { return; } } try { await navigator.clipboard.writeText(t); toast('邀請已複製，貼給朋友就能進來'); } catch { toast(`房號 ${room.code}，密碼 ${pw}`); } }
 function lobby() {
-  if (!room || !room.meta || room.meta.status !== 'lobby') return; const c = room.meta.cfg, ms = room.roster(), h = room.isHost; if (screenNow === 'lobby-edit') return; screenNow = 'lobby';
+  if (!room || !room.meta || room.meta.status !== 'lobby' || inGame) return; const c = room.meta.cfg, ms = room.roster(), h = room.isHost; if (screenNow === 'lobby-edit') return; screenNow = 'lobby';
   const seats = []; for (let i = 0; i < c.n; i++) { const m = ms[i]; seats.push(m ? `<div><img src="${PIC[m.z] || ''}" alt=""><span>${esc(m.name)}${m.uid === room.uid ? '（你）' : ''}<small>${m.uid === room.meta.hostUid ? '房主' : '已入座'}${m.on ? '' : '・暫時離線'}</small></span></div>` : `<div class="no">空位<small>　開始時由電腦（${LEVELS[c.level]}）補上</small></div>`); }
   const html = `<div class="row" style="justify-content:space-between;margin:0"><div><small>房號</small><div class="code">${esc(room.code)}</div><small>密碼 <b>${esc(pw)}</b></small></div><div class="bts"><button class="mini" id="lC" type="button">複製邀請</button>${navigator.share ? '<button class="mini" id="lS" type="button">分享</button>' : ''}</div></div><div class="seats">${seats.join('')}</div><p>${c.n} 人・${R.find(x => x[0] === c.rounds)[1]}・${c.base} 底 ${c.tai} 台・每手 ${c.timer} 秒・${c.multi ? '一炮多響' : '攔胡'}</p>${h ? `<div class="row"><label>人數</label>${seg('n', [[4, '4 人'], [2, '2 人']], c.n)}</div>` : ''}<span class="fl">換生肖</span>${picker()}<div class="bts" style="margin-top:14px">${h ? `<button class="btn" id="lG" type="button">開始打牌${ms.length < c.n ? `（${c.n - ms.length} 位電腦）` : ''}</button>` : '<b>等房主開始…</b>'}<button class="btn alt" id="lL" type="button">離開房間</button></div>`;
   if (lobby.html === html && !$('dlg').hidden && $('lL')) return; lobby.html = html; const top = $('dlg').scrollTop; dlg(html, true); $('dlg').scrollTop = top; // 內容有變才重畫

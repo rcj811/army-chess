@@ -6,6 +6,8 @@ import { MjRoom } from '../src/room.js';
 import { aiAct } from '../src/ai.js';
 Object.assign(MjRoom.T, { HB: 300, STALE: 1500, PLAYER_STALE: 1500, GRACE: 300, LOBBY: 3000, RETRY: 120, BEAT: 60 }); MjRoom.speed = 0.01;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 加 sync：寫入當下立刻通知，跟真的 Firebase 的事件順序一樣
+if (process.argv.includes('sync')) globalThis.location = { search: '?sync=1' };
 const hub = memoryHub();
 // 每一次寫入、讀取都用 database.rules.json 檢查（node mahjong/test/net.test.mjs rules）
 let gate = null;
