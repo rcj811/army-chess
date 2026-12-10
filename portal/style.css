@@ -154,3 +154,14 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px calc(28px + env(safe-are
 
 .pl-row .nickav{color:#fff;font-weight:900;font-size:24px;text-shadow:0 1px 2px rgba(0,0,0,.35);line-height:1}
 .pl-row .nickav.two{font-size:18px;letter-spacing:-1px}
+
+.pl-hi .pen{border:0;background:none;cursor:pointer;font-size:17px;padding:0 4px;margin-left:2px;vertical-align:1px;border-radius:8px;transition:transform .15s}
+.pl-hi .pen:hover{transform:rotate(-12deg) scale(1.15);background:rgba(0,0,0,.06)}
+.pl-edit{display:flex;align-items:center;gap:5px;font-size:18px;font-weight:900;flex-wrap:nowrap;margin-bottom:2px}
+.pl-edit .lb{font-style:normal;white-space:nowrap}
+.pl-edit input{flex:1;min-width:5em;width:9em;max-width:11em;font:inherit;font-size:17px;font-weight:900;padding:3px 8px;border-radius:8px;border:2px solid #e0a325;background:#fff;color:var(--ink);outline:none}
+.pl-edit .mini{border:0;cursor:pointer;width:32px;height:32px;border-radius:8px;background:rgba(0,0,0,.08);font-size:15px;font-weight:900;color:var(--ink)}
+.pl-edit .mini.ok{background:#e0a325;color:#fff}
+.pl-hi b .nm{font-size:inherit;color:inherit;display:inline}
+.pl-edit .mini{flex:none}
+@media (max-width:520px){.pl-edit .lb{display:none}.pl-edit input{max-width:none}}
