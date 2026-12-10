@@ -13,6 +13,7 @@ export const TILES = {
   sakura: { n: '櫻花粉', face: '#fff0f4', back: '#f06a9b', desc: '粉嫩可愛' },
 };
 export const CLOTH = { green: ['#17694a', '#0d4a35', '翠綠'], blue: ['#1f4a86', '#12305e', '寶藍'], red: ['#8a2430', '#5e1520', '棗紅'], purple: ['#4b2e7a', '#2f1b52', '紫檀'] };
+const RS = 1.26; // 桌上打出的牌放大倍率
 export const TW = 1, TH = 1.36, TD = 0.74;
 const COLS = 8, ROWS = 6, P2 = Math.PI / 2;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = (x, y, z, o = 'YXZ') => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, o));
@@ -47,15 +48,18 @@ class Pool {
     this.dirty = true;
   }
   move(t, w, now) { t.tp = w.p.clone(); t.tq = w.q.clone(); t.ts = w.s || 1; t.mv = { p: t.p.clone(), q: t.q.clone(), s: t.s, t0: now + (w.delay || 0), d: w.dur || 0.26, hop: w.hop || 0 }; }
+  // 整桌牌炸飛再落回原位
+  blast(now, f) { for (const t of this.m.values()) t.bm = { t0: now + Math.hypot(t.p.x, t.p.z) * 0.012, d: 1.15 + Math.random() * 0.5, y: (5 + Math.random() * 9) * f, x: t.p.x * (0.2 + Math.random() * 0.5) * f, z: t.p.z * (0.2 + Math.random() * 0.5) * f, a: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), n: 1 + Math.floor(Math.random() * 3) }; }
   update(now) {
-    const M = new THREE.Matrix4(), S = new THREE.Vector3(), C = new THREE.Color(); let act = this.dirty;
-    for (const t of this.m.values()) if (t.mv) { act = true; break; }
+    const BP = new THREE.Vector3(), BQ = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), C = new THREE.Color(); let act = this.dirty;
+    for (const t of this.m.values()) if (t.mv || t.bm) { act = true; break; }
     if (!act) return false; this.dirty = false; let i = 0, j = 0;
     for (const t of this.m.values()) {
       let hide = false;
       if (t.mv) { const v = t.mv, x = (now - v.t0) / v.d; hide = x < 0 && v.wait; if (x >= 1) { t.p.copy(t.tp); t.q.copy(t.tq); t.s = t.ts; t.mv = null; } else if (x > 0) { const e = ease(x); t.p.lerpVectors(v.p, t.tp, e); t.p.y += Math.sin(Math.PI * e) * v.hop; t.q.slerpQuaternions(v.q, t.tq, e); t.s = v.s + (t.ts - v.s) * e; } }
       if (hide || i >= this.max) continue;
-      M.compose(t.p, t.q, S.setScalar(t.s)); this.body.setMatrixAt(i, M); C.set(TINT[t.tint]); this.body.setColorAt(i++, C);
+      let P = t.p, K = t.q; if (t.bm) { const b = t.bm, x = (now - b.t0) / b.d; if (x >= 1) t.bm = null; else if (x > 0) { const s = Math.sin(Math.PI * x); P = BP.set(t.p.x + b.x * s, t.p.y + b.y * 4 * x * (1 - x), t.p.z + b.z * s); K = BQ.setFromAxisAngle(b.a, x * b.n * Math.PI * 2).multiply(t.q); } }
+      M.compose(P, K, S.setScalar(t.s)); this.body.setMatrixAt(i, M); C.set(TINT[t.tint]); this.body.setColorAt(i++, C);
       if (t.k >= 0) { this.face.setMatrixAt(j, M); this.uv.setXY(j, t.k % COLS, ROWS - 1 - Math.floor(t.k / COLS)); this.face.setColorAt(j++, C); }
     }
     this.body.count = i; this.face.count = j; this.body.instanceMatrix.needsUpdate = this.face.instanceMatrix.needsUpdate = this.uv.needsUpdate = true; this.body.instanceColor.needsUpdate = this.face.instanceColor.needsUpdate = true;
@@ -115,7 +119,7 @@ export class Table {
     const box = new THREE.Mesh(new RoundedBoxGeometry(5, 0.5, 5, 3, 0.2), new THREE.MeshPhysicalMaterial({ color: '#15171c', roughness: 0.3, clearcoat: 1 })); box.position.y = 0.2; box.receiveShadow = true; box.castShadow = true; s.add(box);
     const top = new THREE.Mesh(new THREE.PlaneGeometry(4.7, 4.7), new THREE.MeshBasicMaterial({ map: this.dt, transparent: true, toneMapped: false })); top.rotation.x = -P2; top.position.y = 0.46; s.add(top);
     this.dice = [0, 1, 2].map(i => { const o = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.62, 0.62, 3, 0.1), diceMats()); o.visible = false; o.castShadow = true; s.add(o); return o; });
-    this.pool = new Pool(s, 160);
+    this.pool = new Pool(s, 190);
     // 指向最後一張打出的牌
     this.mark = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.65, 4), new THREE.MeshBasicMaterial({ color: '#ffd23e' })); this.mark.rotation.x = Math.PI; this.mark.visible = false; s.add(this.mark);
     // 自己的手牌（獨立一層）
@@ -135,19 +139,25 @@ export class Table {
     this.w = w; this.h = h; this.pr = Math.min(window.devicePixelRatio || 1, this.maxPR); this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false);
     const a = w / h; this.cam.aspect = a; this.hcam.aspect = a;
     // 坐在桌邊的視角：看得到對面的臉，也看得到自己面前的牌；螢幕較方時加大視野，左右牌才不會被切掉
-    this.base = V(0, 15.6, 27); this.at = V(0, 0, a > 1.9 ? 0.4 : -1.2); this.cam.fov = 2 * Math.atan(Math.max(Math.tan(20 * Math.PI / 180), 0.64 / a)) * 180 / Math.PI; this.cam.updateProjectionMatrix();
+    this.base = V(0, 15.6, 27); this.cam.fov = 2 * Math.atan(Math.max(Math.tan(20 * Math.PI / 180), 0.64 / a)) * 180 / Math.PI; this.cam.updateProjectionMatrix();
     // 手牌層：17 張＋間距剛好放滿寬度，但高度不超過畫面 25%
-    const unitsW = 18.3, needH = Math.max(unitsW / a, TH / 0.215); this.hH = needH; const dist = 40, cy = needH / 2 - TH * 0.62; this.hcam.fov = 2 * Math.atan(needH / 2 / dist) * 180 / Math.PI; this.hcam.position.set(0, cy + 6, dist); this.hcam.lookAt(0, cy, 0); this.hcam.updateProjectionMatrix(); this.hcam.updateMatrixWorld();
+    const unitsW = (this.handN || 17) * 1.02 + 0.62, needH = Math.max(unitsW / a, TH / 0.2); const dist = 40, cy = needH / 2 - TH * 0.62; this.hcam.fov = 2 * Math.atan(needH / 2 / dist) * 180 / Math.PI; this.hcam.position.set(0, cy + 6, dist); this.hcam.lookAt(0, cy, 0); this.hcam.updateProjectionMatrix(); this.hcam.updateMatrixWorld();
+    // 鏡頭往下看到自己面前的牌剛好不被手牌擋住為止
+    const top = this.hp(0, 0.78).y; this.cam.position.copy(this.base);
+    for (let z = -1.2; z <= 5; z += 0.2) { this.at = V(0, 0, z); this.cam.lookAt(this.at); this.cam.updateMatrixWorld(); if (this.screen(V(0, 0, 10.8)).y <= top) break; }
     this.slow = 0; this.pool.dirty = true;
   }
+  // 吃碰之後手牌變少，剩下的牌就放大
+  fitHand(n) { if (n === this.handN) return false; this.handN = n; return true; }
   // 相對位置：0 自己、1 右（下家）、2 對面、3 左
   rel(s) { const d = (s - this.v.you + this.v.n) % this.v.n; return this.v.n === 2 ? d * 2 : d; }
   place(r, x, z, y = 0) { const a = r * P2; return V(x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a)); }
   flat(r, turn = 0) { return new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * P2, 0)).multiply(Q(-P2, 0, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), turn * P2)); }
   stand(r) { return Q(-0.12, r * P2, 0); }
-  riverPos(r, i) { const n = 8, row = Math.min(3, Math.floor(i / n)), c = i - row * n; return this.place(r, (c - 3.5) * 1.04, 4.75 + row * 1.42, TD / 2); }
+  // 打出的牌：四人每排 6 張、兩人每排 10 張，第三排滿了就往右接
+  riverPos(r, i) { const n = this.v.n === 2 ? 10 : 6, row = Math.min(2, Math.floor(i / n)), c = i - row * n; return this.place(r, (c - (n - 1) / 2) * RS * 1.03, 4.78 + row * RS * 1.39, TD / 2 * RS); }
   seatChars(v) {
-    v.seats.forEach((s, i) => { const r = this.rel(i); if (r === 0) return; const c = this.ch[i]; if (c && c.k === s.z && c.r === r) return; if (c) this.s.remove(c.o); const n = new Character(s.z); n.r = r; const p = this.place(r, 0, 18.2, -0.9); n.o.position.copy(p); n.o.rotation.y = r * P2 + Math.PI; n.o.scale.setScalar(r === 2 ? 1.22 : 1.18); this.s.add(n.o); this.ch[i] = n; });
+    v.seats.forEach((s, i) => { const r = this.rel(i); if (r === 0) return; const c = this.ch[i]; if (c && c.k === s.z && c.r === r) return; if (c) this.s.remove(c.o); const n = new Character(s.z); n.r = r; const p = this.place(r, 0, 18.2, -0.9); n.o.position.copy(p); n.o.rotation.y = r * P2 + Math.PI; n.o.scale.setScalar(r === 2 ? 1.08 : 1.18); this.s.add(n.o); this.ch[i] = n; });
     this.ch.forEach((c, i) => { if (c && (i >= v.n || this.rel(i) === 0)) { this.s.remove(c.o); this.ch[i] = null; } });
     this.r.shadowMap.needsUpdate = true;
   }
@@ -156,15 +166,15 @@ export class Table {
     const hi = this.hiK;
     for (let s = 0; s < v.n; s++) {
       const r = this.rel(s), handFrom = { p: this.place(r, 0, 12.2, 1.6), q: this.stand(r), s: r === 0 ? 1.2 : 1 };
-      v.river[s].forEach((x, i, arr) => { if (x.c) return; const vis = arr.slice(0, i).filter(y => !y.c).length; want[`r${s}_${i}`] = { p: this.riverPos(r, vis), q: this.flat(r, x.t ? 1 : 0), k: x.k, from: handFrom, hop: 2.2, dur: 0.24, tint: hi === x.k ? 1 : 0 }; });
+      v.river[s].forEach((x, i, arr) => { if (x.c) return; const vis = arr.slice(0, i).filter(y => !y.c).length; want[`r${s}_${i}`] = { p: this.riverPos(r, vis), q: this.flat(r, x.t ? 1 : 0), s: RS, k: x.k, from: handFrom, hop: 2.2, dur: 0.24, tint: hi === x.k ? 1 : 0 }; });
       // 吃碰槓：右邊開始往左排；花牌在左邊
-      let x = r === 3 ? 10.4 : 13.1; const zz = r === 0 ? 9.75 : 10.25, sc = 0.98;
+      let x = r === 3 ? 10.4 : 13.1; const zz = r === 0 ? 9.95 : 10.1, sc = 1.2;
       v.melds[s].forEach((m, i) => {
         const n4 = m.tiles.length === 4, n = 3; x -= n * sc * 1.02; const bx = x + sc * 0.51;
         m.tiles.forEach((k, j) => { const p4 = n4 && j === 3, down = m.t === 'ankan' && !p4; const p = this.place(r, bx + (p4 ? 1 : j) * sc * 1.02, zz, TD / 2 * sc + (p4 ? TD * sc : 0)); const src = v.lastDiscard ? this.place(this.rel(m.from ?? s), 0, 5.5, 1) : this.place(r, 0, 12, 1); want[`m${s}_${i}_${j}`] = { p, q: down ? new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * P2, 0)).multiply(Q(P2, 0, 0)) : this.flat(r), s: sc, k: down ? -1 : k, from: { p: m.got === k && j === (m.t === 'chi' ? 1 : 2) ? src : this.place(r, (j - 1) * 1.2, 12, 1.4), q: this.stand(r), s: 1 }, dur: 0.36, hop: 0.8, tint: hi === k ? 1 : 0 }; });
         x -= 0.28;
       });
-      v.flowers[s].forEach((k, i) => { const fs = 0.82, fx = [-7.4, -8.3, -12.9, -12.9][r], p = v.melds[s].length > 3 ? this.place(r, fx + i * fs * 1.03, r === 0 ? 8.4 : 8.9, TD / 2 * fs) : this.place(r, fx + i * fs * 1.03, zz + 0.1, TD / 2 * fs); want[`f${s}_${i}`] = { p, q: this.flat(r), s: fs, k, from: handFrom, hop: 1.5, dur: 0.4, delay: snap ? 0 : i * 0.05 }; });
+      v.flowers[s].forEach((k, i) => { const fx = [-8.6, -8.2, -12.9, -12.9][r], fit = (x - fx - 0.2) / (v.flowers[s].length * 1.03), row2 = fit < 0.6, fs = row2 ? 0.72 : Math.min(1.02, fit), p = this.place(r, fx + i * fs * 1.03, row2 ? zz - 1.5 : zz + 0.1, TD / 2 * fs); want[`f${s}_${i}`] = { p, q: this.flat(r), s: fs, k, from: handFrom, hop: 1.5, dur: 0.4, delay: snap ? 0 : i * 0.05 }; });
       if (r !== 0) {
         const h = v.hands[s], n = Array.isArray(h) ? h.length : h, w = n * 1.02, off = (v.melds[s].length ? -0.2 : 0);
         for (let i = 0; i < n; i++) { const px = (i - (n - 1) / 2) * 1.02 + off; want[`h${s}_${i}`] = end && Array.isArray(h) ? { p: this.place(r, px, 12.35, TD / 2), q: this.flat(r), k: h[i], dur: 0.4, delay: i * 0.015 } : { p: this.place(r, px, 12.5, TH / 2), q: this.stand(r), k: -1, from: { p: V(0, 2, 0), q: this.stand(r) }, delay: (opt.deal ? Math.floor(i / 4) * 0.22 + r * 0.05 : 0), dur: 0.3 }; }
@@ -201,6 +211,7 @@ export class Table {
     this.dt.needsUpdate = true;
   }
   roll(d) { this.dr = { t: this.now, d }; this.dice.forEach(o => { o.visible = true; }); }
+  blast(f) { this.pool.blast(this.now, f); }
   act(s, mood, d) { const c = this.ch[s]; if (c) c.play(mood, d); }
   look(s) { this.ch.forEach((c, i) => { if (!c) return; if (i === s || s == null) { c.look = 0; return; } const d = (this.rel(s) - c.r + 4) % 4; c.look = d === 1 ? -0.5 : d === 3 ? 0.5 : 0; }); }
   burst(s, el, big) {
@@ -216,7 +227,7 @@ export class Table {
     if (this.pool.update(now)) this.r.shadowMap.needsUpdate = true; this.hand.update(now);
     this.fc = (this.fc || 0) + 1; if (this.fc % 3 === 0) this.r.shadowMap.needsUpdate = true;
     for (const c of this.ch) if (c) c.update(dt);
-    if (this.mark.visible && this.markP) { this.mark.position.set(this.markP.x, 1.5 + Math.sin(now * 5) * 0.18, this.markP.z); this.mark.rotation.y = now * 2; }
+    if (this.mark.visible && this.markP) { this.mark.position.set(this.markP.x, 1.75 + Math.sin(now * 5) * 0.18, this.markP.z); this.mark.rotation.y = now * 2; }
     if (this.dr) { const t = now - this.dr.t; this.dice.forEach((o, i) => { const q = Math.min(1, t / 0.9), e = ease(q); o.position.set((i - 1) * 1.1 * e, 0.8 + Math.abs(Math.sin(q * 9)) * 2.6 * (1 - q), 0.2 * (i - 1) * e); const f = FACE[this.dr.d[i]]; o.quaternion.setFromEuler(new THREE.Euler(f[0] + (1 - e) * 14, (1 - e) * 9 + i, f[2] + (1 - e) * 11)); if (q >= 1) o.quaternion.copy(Q(0, i * 0.7, 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...f))); if (t > 2.4) o.visible = false; }); if (t > 2.4) this.dr = null; }
     if (this.ps.length || this.pAlive) { this.pAlive = this.ps.length > 0; this.ps = this.ps.filter(p => (p.t += dt) < p.l); for (let i = 0; i < this.pn; i++) { const p = this.ps[i]; if (!p) { this.pp[i * 3 + 1] = -99; continue; } p.v.y -= p.g * dt; p.p.addScaledVector(p.v, dt); if (p.w) p.p.x += Math.sin(p.t * 9 + i) * dt * p.w; if (p.p.y < 0.1) { p.p.y = 0.1; p.v.y *= -0.3; } const f = 1 - p.t / p.l; this.pp.set([p.p.x, p.p.y, p.p.z], i * 3); this.pc.set([p.c.r * f, p.c.g * f, p.c.b * f], i * 3); } this.pts.geometry.attributes.position.needsUpdate = this.pts.geometry.attributes.color.needsUpdate = true; }
     if (this.rt) { const t = (now - this.rt.t) / 0.7; if (t >= 1) { this.ring.visible = false; this.rt = null; } else { this.ring.scale.setScalar(1 + ease(t) * this.rt.b); this.ring.material.opacity = (1 - t) * 0.5; } }

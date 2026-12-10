@@ -122,6 +122,8 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 連線（`src/room.js`）：每 6 秒報平安；斷線、鎖屏由電腦代打，回來自動交還；完整牌局存在 `mj/{房號}/{密碼雜湊}/hostState`，主持人不見時由下一位在線玩家的裝置自動接手；動作帶步數、沒回應自動重送；資料庫規則確保只讀得到自己的手牌
 - 檔案：`tiles.js` 牌、`hand.js` 胡牌與向聽、`score.js` 算台、`game.js` 牌局引擎、`ai.js` 電腦、`host.js` 主持、`room.js` 房間、`scene.js` 牌桌、`zodiac.js` 生肖、`audio.js` 聲音、`main.js` 畫面
 - 測試：`node mahjong/test/rules.test.mjs`；連線加資料庫規則：`node mahjong/test/net.test.mjs rules`；難度比較：`node mahjong/test/rules.test.mjs sim 100 hard,normal,easy,normal`
+- 胡牌大特效 `src/cine.js`：水海嘯、火火山、土天崩地裂、木龍捲風、金萬劍，胡／自摸演出不同；設定可關、點畫面可跳過
+- 配樂：平常過年喜慶曲，有人報聽或自己聽牌時切換成緊張曲（`scripts/mj-music.py` 產生，原創）；特效聲 `scripts/mj-big.py`
 - 素材產生：`scripts/mj-tiles.py`（牌面）、`scripts/mj-sfx.py`（音效）、`scripts/mj-brush.py`（毛筆字）、`scripts/mj-voice.py`（語音）
 - 參考的 GitHub 專案：datamllab/rlcard、EndlessCheng/mahjong-helper、yuanfengyun/q_algorithm、Equim-chan/Mortal、lonng/nanoserver（只參考做法，程式自行撰寫）
 - 牌面素材：FluffyStuff/riichi-mahjong-tiles（CC0）、lietxia/mahjong_graphic、zddd312/mahjong-tiles（M+ 字型授權）；語音 Kokoro-82M（Apache 2.0）；音效 Kenney Casino Audio（CC0）與 ESC-50 中標示 CC0 的 Freesound 錄音；字型 Yuji Boku（SIL OFL 1.1）
