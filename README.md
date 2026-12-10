@@ -110,3 +110,18 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 電腦：評分參考 GitHub christian-oudard/blokus 的機器人（先放大塊、往中央搶地、邊的利用率），再加上「自己的角」與「堵住對手的角」；大師多想一步對手的最佳回應
 - 檔案：`blocks/src/rules.js` 規則、`ai.js` 電腦、`main.js` 畫面流程
 - 測試：`node blocks/test/rules.test.mjs`；難度比較：`node blocks/test/sim.mjs 20 hard normal`（加第四個參數 4 = 四人）
+
+## 台灣麻將（/mahjong/）
+
+台灣十六張麻將：網址 `rcj-boardgame-club.web.app/mahjong/`。第一人稱 3D 牌桌、12 生肖角色與語音、六組牌面、四色桌布。
+
+- 玩法：對電腦（新手／牌友／高手）或線上開房（2 人、4 人，空位電腦補）；一圈／兩圈／一將；底台、思考時間、一炮多響或攔胡可選
+- 四人 144 張、留 16 張；兩人只用萬子、字牌、花牌共 72 張、留 8 張。台數表在 `src/score.js` 的 `TABLE`（遊戲裡的說明也讀這份）
+- 生肖依五行（鼠豬水、虎兔木、蛇馬火、牛龍羊狗土、猴雞金）有不同的特效和音效，每個生肖有自己的聲線，會喊吃碰槓胡、報牌名
+- 手機直拿會自動轉成橫向；點一下抬牌、再點或往上滑打出，滑鼠點一下就打出
+- 連線（`src/room.js`）：每 6 秒報平安；斷線、鎖屏由電腦代打，回來自動交還；完整牌局存在 `mj/{房號}/{密碼雜湊}/hostState`，主持人不見時由下一位在線玩家的裝置自動接手；動作帶步數、沒回應自動重送；資料庫規則確保只讀得到自己的手牌
+- 檔案：`tiles.js` 牌、`hand.js` 胡牌與向聽、`score.js` 算台、`game.js` 牌局引擎、`ai.js` 電腦、`host.js` 主持、`room.js` 房間、`scene.js` 牌桌、`zodiac.js` 生肖、`audio.js` 聲音、`main.js` 畫面
+- 測試：`node mahjong/test/rules.test.mjs`；連線加資料庫規則：`node mahjong/test/net.test.mjs rules`；難度比較：`node mahjong/test/rules.test.mjs sim 100 hard,normal,easy,normal`
+- 素材產生：`scripts/mj-tiles.py`（牌面）、`scripts/mj-sfx.py`（音效）、`scripts/mj-brush.py`（毛筆字）、`scripts/mj-voice.py`（語音）
+- 參考的 GitHub 專案：datamllab/rlcard、EndlessCheng/mahjong-helper、yuanfengyun/q_algorithm、Equim-chan/Mortal、lonng/nanoserver（只參考做法，程式自行撰寫）
+- 牌面素材：FluffyStuff/riichi-mahjong-tiles（CC0）、lietxia/mahjong_graphic、zddd312/mahjong-tiles（M+ 字型授權）；語音 Kokoro-82M（Apache 2.0）；音效 Kenney Casino Audio（CC0）與 ESC-50 中標示 CC0 的 Freesound 錄音；字型 Yuji Boku（SIL OFL 1.1）

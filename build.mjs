@@ -86,5 +86,17 @@ let bkHtml = readFileSync('dist-portal/blocks/index.html', 'utf8');
 bkHtml = bkHtml.replace('src="app.js"', `src="${bkApp}"`).replace('href="style.css"', `href="style.css?v=${bkApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
 writeFileSync('dist-portal/blocks/index.html', bkHtml);
 console.log('方塊領地', bkApp, BK_WORKER);
+// 台灣麻將 /mahjong/
+cpSync('mahjong/public', 'dist-portal/mahjong', { recursive: true });
+const mr = await esbuild.build({
+  define: { __VERSION__: JSON.stringify(VERSION) },
+  entryPoints: { app: 'mahjong/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/mahjong',
+  minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const mjApp = Object.keys(mr.metafile.outputs).find(f => /mahjong\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/mahjong/', '');
+let mjHtml = readFileSync('dist-portal/mahjong/index.html', 'utf8');
+mjHtml = mjHtml.replace('src="app.js"', `src="${mjApp}"`).replace('href="style.css"', `href="style.css?v=${mjApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
+writeFileSync('dist-portal/mahjong/index.html', mjHtml);
+console.log('台灣麻將', mjApp);
 writeFileSync('dist-portal/version.txt', VERSION + '\n');
 console.log('西瓜棋', wmApp, WM_WORKER);

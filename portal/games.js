@@ -32,6 +32,13 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-09',
   },
   {
+    id: 'mahjong', name: '台灣麻將', sub: '12 生肖・十六張', icon: '🀄',
+    desc: '第一人稱 3D 牌桌，選一個生肖上桌！吃碰槓胡都有專屬配音和五行特效，六組漂亮的牌任你換。',
+    url: 'mahjong/', img: 'img/mahjong.webp', color: '#1f8a55',
+    cat: ['party', 'family', 'strategy'], players: '2 或 4 人', time: '15～60 分', modes: ['電腦對手', '線上房間', '3D 立體', '生肖語音'],
+    badge: '新遊戲', added: '2026-12-10',
+  },
+  {
     id: 'xiangqi', name: '山水象棋', sub: '水墨 3D', icon: '🏞️',
     desc: '在湖心水榭的紅木棋桌上對弈，四周是水墨群峰、雲霧、仙鶴與荷花。四種棋力的電腦、提示、悔棋、中文棋譜。',
     url: 'xiangqi/', img: 'img/xiangqi.webp', color: '#b3241c',

@@ -7,7 +7,7 @@
     "test": "test"
   },
   "scripts": {
-    "test": "node test/rules.test.mjs && node test/audit.mjs 25 && node test/sim.mjs 4 both normal easy && node watermelon/test/rules.test.mjs && node xiangqi/test/rules.test.mjs && node blocks/test/rules.test.mjs",
+    "test": "node test/rules.test.mjs && node test/audit.mjs 25 && node test/sim.mjs 4 both normal easy && node watermelon/test/rules.test.mjs && node xiangqi/test/rules.test.mjs && node blocks/test/rules.test.mjs && node mahjong/test/rules.test.mjs && node mahjong/test/net.test.mjs rules",
     "build": "node build.mjs"
   },
   "keywords": [],
@@ -16,6 +16,7 @@
   "devDependencies": {
     "esbuild": "^0.24.2",
     "firebase": "^11.10.0",
+    "targaryen": "^3.1.0",
     "three": "^0.170.0"
   },
   "type": "module"

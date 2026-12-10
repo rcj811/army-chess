@@ -101,6 +101,57 @@
         ".validate": "!newData.exists() || (newData.child('uid').val() === auth.uid && newData.child('rating').isNumber() && newData.child('rating').val() >= 1 && newData.child('rating').val() <= 5 && newData.child('text').isString() && newData.child('text').val().length <= 1000)"
       },
       ".write": "auth != null && root.child('config/admin').val() === auth.uid"
+    },
+    "mjlobby": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && (!data.exists() || newData.exists() || data.child('h').val() === auth.uid || data.child('t').val() < now - 1800000 || !root.child('mj').child($code).exists())",
+        ".validate": "newData.child('t').isNumber() && newData.child('t').val() <= now + 60000 && (!data.exists() || newData.child('h').val() === data.child('h').val())"
+      }
+    },
+    "mj": {
+      "$code": {
+        ".write": "auth != null && !newData.exists() && (!root.child('mjlobby').child($code).exists() || root.child('mjlobby').child($code).child('t').val() < now - 1800000)",
+        "$key": {
+          "meta": {
+            ".read": "auth != null",
+            ".write": "auth != null && newData.exists() && (!data.exists() ? newData.child('hostUid').val() === auth.uid : (data.child('hostUid').val() === auth.uid || (newData.child('hostUid').val() === auth.uid && newData.child('epoch').val() === data.child('epoch').val() + 1 && root.child('mj').child($code).child($key).child('members').child(auth.uid).exists() && (root.child('mj').child($code).child($key).child('members').child(data.child('hostUid').val()).child('online').val() !== true || root.child('mj').child($code).child($key).child('members').child(data.child('hostUid').val()).child('hb').val() < now - 14000))))",
+            ".validate": "newData.child('hostUid').isString() && newData.child('epoch').isNumber()"
+          },
+          "members": {
+            ".read": "auth != null",
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length <= 12"
+              }
+            }
+          },
+          "actions": {
+            ".read": "auth != null && root.child('mj').child($code).child($key).child('meta/hostUid').val() === auth.uid",
+            "$id": {
+              ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (!newData.exists() && root.child('mj').child($code).child($key).child('meta/hostUid').val() === auth.uid))"
+            }
+          },
+          "chat": {
+            ".read": "auth != null",
+            "$id": {
+              ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
+              ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 60"
+            }
+          },
+          "views": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && root.child('mj').child($code).child($key).child('meta/hostUid').val() === auth.uid"
+            }
+          },
+          "hostState": {
+            ".read": "auth != null && root.child('mj').child($code).child($key).child('meta/hostUid').val() === auth.uid",
+            ".write": "auth != null && root.child('mj').child($code).child($key).child('meta/hostUid').val() === auth.uid"
+          }
+        }
+      }
     }
   }
 }
