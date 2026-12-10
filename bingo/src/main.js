@@ -53,7 +53,7 @@ function cardHTML(no, o = {}) {
   const cells = cd.map((n, i) => { const on = !n || hit.has(n); return `<div class="${on ? 'on' : ''} ${n && n === fresh ? 'new' : ''} ${ln.has(i) ? 'ln' : ''} ${nr && !o.done && !on && nr.want.has(n) ? 'want' : ''}">${n || '<em>免費</em>'}${on ? `<svg viewBox="0 0 100 100"><use href="#o${(i + no) % 3}"/></svg>` : ''}</div>`; }).join('');
   const P = i => [(i % 5) * 20 + 10, Math.floor(i / 5) * 20 + 10], strike = (o.lines || []).map(l => { const [a, b] = P(l[0]), [c, d] = P(l[4]); return `<line x1="${a - Math.sign(c - a) * 7}" y1="${b - Math.sign(d - b) * 7}" x2="${c + Math.sign(c - a) * 7}" y2="${d + Math.sign(d - b) * 7}"/>`; }).join('');
   const tag = o.lines ? '賓果！' : nr && nr.best === 1 ? `差 1 個：${[...nr.want].sort((a, b) => a - b).slice(0, 4).join('、')}` : nr ? `還差 ${nr.best} 個` : '';
-  return `<div class="card p${no % 4} ${nr && nr.best === 1 && !o.done ? 'hot' : ''} ${o.cls || ''}"><div class="hd">${[...G.LETTERS].map(l => `<b style="--c:${COL[l]}">${l}</b>`).join('')}</div><div class="gr">${cells}${strike ? `<svg class="strike" viewBox="0 0 100 100" preserveAspectRatio="none">${strike}</svg>` : ''}</div><footer><span>No.${String(no).padStart(6, '0')}</span><b>${tag}</b></footer></div>`;
+  return `<div class="card p${no % 4} ${nr && nr.best === 1 && !o.done ? 'hot' : ''} ${o.cls || ''}"><div class="bd"><div class="hd">${[...G.LETTERS].map(l => `<b style="--c:${COL[l]}">${l}</b>`).join('')}</div><div class="gr">${cells}${strike ? `<svg class="strike" viewBox="0 0 100 100" preserveAspectRatio="none">${strike}</svg>` : ''}</div></div><footer><span>No.${String(no).padStart(6, '0')}</span><b>${tag}</b></footer></div>`;
 }
 
 // ---------- 首頁 ----------
@@ -160,7 +160,7 @@ function paint() {
   set('foot2', ph === 'buy' ? ctl(v, host) : '');
   // 聽號碼：開出這些號碼就會賓果
   const want = m && ph === 'play' && !over ? [...new Set(m.cards.flatMap(n => [...G.near(G.card(v.seed, n), h).want]))].sort((a, b) => a - b) : [], min = m && m.cards.length ? myNear(h) : 0;
-  set('wish', ph !== 'play' || over || !m || !m.cards.length ? '' : want.length ? `<b>開這${want.length > 1 ? '些' : '個'}號碼，你就賓果！</b><span>${want.map(n => ball(n, 'w')).join('')}</span>` : `<small>最快的一張還差 ${min} 個號碼，差 1 個時會在這裡顯示要等的號碼</small>`); $('wish').className = want.length ? 'on' : ''; $('wish').hidden = ph === 'buy' || !m || !m.cards.length;
+  set('wish', ph !== 'play' || over || !m || !m.cards.length ? '' : want.length ? `<b>開這${want.length > 1 ? '些' : '個'}號碼，你就賓果！</b><span>${want.map(n => ball(n, 'w')).join('')}</span>` : `<small>最快的一張還差 ${min} 個${isSmall ? '' : '號碼，差 1 個時會在這裡顯示要等的號碼'}</small>`); $('wish').className = want.length ? 'on' : ''; $('wish').hidden = ph === 'buy' || !m || !m.cards.length;
   $('win').hidden = !(winOpen && over); if (winOpen && over) set('wi', winHTML(v, m, h));
   if (dlgName === 'menu') menuDlg();
 }

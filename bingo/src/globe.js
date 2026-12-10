@@ -13,7 +13,8 @@ export function skin(n, W = 512, z = 1) {
   for (const cx of [128, 384]) {
     const x = 0; g.save(); g.translate(cx, 0); g.translate(0, 128); g.scale(z, z); g.translate(0, -128);
     g.fillStyle = '#fffcf2'; g.beginPath(); g.arc(x, 128, 60, 0, 7); g.fill(); g.strokeStyle = COL[L]; g.lineWidth = 2; g.beginPath(); g.arc(x, 128, 54, 0, 7); g.stroke();
-    g.fillStyle = '#17122e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '20px Bowlby, sans-serif'; g.fillText(L, x, 95); g.font = '50px Bowlby, sans-serif'; g.fillText(n, x, 134); if ([6, 9, 66, 68, 61, 16, 19].includes(n)) g.fillRect(x - 17, 160, 34, 4); g.restore();
+    g.fillStyle = '#17122e'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const mid = (t, px, cy) => { g.font = `${px}px Bowlby, sans-serif`; const q = g.measureText(t), w = q.actualBoundingBoxRight + q.actualBoundingBoxLeft, h = q.actualBoundingBoxAscent - q.actualBoundingBoxDescent; g.fillText(t, x - w / 2 + q.actualBoundingBoxLeft, cy + h / 2); };
+    mid(String(n), 49, 128); mid(L, 17, 93); if ([6, 9, 66, 68, 61, 16, 19].includes(n)) g.fillRect(x - 15, 155, 30, 4); g.restore();
   }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
@@ -22,7 +23,7 @@ function wood() {
   for (let i = 0; i < 420; i++) { const y = Math.random() * 512, a = 3 + Math.random() * 14, f = 0.002 + Math.random() * 0.004, p = Math.random() * 6; g.strokeStyle = Math.random() < 0.55 ? `rgba(38,16,6,${0.08 + Math.random() * 0.25})` : `rgba(190,112,60,${0.05 + Math.random() * 0.14})`; g.lineWidth = 0.6 + Math.random() * 2.6; g.beginPath(); for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y + Math.sin(x * f + p) * a); g.stroke(); }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; return t;
 }
-const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, V = new T.Vector3(), V2 = new T.Vector3(), N = new T.Vector3(), Q = new T.Quaternion(), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
+const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, V = new T.Vector3(), V2 = new T.Vector3(), N = new T.Vector3(), Q = new T.Quaternion(), M0 = new T.Matrix4(), UP = new T.Vector3(0, 1, 0), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
 const slot = i => new T.Vector3(0.69 - i * 0.276, -1.315, 1.04);
 
 export class Globe {
@@ -107,14 +108,14 @@ export class Globe {
         else {
           if (h.at < 3) { h.at = 3; h.q0 = m.quaternion.clone(); h.p1 = m.position.clone(); h.lo = m.material.map; h.hi = m.material.map = skin(h.b.n, 2048); m.geometry = this.fine; }
           const u = ease((t - DROP - ROLL) / FLY), held = t - REVEAL, back = ease((held - h.hold) / BACK); V.copy(this.near); V.y += Math.sin(Math.max(0, held) * 2.2) * 0.004;
-          m.position.lerpVectors(h.p1, V, u); m.position.y += Math.sin(u * Math.PI) * 0.16; m.quaternion.slerpQuaternions(h.q0, this.cam.quaternion, u); if (held > 0) { Q.setFromAxisAngle(V2.set(0, 1, 0), Math.sin(held * 2.4) * 0.16); m.quaternion.multiply(Q); }
+          m.position.lerpVectors(h.p1, V, u); m.position.y += Math.sin(u * Math.PI) * 0.16; m.quaternion.slerpQuaternions(h.q0, this.cam.quaternion, u); 
           if (held >= 0 && h.cb) { const f = h.cb; h.cb = null; f(); }
           if (back > 0) { if (h.at < 4) { h.at = 4; this.rack.unshift(null); } m.position.lerp(slot(0), back); m.position.y += Math.sin(back * Math.PI) * 0.1; if (back >= 1) { this.stopHero(); this.onCue('rest'); } }
         }
       }
     }
     for (const d of this.doors) d.rotation.z = 0; if (open) this.doors[Math.abs(Math.round(this.ang / Math.PI)) % 2].rotation.z = -open * 1.9;
-    this.rack.forEach((b, i) => { if (!b || (h && h.b === b && this.hero)) return; if (i > 5) { b.m.visible = false; return; } const p = b.m.position, q = slot(i), dx = q.x - p.x; if (Math.abs(dx) > 0.002) { const s = dx * Math.min(1, real * 9); p.x += s; b.m.quaternion.premultiply(Q.setFromAxisAngle(Z, -s / r)); } else p.copy(q); });
+    this.rack.forEach((b, i) => { if (!b || (h && h.b === b && this.hero)) return; if (i > 5) { b.m.visible = false; return; } const p = b.m.position, q = slot(i), dx = q.x - p.x; if (Math.abs(dx) > 0.002) { const s = dx * Math.min(1, real * 9); p.x += s; b.m.quaternion.premultiply(Q.setFromAxisAngle(Z, -s / r)); } else { p.copy(q); V.copy(this.cam.position); M0.lookAt(V, p, UP); Q.setFromRotationMatrix(M0); if (b.m.quaternion.angleTo(Q) > 0.01) { b.m.quaternion.slerp(Q, Math.min(1, real * 7)); this.quiet = 0; } } });
     this.gl.render(this.sc, this.cam);
   }
 }
