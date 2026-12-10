@@ -22,6 +22,7 @@ cfg.hosting = [
       { source: 'mahjong/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'bingo/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'bingo/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: 'bingo/@(img|fonts)/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=3600' }] },
       { source: 'mahjong/@(tiles|fonts)/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
       { source: 'wild/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'wild/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },

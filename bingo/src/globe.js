@@ -8,11 +8,12 @@ const r = 0.132, R = 0.985 - r, GRAV = 30, VANES = 6, H = 1 / 180, DROP = 0.3, R
 export const REVEAL = DROP + ROLL + FLY, TAIL = BACK;
 
 // 球面：色底、白圓、細圈、字母和號碼；6 和 9 這類號碼加底線
-function skin(n, W = 512) {
+export function skin(n, W = 512, z = 1) {
   const c = document.createElement('canvas'); c.width = W; c.height = W / 2; const g = c.getContext('2d'), L = letter(n), k = W / 512; g.scale(k, k); g.fillStyle = COL[L]; g.fillRect(0, 0, 512, 256);
-  for (const x of [128, 384]) {
+  for (const cx of [128, 384]) {
+    const x = 0; g.save(); g.translate(cx, 0); g.translate(0, 128); g.scale(z, z); g.translate(0, -128);
     g.fillStyle = '#fffcf2'; g.beginPath(); g.arc(x, 128, 60, 0, 7); g.fill(); g.strokeStyle = COL[L]; g.lineWidth = 2; g.beginPath(); g.arc(x, 128, 54, 0, 7); g.stroke();
-    g.fillStyle = '#17122e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '20px Bowlby, sans-serif'; g.fillText(L, x, 95); g.font = '50px Bowlby, sans-serif'; g.fillText(n, x, 134); if ([6, 9, 66, 68, 61, 16, 19].includes(n)) g.fillRect(x - 17, 160, 34, 4);
+    g.fillStyle = '#17122e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '20px Bowlby, sans-serif'; g.fillText(L, x, 95); g.font = '50px Bowlby, sans-serif'; g.fillText(n, x, 134); if ([6, 9, 66, 68, 61, 16, 19].includes(n)) g.fillRect(x - 17, 160, 34, 4); g.restore();
   }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
@@ -22,13 +23,13 @@ function wood() {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; return t;
 }
 const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, V = new T.Vector3(), V2 = new T.Vector3(), N = new T.Vector3(), Q = new T.Quaternion(), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
-const slot = i => new T.Vector3(0.79 - i * 0.275, -1.315, 1.04);
+const slot = i => new T.Vector3(0.69 - i * 0.276, -1.315, 1.04);
 
 export class Globe {
   constructor(cv) {
     this.cv = cv; this.low = 0; this.quiet = 0; this.slow = 0; const g = this.gl = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' }); g.toneMapping = T.ACESFilmicToneMapping; g.toneMappingExposure = 1.0; g.shadowMap.enabled = true; g.shadowMap.type = T.PCFSoftShadowMap;
     const s = this.sc = new T.Scene(), pm = new T.PMREMGenerator(g); s.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; s.environmentIntensity = 0.62;
-    this.cam = new T.PerspectiveCamera(30, 1, 0.1, 30); this.cam.position.set(1.15, 1.0, 6.0); this.cam.lookAt(-0.02, -0.4, 0.1); s.add(this.cam);
+    this.cam = new T.PerspectiveCamera(30, 1, 0.1, 30); this.cam.position.set(0, 0.95, 6.15); this.cam.lookAt(0, -0.42, 0.1); s.add(this.cam);
     const key = new T.DirectionalLight('#fff0d2', 2.6); key.position.set(2.4, 5, 3.6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2, near: 1, far: 12 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012; key.shadow.radius = 5; s.add(key);
     const warm = new T.PointLight('#ffb35a', 7, 8); warm.position.set(-2.4, 1.2, 1.8); s.add(warm);
     const brass = new T.MeshStandardMaterial({ color: '#d9a441', metalness: 1, roughness: 0.24 }), old = new T.MeshStandardMaterial({ color: '#a97a2c', metalness: 1, roughness: 0.38 }), w = wood(), walnut = new T.MeshPhysicalMaterial({ map: w, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 }), felt = new T.MeshStandardMaterial({ color: '#7a1420', roughness: 0.95 });
@@ -57,7 +58,7 @@ export class Globe {
   put(b) { b.p.randomDirection().multiplyScalar(R * 0.9 * Math.cbrt(Math.random())); b.v.set(0, 0, 0); b.w.set(0, 0, 0); }
   eye() { this.near = new T.Vector3(0, 0, -0.98).applyQuaternion(this.cam.quaternion).add(this.cam.position); }
   reskin() { this.quiet = 0; for (const b of this.b) { b.m.material.map.dispose(); b.m.material.map = skin(b.n); } }
-  size(w, h) { if (!w || !h) return; this.quiet = 0; this.wh = [w, h]; const dpr = Math.min([2, 1.5, 1.2, 1][this.low], devicePixelRatio || 1); this.gl.setPixelRatio(dpr); this.gl.setSize(w, h, false); const a = w / h, k = Math.tan(15.8 * Math.PI / 180), need = 1.2; this.cam.aspect = a; this.cam.fov = 2 * Math.atan(a < need ? k * need / a : k) * 180 / Math.PI; this.cam.updateProjectionMatrix(); }
+  size(w, h) { if (!w || !h) return; this.quiet = 0; this.wh = [w, h]; const dpr = Math.min([2, 1.5, 1.2, 1][this.low], devicePixelRatio || 1); this.gl.setPixelRatio(dpr); this.gl.setSize(w, h, false); const a = w / h, k = Math.tan(15.2 * Math.PI / 180), need = 1.16; this.cam.aspect = a; this.cam.fov = 2 * Math.atan(a < need ? k * need / a : k) * 180 / Math.PI; this.cam.updateProjectionMatrix(); }
   // out：已經開出的球（依順序）；最後幾顆排在球槽裡
   reset(out = []) { this.quiet = 0; this.stopHero(); this.spin = null; this.om = 0; const o = new Set(out); for (const b of this.b) { const i = !o.has(b.n); if (i && !b.in) this.put(b); b.in = b.m.visible = i; } this.rack = out.slice(-6).reverse().map(n => this.b[n - 1]); this.rack.forEach((b, i) => { b.m.visible = true; b.m.position.copy(slot(i)); b.m.quaternion.copy(this.cam.quaternion); }); }
   turn(sec) { const D = Math.PI, want = Math.max(1, Math.round(sec * 0.75 * 4.9 / D)) * D, off = ((this.ang % D) + D) % D; this.spin = { t: 0, sec, d: want - off + (want - off < D * 0.6 ? D : 0) }; }

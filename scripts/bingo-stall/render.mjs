@@ -1,0 +1,7 @@
+// 產生 bingo/public/img 的 stall.webp（夜市攤背景）和 balls.webp（75 顆實體球）：node scripts/bingo-stall/render.mjs（需要 playwright 和 python Pillow）
+import * as esbuild from 'esbuild'; import { createRequire } from 'module'; import { execFileSync } from 'child_process'; import fs from 'fs';
+const { chromium } = createRequire(process.env.PW || '/opt/npm-tools/node_modules/')('playwright'), b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), font = fs.readFileSync('bingo/public/fonts/bowlby.woff2').toString('base64');
+for (const [src, out, py] of [['scene', 'stall', ".convert('RGB').resize((1920,1080),Image.LANCZOS)"], ['balls', 'balls', '']]) {
+  const js = (await esbuild.build({ entryPoints: [`scripts/bingo-stall/${src}.js`], bundle: true, write: false, format: 'iife' })).outputFiles[0].text, p = await b.newPage(); p.on('pageerror', e => console.log(e.message)); await p.setContent(`<style>@font-face{font-family:Bowlby;src:url(data:font/woff2;base64,${font})}</style><body></body>`); await p.addScriptTag({ content: js }); await p.waitForFunction(() => window.done, null, { timeout: 240000 }); const d = await p.evaluate(() => document.querySelector('canvas').toDataURL('image/png')); await p.close(); fs.writeFileSync(`/tmp/${out}.png`, Buffer.from(d.split(',')[1], 'base64'));
+  execFileSync('python3', ['-c', `from PIL import Image\nImage.open('/tmp/${out}.png')${py}.save('bingo/public/img/${out}.webp',quality=82,method=6)`]);
+} await b.close();

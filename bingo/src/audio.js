@@ -22,6 +22,9 @@ export function play(n) {
   else if (n === 'tap') tone(620, t, 0.07, 0.2, 'triangle', out, 480);
   else if (n === 'coin') { tone(988, t, 0.1, 0.22, 'square'); tone(1319, t + 0.08, 0.3, 0.18, 'square'); }
   else if (n === 'win') { [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => { tone(hz(m), t + i * 0.085, 0.5, 0.25, 'sawtooth'); tone(hz(m + 12), t + i * 0.085, 0.4, 0.14); }); [72, 76, 79, 84].forEach(m => tone(hz(m), t + 0.7, 1.5, 0.17, 'sawtooth')); for (let i = 0; i < 26; i++) hiss(t + 0.7 + Math.random() * 1.6, 0.06, 0.14, 900 + Math.random() * 900, 1); }
+  else if (n === 'enter') { // 大鑼＋嗩吶風的進場調
+    for (const [f, v] of [[98, 0.5], [147, 0.3], [233, 0.22], [311, 0.14], [466, 0.08]]) tone(f, t, 3, v, 'sine', out, f * 0.97); hiss(t, 1.2, 0.5, 2600, 0.6); const M = [69, 72, 74, 76, 0, 76, 79, 76, 74, 72, 74, 76, 81, 81, 79, 76, 79, 81, 84, 84]; M.forEach((m, i) => { if (!m) return; const q = t + 0.25 + i * 0.165; tone(hz(m), q, 0.2, 0.12, 'sawtooth'); tone(hz(m) * 1.006, q, 0.2, 0.09, 'square'); }); for (let i = 0; i < 10; i++) { tone(120, t + 0.25 + i * 0.33, 0.2, 0.5, 'sine', out, 55); hiss(t + 0.415 + i * 0.33, 0.12, 0.25, 6000, 1); }
+  } else if (n === 'boom') { tone(150, t, 0.5, 0.35, 'sine', out, 40); hiss(t, 0.5, 0.35, 700, 0.7); for (let i = 0; i < 9; i++) hiss(t + 0.15 + Math.random() * 0.6, 0.03, 0.18, 4500, 2); }
   else if (n === 'lose') [67, 64, 60].forEach((m, i) => tone(hz(m), t + i * 0.18, 0.4, 0.2));
 }
 export function say(text) { try { if (!set.voice || document.hidden || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text), v = speechSynthesis.getVoices(); u.lang = 'zh-TW'; u.voice = v.find(x => /zh[-_]TW/i.test(x.lang)) || v.find(x => /^zh/i.test(x.lang)) || null; u.rate = 1.1; u.pitch = 1.15; speechSynthesis.speak(u); } catch { /* 沒有語音 */ } }

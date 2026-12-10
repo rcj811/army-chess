@@ -4,7 +4,7 @@ from fontTools.ttLib import TTFont
 from fontTools import subset
 from fontTools.merge import Merger
 src=sys.argv[1]; out='bingo/public/fonts/'
-js=open('bingo/src/main.js').read(); need=set('夜市賓果！0123456789 '+''.join(re.findall(r'<h2>([^<$]*)',js))+'跟電腦玩房號')
+js=open('bingo/src/main.js').read(); need=set('夜市賓果！0123456789 '+''.join(re.findall(r'<h2>([^<$]*)',js))+'跟電腦玩房號財神到！')
 def sub(f,chars,o):
     opt=subset.Options(); opt.flavor='woff2' if o.endswith('2') else None; opt.layout_features=[]
     s=subset.Subsetter(opt); s.populate(unicodes=[ord(c) for c in chars]); s.subset(f); f.flavor=opt.flavor; f.save(o)

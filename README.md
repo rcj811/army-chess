@@ -137,5 +137,7 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 流程：進房 → 挑 1～4 張卡（全場每張都不同）→ 按「準備好了」→ 全部準備好就搖球 → 自動畫圈，最先連一條線贏得獎池（同一顆球同時連線平分）→ 全部按「玩下一場」才重新買卡
 - 房間：2～20 人，公開列表、房號或邀請連結都能進；空位可由電腦補，電腦會隨機買卡。房主斷線由別人接手，全部的人退出就關房，全部斷線 10 分鐘後清掉
 - 規則 `src/game.js`、連線 `src/room.js`（資料在 `bg/`、`bglobby/`，球的順序只有主持人讀得到）、3D 搖球機與物理 `src/globe.js`、紙張 `src/paper.js`、音效配樂 `src/audio.js`（全部程式合成，報號用瀏覽器語音）
+- 中獎動畫 `src/fortune.js`（財神爺牽得主出場）；小螢幕（寬 700 或高 560 以下）自動收起搖獎機，只留球和卡片
+- 背景夜市攤和實體球圖由 `node scripts/bingo-stall/render.mjs` 產生（程式建模，原創造型）
 - 測試：`node bingo/test/rules.test.mjs`、`node bingo/test/net.test.mjs`；本機多人：網址加 `?net=local` 開多個分頁
 - 字型：WDXL Lubrifont TC、Bowlby One（SIL OFL 1.1），重新產生用 `scripts/bg-font.py`
