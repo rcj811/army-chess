@@ -27,7 +27,7 @@ export const GAMES = [
   {
     id: 'watermelon', name: '西瓜棋', sub: 'Q 版農場', icon: '🍉',
     desc: '切開的大西瓜就是棋盤，Q 版西瓜子在農田裡對決！把對方圍到無路可走就能吃掉。',
-    url: 'watermelon/', img: 'img/watermelon.webp', color: '#e8394a',
+    url: 'watermelon/', img: 'img/watermelon.webp?v=2', color: '#e8394a',
     cat: ['puzzle', 'family', 'strategy'], players: '2 人', time: '5～15 分', modes: ['電腦對手', '線上房間', '3D 立體'],
     badge: '新遊戲', added: '2026-12-09',
   },
