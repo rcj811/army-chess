@@ -307,7 +307,8 @@ function bindRoom(r) {
     if (w === 'members') { for (const [u, m] of Object.entries(r.members)) { if (u !== r.uid && inGame) { if (prev[u] === true && !m.online) toast(`${m.name} 斷線了，電腦先幫他打`); if (prev[u] === false && m.online) toast(`${m.name} 回來了`); } prev[u] = !!m.online; } if (r.meta && r.meta.status === 'lobby') lobby(); }
     if (w === 'host') toast('原房主離線，已自動接手主持，牌局繼續'); if (w === 'conn') conn(); if (w === 'chat' && view && x.text[0] === '@') said(view.seats.findIndex(s => s.uid === x.uid), x.text.slice(1));
   });
-  if (r.view) onView(r.view); else lobby();
+  // 進房時牌局資料可能已經先到了（重新整理回到牌局）：要先進牌桌畫面再畫，不能只畫牌
+  if (r.view && r.meta && r.meta.status === 'playing') { enter(); screenNow = ''; onView(r.view); } else lobby();
 }
 let connT = 0;
 function conn() { clearTimeout(connT); if (!room || room.connected) { if (!$('conn').hidden) toast('已重新連上'); $('conn').hidden = true; return; } connT = setTimeout(() => { if (room && !room.connected) { $('conn').innerHTML = '網路不穩，重新連線中…<br><small>電腦會先幫你打，連上就還給你</small>'; $('conn').hidden = false; } }, 1500); }
