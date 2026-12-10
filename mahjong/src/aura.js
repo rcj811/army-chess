@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { EL, Z } from './zodiac.js';
 const KIND = { fire: 0, water: 1, wood: 2, earth: 3, metal: 4, ice: 5 };
 const VS = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-const FS = `precision highp float; varying vec2 vU; uniform float t, w, k, pw, op; uniform int kind; uniform vec3 c1, c2;
+const FS = `precision highp float; varying vec2 vU; uniform float t, w, k, pw, op, cut; uniform int kind; uniform vec3 c1, c2;
 float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 float fb(vec2 p){ return n(p)*0.55 + n(p*2.1+3.7)*0.28 + n(p*4.3+9.1)*0.17; }
@@ -30,13 +30,14 @@ void main(){
     c = vec3(0.45,0.80,1.0); for (int i = 0; i < 3; i++) { float q = float(i), cw = 1.15 - q*0.22, u = x/cw + q*0.41, id = floor(u), fx = fract(u) - 0.5 + (h(vec2(id, q)) - 0.5)*0.22, hh = (0.42 + 0.5*h(vec2(id + 9.0, q))) * (0.93 + 0.07*sin(t*2.5 + id)), edge = hh*(1.0 - abs(fx)*2.15) - y, m = smoothstep(0.0, 0.015, edge); vec3 k2 = mix(fx > 0.03 ? vec3(0.16,0.50,0.95) : vec3(0.62,0.90,1.0), vec3(1.0), smoothstep(0.05, 0.0, edge) * m); k2 = mix(k2, vec3(1.0), smoothstep(0.035, 0.0, abs(fx - 0.03))*0.7); c = mix(c, k2, m); a = max(a, m*0.94); }
     float gl = smoothstep(0.10, 0.0, abs(fract(x*0.09 - t*0.28 + y*0.12) - 0.5)*1.0); c += gl*0.45*a; float mist = smoothstep(0.25, 0.8, fb(vec2(x*0.8 - t*0.7, y*2.6 - t*0.6))*1.35 - y*0.75); c = mix(c, vec3(0.80,0.95,1.0), mist*0.45*(1.0 - a*0.6)); a = max(a, mist*0.6); vec2 g = vec2(x*3.0, y*7.0 - t*1.1); a = max(a, step(0.86, h(floor(g)))*smoothstep(0.28, 0.05, length(fract(g) - 0.5))); }
   a = clamp(a, 0.0, 1.0) * side * smoothstep(1.0, 0.8, y) * (kind == 0 ? 0.5 + 0.5*smoothstep(0.0, 0.25, y) : 1.0) * min(1.0, k * (1.0 + pw)) * op;
+  a *= mix(1.0, 0.2, smoothstep(cut - 0.04, cut + 0.04, vU.x)); // 自己吃碰的牌那一段調淡，才看得清楚
   // 火用加亮；其他要有實體感，才不會被桌布的顏色吃掉
   gl_FragColor = vec4(c * a * (1.0 + pw * 0.5), kind == 0 ? a * 0.25 : a * 0.92);
 }`;
 const PL = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
 export class Aura {
   constructor(scene, height = 4.4) {
-    this.h = height; this.k = 0; this.to = 0; this.u = { t: { value: 0 }, w: { value: 10 }, k: { value: 0 }, pw: { value: 0 }, op: { value: 1 }, kind: { value: 0 }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() } };
+    this.h = height; this.k = 0; this.to = 0; this.u = { t: { value: 0 }, w: { value: 10 }, k: { value: 0 }, pw: { value: 0 }, op: { value: 1 }, cut: { value: 2 }, kind: { value: 0 }, c1: { value: new THREE.Color() }, c2: { value: new THREE.Color() } };
     const m = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, toneMapped: false });
     this.o = new THREE.Group(); this.a = new THREE.Mesh(PL, m); const m2 = m.clone(); m2.uniforms = { ...this.u, op: { value: 0.5 } }; this.b = new THREE.Mesh(PL, m2); this.b.position.z = 0.75; this.o.add(this.a, this.b); this.o.visible = false; scene.add(this.o);
   }

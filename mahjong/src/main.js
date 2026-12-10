@@ -143,7 +143,7 @@ function hand(mode = '') {
 let chiUse = null;
 // ---------- 咪牌：聽牌後每次摸牌先蓋著，慢慢推開 ----------
 // 不動手會自己開；用手指（滑鼠）往下推可以自己控制；點一下直接開
-let peek = null; const PEEK = 0.22;
+let peek = null; const PEEK = 0.4;
 function startPeek(v, drew) {
   if (peek || !drew || v.phase !== 'play' || v.turn !== v.you || v.drawn == null || v.drawn < 0 || v.seats[v.you].auto) return;
   const ws = waitsOf(v.hands[v.you], v.melds[v.you].length); if (!ws.length) return;
@@ -159,8 +159,8 @@ function autoThrow(v, ms) { const key = v.gid + v.step; setTimeout(() => { if (v
 function peekFrame(dt) {
   const q = peek; if (!q) return; q.t += dt;
   if (q.done) { if (q.t > q.done) { const { v, win } = q; stopPeek(); hand('snap'); acts(); waitBox(); if (!win && v.ting[v.you]) autoThrow(v, 30); } return; }
-  // 慢慢開到約五分之一就見分曉：不是就馬上收掉打出，是就一口氣開到底
-  if (q.rush) q.p += dt * 4.5; else if (!q.drag) q.p += dt * 0.2;
+  // 慢慢開到約五分之二就見分曉：不是就馬上收掉打出，是就一口氣開到底
+  if (q.rush) q.p += dt * 4.5; else if (!q.drag) q.p += dt * 0.24;
   if (!q.rush && q.p >= PEEK) { if (q.win) { q.rush = true; q.drag = null; } else { openPeek(); return; } }
   if (!q.rush && q.t - q.beat > 0.42) { q.beat = q.t; A.play('tick', { vol: 0.9, rate: 0.55 }); }
   const sh = q.drag ? 0 : Math.sin(q.t * 31) * 0.25; $('squeeze').querySelector('.cover').style.transform = `translate(${sh}%,${Math.min(1.05, q.p) * 100}%)`;
@@ -205,7 +205,7 @@ function waitBox() {
     el.querySelectorAll('button').forEach(b => { b.onclick = () => { if (!canPlay()) return; const k = +b.dataset.k, l = myTiles(), t = l.find(q => q.k === k && q.drawn) || l.find(q => q.k === k); tingMode = true; if (t) discard(t); tingMode = false; }; }); return;
   }
   const ws = live && h.length + op * 3 === 16 && !(canPlay() && !v.ting[m]) ? waitsOf(h, op) : [];
-  el.innerHTML = ws.length ? `${v.ting[m] ? '已報聽' : '聽牌'} <span class="ws">${waitHTML(ws)}</span><small>剩 ${sum(ws)} 張</small>` : '';
+  el.innerHTML = ws.length ? `${v.ting[m] ? '已報聽' : '聽牌'} <span class="ws">${waitHTML(ws)}</span><small>剩 ${sum(ws)} 張</small>${v.pass && v.phase !== 'end' ? '<small style="color:#ffb08a">過水中：自己再摸一張牌後，才能胡別人的牌</small>' : ''}` : '';
 }
 function discard(t) {
   if (!canPlay()) return; const v = view, m = v.you, o = v.opt;

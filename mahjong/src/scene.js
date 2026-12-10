@@ -221,7 +221,7 @@ export class Table {
   }
   roll(d) { this.dr = { t: this.now, d }; this.dice.forEach(o => { o.visible = true; }); }
   // 自己聽牌：k=1 報聽、0.6 默聽（只有自己看得到）
-  myAura(k) { const v = this.v; if (v) this.mine.set(k * 0.7, v.seats[v.you].z, (this.handN || 17) * HP + 1.4); }
+  myAura(k) { const v = this.v; if (v) { const n = v.melds[v.you].length; this.mine.u.cut.value = n ? 0.95 - n * 0.145 : 2; } if (v) this.mine.set(k * 0.7, v.seats[v.you].z, (this.handN || 17) * HP + 1.4); }
   blast(f) { this.pool.blast(this.now, f); }
   act(s, mood, d) { const c = this.ch[s]; if (c) c.play(mood, d); }
   look(s) { this.ch.forEach((c, i) => { if (!c) return; if (i === s || s == null) { c.look = 0; return; } const d = (this.rel(s) - c.r + 4) % 4; c.look = d === 1 ? -0.5 : d === 3 ? 0.5 : 0; }); }

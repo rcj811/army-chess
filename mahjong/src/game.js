@@ -231,7 +231,8 @@ export function viewFor(st, me) {
     hands: st.hands.map((h, i) => (i === me || open ? h : h.length)),
     drawn: st.phase === 'play' ? (st.turn === me ? st.drawn : st.drawn == null ? null : -1) : null,
     melds: st.melds.map((ms, i) => ms.map(m => (m.t === 'ankan' && i !== me && !open ? { t: 'ankan', k: -1, tiles: [-1, -1, -1, -1], from: m.from } : m))),
-    result: st.result && open ? st.result : null, opt: null,
+    result: st.result && open ? st.result : null, opt: null, pass: !!st.passHu[me], // pass：過水中
+   
     ev: st.ev.map(e => ((e.t === 'draw' && e.s !== me) || (e.kind === 'ankan' && e.s !== me) ? { ...e, k: -1 } : e)),
   };
   if (st.phase === 'claim') v.claim = { k: st.claim.k, from: st.claim.from, rob: st.claim.rob, mine: st.claim.resp[me] || null };
