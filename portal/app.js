@@ -2,6 +2,7 @@
 import { GAMES, COMING, CATS } from './games.js';
 import { initAuth, signIn, signOut, gameUrl, clubIO } from './auth.js';
 import { clubGate, countOnline, maxOf, DEFAULT_MAX } from './club-gate.js';
+import { clubTrack } from './club-track.js';
 import { nickAvatar } from './avatar.js';
 
 const $ = id => document.getElementById(id);
@@ -40,6 +41,8 @@ async function enterClub() {
   const io = await clubIO().catch(e => { console.warn(e); return null; });
   if (!io) return;
   gate = clubGate(io, { uid: user.uid, onStatus: s => { if (s.admin && !admin) watchAdmin(io); } });
+  // 大廳也記錄開啟次數和程式錯誤（後台看得到）
+  clubTrack({ ready: Promise.resolve({ uid: user.uid, name: user.name }), push: io.push, update: io.update, now: io.now }, 'portal', (document.querySelector('meta[name=app-version]') || {}).content || 'dev');
 }
 // 管理員：大廳顯示目前在線人數，可以直接改上限
 function watchAdmin(io) {
@@ -53,7 +56,7 @@ function drawAdmin() {
   if (!el) { el = document.createElement('div'); el.id = 'clubAdmin'; el.className = 'club-admin'; }
   const card = $('player'); if (el.parentNode !== card) card.appendChild(el);
   if (el.contains(document.activeElement)) { el.querySelector('.ca-now').textContent = admin.count; return; }
-  el.innerHTML = `<span class="ca-t">👑 管理員</span><span>目前在線 <b class="ca-now">${admin.count}</b> 人</span><label>同時上限 <input id="caMax" type="number" min="1" max="1000" value="${admin.max}"> 人</label><button class="mini ok" id="caSave" type="button">儲存</button>`;
+  el.innerHTML = `<span class="ca-t">👑 管理員</span><span>目前在線 <b class="ca-now">${admin.count}</b> 人</span><label>同時上限 <input id="caMax" type="number" min="1" max="1000" value="${admin.max}"> 人</label><button class="mini ok" id="caSave" type="button">儲存</button><a class="ca-link" href="admin/${location.search.includes('net=local') ? '?net=local' : ''}">🛠 開啟後台 →</a>`;
   const save = async () => {
     const v = Math.floor(+$('caMax').value);
     if (!(v >= 1 && v <= 1000)) { toast('上限要在 1～1000 之間'); return; }

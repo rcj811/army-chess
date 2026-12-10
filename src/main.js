@@ -7,7 +7,7 @@ import { initCloud } from './cloud.js';
 import { takeClubData, CLUB_URL } from './club.js';
 import { sfx, unlock, setMusic, setSfx, audioPrefs, setMusicVolume, setSfxVolume, setTrack, setMood, previewTrack, currentTrack, TRACKS } from './audio.js';
 import { nickAvatar } from '../portal/avatar.js';
-import { gateGame } from '../shared/club-gate-game.js';
+import { joinClub } from '../shared/club-gate-game.js';
 document.addEventListener('pointerdown', () => unlock(), { capture: true });
 document.addEventListener('click', e => { if (e.target.closest('button')) sfx.click(); }, { capture: true });
 
@@ -1063,6 +1063,7 @@ async function showAdmin(tab = 'overview') {
       <div class="card"><h3>最近 14 天每天開了幾局</h3><div class="bars">${perDay.map((n, k) => `<div class="abar"><span class="v">${n || ''}</span><i style="height:${Math.round(n / maxDay * 100)}%"></i><span class="d">${new Date(days[k]).getMonth() + 1}/${new Date(days[k]).getDate()}</span></div>`).join('')}</div></div>
       <div class="card"><h3>評分分布</h3>${dist.map(([n, c]) => `<div class="dist"><span>${n} ★</span><i style="width:${fbs.length ? c / fbs.length * 100 : 0}%"></i><span>${c}</span></div>`).join('')}</div>
       <div class="card"><h3>最新留言</h3>${fbs.slice(0, 5).map(fbItem).join('') || '<p class="small">還沒有人留言。</p>'}</div>
+      <div class="card stack"><h3>📊 整個桌遊俱樂部的後台</h3><p class="small">各遊戲的留言、問題回報、程式錯誤、對局紀錄和開發建議，都在桌遊俱樂部的後台。</p><a class="primary" style="display:inline-block;text-align:center;text-decoration:none;padding:10px" href="https://rcj-boardgame-club.web.app/admin/" target="_blank" rel="noopener">開啟桌遊俱樂部後台 →</a></div>
       <div class="card stack"><h3>🎪 桌遊俱樂部來客數</h3><p class="small">同時在線超過上限時，新來的人會先看到「客滿」，有人離開才能進來（管理員不受限制）。整個桌遊俱樂部（大廳＋所有遊戲）一起算。</p>
         <div class="row wrap"><span>目前在線 <b id="clubNow">…</b> 人</span><label>同時上限 <input id="clubMax" type="number" min="1" max="1000" style="width:6em"> 人</label><button class="primary sm" id="clubSave">儲存</button></div></div>
       <div class="card stack danger"><h3>🗑️ 清除紀錄</h3><p class="small">清除後無法復原。管理員身分不會被清掉。</p>
@@ -1125,5 +1126,5 @@ function openAudio() {
 
 boot();
 
-// 桌遊俱樂部來客數限制（客滿時先擋在門口）
-gateGame('https://rcj-boardgame-club.web.app/');
+// 桌遊俱樂部：來客數限制、開啟紀錄、錯誤回報（留言沿用陸軍棋自己的「意見」）
+joinClub('army', VERSION, { tab: false });

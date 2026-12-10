@@ -70,6 +70,10 @@ export async function clubIO() {
     watch: (p, cb) => db.onValue(db.ref(d, p), s => cb(s.val())),
     newKey: () => db.push(db.ref(d, 'presence')).key,
     join: async p => { const r = db.ref(d, p); await db.onDisconnect(r).remove(); await db.set(r, db.serverTimestamp()); },
+    push: async (p, v) => { const r = db.push(db.ref(d, p)); await db.set(r, v); return r.key; },
+    update: (p, v) => db.update(db.ref(d, p), v),
+    remove: p => db.remove(db.ref(d, p)),
+    query: async (p, n) => { const q = db.query(db.ref(d, p), db.orderByChild('t'), db.limitToLast(n)); return (await db.get(q)).val(); },
     now: () => Date.now() + off,
     onReconnect: cb => { let was = null; db.onValue(db.ref(d, '.info/connected'), s => { const v = !!s.val(); if (v && was === false) cb(); if (was !== null || v) was = v; }); },
   };
@@ -88,6 +92,10 @@ function localIO() {
     watch: (p, cb) => { subs.push([p, cb]); cb(at(load(), p) ?? null); },
     newKey: () => Math.random().toString(36).slice(2, 10),
     join: async p => { put(p, Date.now()); addEventListener('pagehide', () => put(p, null)); },
+    push: async (p, v) => { const k = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); put(`${p}/${k}`, JSON.parse(JSON.stringify(v, (kk, vv) => (vv && vv['.sv'] ? Date.now() : vv)))); return k; },
+    update: async (p, v) => { for (const [k, x] of Object.entries(v)) put(`${p}/${k}`, x); },
+    remove: async p => put(p, null),
+    query: async p => at(load(), p) ?? null,
     now: () => Date.now(),
     onReconnect: () => {},
   };

@@ -12,9 +12,11 @@ import { LEVELS, aiAct } from './ai.js';
 import { DEFAULT_CFG } from './game.js';
 import * as A from './audio.js';
 import { Cine } from './cine.js';
-import { gateGame } from '../../shared/club-gate-game.js';
+import { joinClub } from '../../shared/club-gate-game.js';
 
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev';
+// 桌遊俱樂部：來客數限制、對局紀錄、意見回饋、錯誤回報（後台看得到）
+const club = joinClub('mahjong', VERSION, { back: '../' });
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = { get(k, d) { try { const v = localStorage.getItem('mj_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('mj_' + k, JSON.stringify(v)); } catch { /* 無痕 */ } }, del(k) { try { localStorage.removeItem('mj_' + k); } catch { /* 無痕 */ } } };
@@ -276,6 +278,7 @@ $('bSet').onclick = () => settings(); $('bMenu').onclick = () => gameMenu();
 function scoreRow(v, d, sort) { const ids = v.seats.map((_, i) => i); if (sort) ids.sort((a, b) => v.score[b] - v.score[a]); return `<div class="sc">${ids.map((i, r) => `<div class="${sort && r === 0 ? 'rank1' : ''}"><img src="${PIC[v.seats[i].z]}" alt=""><span><b>${sort ? ['🥇', '🥈', '🥉', ''][r] + ' ' : ''}${esc(v.seats[i].name)}${i === v.you ? '（你）' : ''}</b>${d ? `<span class="${d[i] < 0 ? 'dn' : 'up'}">${d[i] ? fmt(d[i]) : '0'}</span> <small>共 ${fmt(v.score[i])}</small>` : `<span class="${v.score[i] < 0 ? 'dn' : 'up'}">${fmt(v.score[i])}</span> <small>胡 ${v.stat[i].hu}・自摸 ${v.stat[i].zimo}・放槍 ${v.stat[i].gun}</small>`}</span></div>`).join('')}</div>`; }
 function result() {
   const v = view, r = v.result; let h = '';
+  try { club.round({ mode: room ? 'online' : 'ai', np: v.seats.length, humans: v.seats.filter(s => !s.ai).length, won: r.wins.some(w => w.s === v.you), flow: !!r.flow, tai: r.wins.length ? Math.max(...r.wins.flatMap(w => w.pay.map(p => p.tai))) : 0, hand: v.handNo }, `${v.gid}:${v.handNo}`); } catch (e) { console.warn(e); }
   if (r.flow) { h = `<h2>流局</h2><p>牌摸完了沒有人胡，莊家連莊。</p>${v.seats.map((s, i) => (r.wait[i].length ? `<p><b>${esc(s.name)}</b> 聽 <span style="--tw:1.7em">${r.wait[i].slice(0, 9).map(k => tile(k)).join(' ')}</span></p>` : '')).join('')}`; }
   for (const w of r.wins) {
     const s = v.seats[w.s], fl = isFl(w), mt = Math.max(...w.pay.map(p => p.tai)), dl = w.pay.find(p => p.dealer);
@@ -408,5 +411,3 @@ skin(); layout(); showcase(); home(); loop();
 })();
 window.__mj = { tb, skin, get view() { return view; }, get room() { return room; }, get host() { return host; }, A, cine, celebrate, onView, MjRoom, solo, pref };
 
-// 桌遊俱樂部來客數限制（客滿時先擋在門口）
-gateGame('../');

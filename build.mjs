@@ -33,7 +33,7 @@ writeFileSync('dist/version.txt', VERSION + '\n');
 
 // ===== 桌遊俱樂部網站（dist-portal）：大廳首頁 + 西瓜棋 /watermelon/ =====
 rmSync('dist-portal', { recursive: true, force: true }); mkdirSync('dist-portal');
-cpSync('portal', 'dist-portal', { recursive: true });
+cpSync('portal', 'dist-portal', { recursive: true, filter: src => !/(^|[\\/])portal[\\/]test([\\/]|$)/.test(src) });
 cpSync('watermelon/public', 'dist-portal/watermelon', { recursive: true });
 const ww = await esbuild.build({
   entryPoints: { aiworker: 'watermelon/src/aiworker.js' }, bundle: true, format: 'esm', outdir: 'dist-portal/watermelon', minify: true, target: ['es2020'],

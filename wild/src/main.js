@@ -10,9 +10,11 @@ import { Fx } from './fx.js';
 import * as A from './audio.js';
 import { fbTransport, localTransport } from '../../mahjong/src/transport.js';
 import { currentUser, googleSignIn } from '../../src/net.js';
-import { gateGame } from '../../shared/club-gate-game.js';
+import { joinClub } from '../../shared/club-gate-game.js';
 
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev';
+// 桌遊俱樂部：來客數限制、對局紀錄、意見回饋、錯誤回報（後台看得到）
+const club = joinClub('wild', VERSION, { back: '../' });
 const $ = id => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
@@ -303,6 +305,7 @@ function said(s, k) { if (s < 0 || !SAY[k] || !view) return; const p = seatPos(s
 // ---------- 結算 ----------
 function result() {
   const v = view, r = v.result, over = v.phase === 'over', rk = ranking(v), w = over ? rk[0] : r.w, me = w === v.you, el = $('sheet'); tip(); closePick();
+  try { club.round({ mode: room ? 'online' : 'ai', np: v.seats.length, humans: v.seats.filter(s => !s.ai).length, won: r.w === v.you, champion: over ? me : undefined, goal: v.cfg.goal || 0 }, `${v.gid}:${over}:${r.w}:${(r.sum || []).join(',')}:${(v.score || []).join(',')}`); } catch (e) { console.warn(e); }
   const rows = rk.map((i, n) => `<div class="${i === w ? 'w' : ''}"><span class="no">${n + 1}</span><img src="${pic(v.seats[i].z, i === w ? 'win' : 'lose')}" alt=""><span class="nm">${esc(v.seats[i].name)}${i === v.you ? '（你）' : ''}</span><span class="cs">${(v.hands ? v.hands[i] : []).map(k => cardHTML(k)).join('')}</span><span class="sc">${v.cfg.goal ? `${v.score[i]}${i === r.w ? `<small>這局 +${r.gain}</small>` : ''}` : i === r.w ? '<span style="font-family:var(--f);font-weight:900">出完</span>' : `${r.sum[i]}<small>剩牌點數</small>`}</span></div>`).join('');
   const ready = v.ready[v.you], isHost = !room || room.isHost, title = over ? (me ? '你是總冠軍' : `${esc(v.seats[w].name)}勝利`) : me ? '你贏了這局' : `${esc(v.seats[w].name)}贏了這局`;
   el.innerHTML = `<div class="res"><div class="top"><img src="${pic(v.seats[w].z, 'win')}" alt=""><div><h2>${title}</h2><p>${v.cfg.goal ? `贏家拿走其他人剩牌的點數，先到 ${v.cfg.goal} 分獲勝。` : '名次照剩牌點數排。'}抓到沒喊的人：你 ${v.stat[v.you].caught} 次</p></div></div><div class="rk">${rows}</div><div class="bts">${!over ? `<button class="btn pri" id="rN" type="button" ${ready ? 'disabled' : ''}>${ready ? '等其他人…' : '下一局'}</button>` : isHost ? '<button class="btn pri" id="rA" type="button">再來一場</button>' : '<b>等房主開下一場…</b>'}${over && room && isHost ? '<button class="btn" id="rL" type="button">回房間改設定</button>' : ''}${over ? `<button class="btn" id="rQ" type="button">${room ? '離開房間' : '回首頁'}</button>` : ''}</div></div>`;
@@ -419,5 +422,3 @@ ring(); skin(); home();
 })();
 window.__wild = { get view() { return view; }, get room() { return room; }, get host() { return host; }, pref, solo, Room, fx, hand, onView };
 
-// 桌遊俱樂部來客數限制（客滿時先擋在門口）
-gateGame('../');

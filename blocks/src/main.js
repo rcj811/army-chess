@@ -5,10 +5,12 @@ import { drawBlock } from './draw.js';
 import { startBackground } from './bg.js';
 import { sfx, sound, startMusic } from './audio.js';
 import { createOnline } from '../../shared/online.js';
-import { gateGame } from '../../shared/club-gate-game.js';
+import { joinClub } from '../../shared/club-gate-game.js';
 
 const $ = id => document.getElementById(id);
 const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
+// 桌遊俱樂部：來客數限制、對局紀錄、意見回饋、錯誤回報（後台看得到）
+const club = joinClub('blocks', VERSION, { back: '../', getNick: () => store.get('nick', '') });
 const store = {
   get(k, d) { try { const v = localStorage.getItem('bk_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('bk_' + k, JSON.stringify(v)); } catch { /* 無痕 */ } },
@@ -514,6 +516,7 @@ function yourTurn() {
 function finish() {
   sel = null; busy = false; drawTray(); hud();
   const r = ranking(g), me = meColor();
+  try { club.end({ mode: cfg.mode, level: ON() ? undefined : levelOf(), np: g.np, size: g.n, won: cfg.mode === 'watch' ? undefined : g.winner === me, draw: g.winner === 0, reason: g.reason, moves: g.history.length, result: r.map(x => x.score).join('：') }, ON() ? 'net' + netGid : 'g' + gen); } catch (e) { console.warn(e); }
   let title, win = false;
   if (cfg.mode === 'watch') title = g.winner ? `🏆 ${SETUPS[g.np].names[g.winner - 1]} 贏了！` : '🤝 平手！';
   else if (g.winner === 0) title = '🤝 平手！';
@@ -538,6 +541,7 @@ function finish() {
 function startGame() {
   gen++; busy = false; sel = null; fx = null; lastCells = null; particles = [];
   g = cfg.mode === 'online' ? newGame(2) : newGame(cfg.np, boardN());
+  try { if (cfg.mode !== 'online') club.start({ mode: cfg.mode, level: levelOf(), np: g.np, size: g.n }); } catch (e) { console.warn(e); }
   $('result').hidden = true; $('menu').hidden = true;
   layout(); refreshStuck(); hud(); drawTray();
   sfx.start(); startMusic();
@@ -678,5 +682,3 @@ online.autoResume().then(ok => { if (ok) $('menu').hidden = true; });
 if (location.hash === '#auto') { cfg.mode = 'watch'; cfg.fast = true; $('menu').hidden = true; startGame(); }
 window.__bk = { get g() { return g; }, get sel() { return sel; }, cfg, pick, rotate, flip, confirmPlace, setPos, placement: () => sel && placement(sel), genMoves: () => genMoves(g), doMove };
 
-// 桌遊俱樂部來客數限制（客滿時先擋在門口）
-gateGame('../');

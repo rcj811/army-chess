@@ -4,10 +4,12 @@ import { LEVELS } from './ai.js';
 import { Scene3D } from './scene.js';
 import { sfx, sound, startAmbience } from './audio.js';
 import { createOnline } from '../../shared/online.js';
-import { gateGame } from '../../shared/club-gate-game.js';
+import { joinClub } from '../../shared/club-gate-game.js';
 
 const $ = id => document.getElementById(id);
 const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
+// 桌遊俱樂部：來客數限制、對局紀錄、意見回饋、錯誤回報（後台看得到）
+const club = joinClub('watermelon', VERSION, { back: '../', getNick: () => store.get('nick', '') });
 const store = {
   get(k, d) { try { const v = localStorage.getItem('wm_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('wm_' + k, JSON.stringify(v)); } catch { /* 無痕 */ } },
@@ -90,6 +92,7 @@ async function startGame() {
   gen++; busy = false; sel = null; targets = [];
   first = BLACK;
   g = newGame(first);
+  try { if (cfg.mode !== 'online') club.start({ mode: cfg.mode, level: cfg.mode === 'ai' ? cfg.level : undefined }); } catch (e) { console.warn(e); }
   scene.stopParty(); scene.setBoard(g.board); scene.select(null); scene.showTargets([]); scene.showLast(null); scene.showHint(null);
   $('result').hidden = true;
   hud();
@@ -144,6 +147,7 @@ async function doMove(from, to, fromNet, dropAt = null) {
 function finish() {
   scene.select(null); scene.showTargets([]); hud();
   const w = g.winner;
+  try { club.end({ mode: ON() ? 'online' : cfg.mode, level: cfg.mode === 'ai' && !ON() ? cfg.level : undefined, won: ON() ? w === online.myColor : cfg.mode === 'ai' ? w === cfg.human : undefined, draw: !w, reason: g.reason, moves: g.history ? g.history.length : undefined }, ON() ? 'net' + netGid : 'g' + gen); } catch (e) { console.warn(e); }
   let title, sub, tone;
   if (!w) { title = '🤝 和局'; sub = REASONS[g.reason] || ''; tone = 'draw'; sfx.draw(); }
   else {
@@ -346,5 +350,3 @@ window.__wm.screenOf = (pt) => {
   return [r.left + (P.x + 1) / 2 * r.width, r.top + (1 - P.y) / 2 * r.height];
 };
 
-// 桌遊俱樂部來客數限制（客滿時先擋在門口）
-gateGame('../');

@@ -170,3 +170,5 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px calc(28px + env(safe-are
 .club-admin b{font-size:18px;color:#c0392b}
 .club-admin input{width:5.5em;font:inherit;font-weight:900;padding:3px 6px;border-radius:8px;border:2px solid #e0a325;background:#fff;color:var(--ink)}
 .club-admin .mini{border:0;cursor:pointer;border-radius:8px;padding:5px 12px;font:inherit;font-weight:900;background:#e0a325;color:#fff}
+.club-admin .ca-link{margin-left:auto;font-weight:900;color:#9a5b00;text-decoration:none;white-space:nowrap}
+.club-admin .ca-link:hover{text-decoration:underline}

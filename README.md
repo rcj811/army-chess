@@ -149,3 +149,10 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 在線紀錄：`presence/{uid}/{連線}`（關網頁自動刪除，2.5 分鐘沒心跳就不算），同一人開多個分頁只算一人
 - 沒登入只玩電腦對戰的人不會連資料庫，不算人數；讀不到資料時一律放行
 - 程式：`portal/club-gate.js`（共用）、`shared/club-gate-game.js`（遊戲用）；測試：`node portal/test/gate.test.mjs`
+
+## 後台（整個桌遊俱樂部）：`/admin/`
+
+- 只有管理員能進入（大廳會員卡的「👑 管理員」列有「開啟後台」連結；陸軍棋後台也有連結）
+- 分頁：總覽（各遊戲一覽、14 天對局圖、最新留言）、遊戲分析・開發依據（自動建議、難度勝率、玩法、裝置、版本、該遊戲的留言與錯誤）、留言（依遊戲／類型／是否處理篩選，可標記已處理、刪除）、程式錯誤（同樣錯誤合併，修好後清除）、對局紀錄、玩家、設定・清除（在線上限、清 90 天前或全部資料）
+- 資料來源：每款遊戲用 `joinClub()`（`shared/club-gate-game.js`）或 `joinClubRaw()`（`portal/club-raw.js`，給沒打包的飛狼）記錄：`visits`（打開遊戲、停留時間）、`games`（對局，含 g 遊戲代號、模式、難度、勝負、版本、裝置）、`feedback`（遊戲裡的「💬 意見」：建議／問題回報／其他＋可選星星）、`errors`（自動收集程式錯誤）；只有登入的玩家會被記錄
+- 共用程式：`portal/club-track.js`；後台：`portal/admin/`；規則測試：`node portal/test/gate.test.mjs`

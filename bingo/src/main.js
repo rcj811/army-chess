@@ -7,9 +7,11 @@ import { currentUser, googleSignIn, memoryHub } from '../../src/net.js';
 import * as A from './audio.js';
 import { papers } from './paper.js';
 import { Fortune } from './fortune.js';
-import { gateGame } from '../../shared/club-gate-game.js';
+import { joinClub } from '../../shared/club-gate-game.js';
 
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev', $ = id => document.getElementById(id);
+// 桌遊俱樂部：來客數限制、對局紀錄、意見回饋、錯誤回報（後台看得到）
+const club = joinClub('bingo', VERSION, { back: '../' });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = { get(k, d) { try { const v = localStorage.getItem('bg_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('bg_' + k, JSON.stringify(v)); } catch { /* 無痕 */ } }, del(k) { try { localStorage.removeItem('bg_' + k); } catch { /* 無痕 */ } } };
 const params = new URLSearchParams(location.search), LOCAL = params.get('net') === 'local' || typeof __PREVIEW__ !== 'undefined';
@@ -123,7 +125,8 @@ function reveal(k) {
 // 財神爺牽著得主出場；stage 0 走紅毯、1 亮出號碼和名字
 let god = null, stage = 1, godOK = true;
 function openWin(quiet) {
-  winOpen = true; const v = st(), key = rkey, ws = v.seats.filter(s => v.win.some(w => w.s === s.id)), mine = ws.some(s => s === room.me), last = v.balls.at(-1); quiet = quiet || calm; stage = quiet ? 1 : 0; document.body.classList.add('won');
+  winOpen = true; const v = st(), key = rkey, ws = v.seats.filter(s => v.win.some(w => w.s === s.id)), mine = ws.some(s => s === room.me), last = v.balls.at(-1);
+  try { club.round({ mode: 'online', np: v.seats.length, cards: room.me && room.me.cards ? room.me.cards.length : undefined, won: mine, balls: v.balls.length }, 'b' + key); quiet = quiet || calm; stage = quiet ? 1 : 0; document.body.classList.add('won'); } catch (e) { console.warn(e); }
   const hit = () => { if (rkey !== key || !winOpen) return; stage = 1; A.play('win'); A.say(`賓果！${mine ? '你' : ws.map(s => s.name).join('、')}，中獎號碼 ${G.letter(last)}，${last} 號，恭喜中大賓果！`); confetti(mine ? 260 : 120); paint(); };
   paint(); if (!ws.length) { stage = 1; paint(); return; }
   try {
@@ -213,5 +216,3 @@ papers(); home();
 (async () => { if (invite) { const c = invite; if (await login(false).catch(() => false)) return join(c); dlg('inv', `<h2>朋友邀請你玩賓果</h2><p>房號 ${esc(c)}。登入後就會直接進房。</p><button class="btn" data-a="join" data-c="${esc(c)}" type="button">用 Google 登入並進房</button>`); return; } const l = store.get('last', null); if (l && !LOCAL && await login(false).catch(() => false)) join(l); })();
 window.__bg = { get room() { return room; }, get globe() { return globe; }, get god() { return god; }, openWin, BgRoom, confetti };
 
-// 桌遊俱樂部來客數限制（客滿時先擋在門口）
-gateGame('../');

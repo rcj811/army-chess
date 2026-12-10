@@ -221,7 +221,7 @@ function boom(x,y,sz){
 }
 function spark(x,y){for(let i=0;i<3;i++)S.fx.push({t:'spark',x,y,vx:rnd(-90,90),vy:rnd(-120,0),life:rnd(.15,.3),max:.3,s:1.6})}
 function tracer(x1,y1,x2,y2,c){S.tracers.push({x1,y1,x2,y2,life:.07,c:c||'#fde68a'})}
-function win(side,reason){ if(S.over)return; S.over=true; S.winner=side; S.reason=reason; S.overT=1.8; }
+function win(side,reason){ if(S.over)return; S.over=true; S.winner=side; S.reason=reason; S.overT=1.8; if(S.mode!=='ai'&&window.clubEnd)try{clubEnd({mode:S.mode,level:['簡單','普通','困難'][S.diff]||String(S.diff),won:side===0,reason:String(reason||''),secs:Math.round(S.t),kills:S.stats[0].kills})}catch(e){} }
 
 // ================= 購買 =================
 function buy(s,type){
@@ -1036,7 +1036,7 @@ document.querySelectorAll('.cseg').forEach(b=>b.onclick=()=>{document.querySelec
 try{const c=localStorage.getItem('armor_ctrl');if(c==='mouse'){ctrl='mouse';document.querySelectorAll('.cseg').forEach(x=>x.classList.toggle('on',x.dataset.c==='mouse'))}}catch(e){}
 $('chkTouch').checked=showTouch;$('chkTouch').onchange=e=>{showTouch=e.target.checked};
 let lastMode='1p';
-function start(mode){unlockAudio();lastMode=mode;show('menu',false);show('over',false);show('pause',false);newGame(mode,diff)}
+function start(mode){unlockAudio();lastMode=mode;show('menu',false);show('over',false);show('pause',false);newGame(mode,diff);if(window.clubStart)try{clubStart({mode,level:['簡單','普通','困難'][diff]||String(diff)})}catch(e){}}
 $('b1p').onclick=()=>start('1p');
 $('bHelp').onclick=()=>{show('menu',false);show('help',true)};
 $('bHelpBack').onclick=()=>{show('help',false);show('menu',true)};
@@ -1064,5 +1064,6 @@ window.__test={newGame,state:()=>S,sim(sec){const n=Math.round(sec/STEP);for(let
 newGame('ai',1);
 requestAnimationFrame(frame);
 </script>
+<script type="module">import { joinClubRaw } from '../club-raw.js'; const T = joinClubRaw('armor', document.querySelector('meta[name=app-version]')?.content || 'dev'); window.clubStart = i => T.start(i); window.clubEnd = i => T.end(i);</script>
 </body>
 </html>
