@@ -16,6 +16,7 @@ export const TILES = {
 export const tileUrl = k => `tiles/${k}.webp?v=3`; // 牌面圖有改就把數字加一，瀏覽器才會抓新的
 export const CLOTH = { green: ['#17694a', '#0d4a35', '翠綠'], blue: ['#1f4a86', '#12305e', '寶藍'], red: ['#8a2430', '#5e1520', '棗紅'], purple: ['#4b2e7a', '#2f1b52', '紫檀'] };
 const RS = 1.5, RS2 = 1.64, CZ = 3.15; // 打出的牌放大倍率（四人、兩人）；中央區的半寬
+export const HP = 1.085; // 手牌一張佔的寬度：比牌寬多一點，留縫才不會點錯
 export const TW = 1, TH = 1.36, TD = 0.74;
 const COLS = 8, ROWS = 6, P2 = Math.PI / 2;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = (x, y, z, o = 'YXZ') => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, o));
@@ -145,7 +146,7 @@ export class Table {
     // 坐在桌邊的視角：看得到對面的臉，也看得到自己面前的牌；螢幕較方時加大視野，左右牌才不會被切掉
     this.base = V(0, 15.6, 27); this.cam.fov = 2 * Math.atan(Math.max(Math.tan(20 * Math.PI / 180), 0.64 / a)) * 180 / Math.PI; this.cam.updateProjectionMatrix();
     // 手牌層：17 張＋間距剛好放滿寬度，但高度不超過畫面 25%
-    const unitsW = (this.handN || 17) + 0.32, needH = Math.max(unitsW / a, TH / 0.235); const dist = 40, cy = needH / 2 - TH * 0.62; this.hcam.fov = 2 * Math.atan(needH / 2 / dist) * 180 / Math.PI; this.hcam.position.set(0, cy + 6, dist); this.hcam.lookAt(0, cy, 0); this.hcam.updateProjectionMatrix(); this.hcam.updateMatrixWorld();
+    const unitsW = (this.handN || 17) * HP + 0.36, needH = Math.max(unitsW / a, TH / 0.235); const dist = 40, cy = needH / 2 - TH * 0.62; this.hcam.fov = 2 * Math.atan(needH / 2 / dist) * 180 / Math.PI; this.hcam.position.set(0, cy + 6, dist); this.hcam.lookAt(0, cy, 0); this.hcam.updateProjectionMatrix(); this.hcam.updateMatrixWorld();
     // 鏡頭往下看到自己面前的牌剛好不被手牌擋住為止
     const top = this.hp(0, 0.78).y; this.cam.position.copy(this.base);
     for (let z = -1.2; z <= 5; z += 0.2) { this.at = V(0, 0, z); this.cam.lookAt(this.at); this.cam.updateMatrixWorld(); if (this.screen(V(0, 0, 11.15)).y <= top) break; }
@@ -204,7 +205,7 @@ export class Table {
     this.hand.sync(want, this.now, snap);
   }
   // 螢幕座標 → 第幾張手牌
-  pick(x, y) { if (!this.hl) return -1; let b = -1, bd = 1e9; for (let i = 0; i < this.hl.length; i++) { const a = this.hp(this.hl[i].x, 0), e = this.hp(this.hl[i].x + 0.52, 0), hw = Math.abs(e.x - a.x), hh = hw * TH / TW * 1.35; const dx = Math.abs(x - a.x); if (dx <= hw * 1.06 && y > a.y - hh * 1.35 && dx < bd) { bd = dx; b = i; } } return b; }
+  pick(x, y) { if (!this.hl) return -1; let b = -1, bd = 1e9; for (let i = 0; i < this.hl.length; i++) { const a = this.hp(this.hl[i].x, 0), e = this.hp(this.hl[i].x + 0.5, 0), hw = Math.abs(e.x - a.x), hh = hw * TH / TW * 1.35; const dx = Math.abs(x - a.x); if (dx <= hw * 1.01 && y > a.y - hh * 1.35 && dx < bd) { bd = dx; b = i; } } return b; }
   hp(x, y) { const p = V(x, y, 0.4).project(this.hcam); return { x: (p.x + 1) / 2 * this.w, y: (1 - p.y) / 2 * this.h }; }
   screen(p) { const q = p.clone().project(this.cam); return { x: (q.x + 1) / 2 * this.w, y: (1 - q.y) / 2 * this.h }; }
   headPos(s) { const c = this.ch[s]; if (!c) return { x: this.w / 2, y: this.h * 0.62 }; return this.screen(c.o.localToWorld(V(0, 7.4, 0))); }
@@ -220,7 +221,7 @@ export class Table {
   }
   roll(d) { this.dr = { t: this.now, d }; this.dice.forEach(o => { o.visible = true; }); }
   // 自己聽牌：k=1 報聽、0.6 默聽（只有自己看得到）
-  myAura(k) { const v = this.v; if (v) this.mine.set(k * 0.7, v.seats[v.you].z, (this.handN || 17) + 1.6); }
+  myAura(k) { const v = this.v; if (v) this.mine.set(k * 0.7, v.seats[v.you].z, (this.handN || 17) * HP + 1.4); }
   blast(f) { this.pool.blast(this.now, f); }
   act(s, mood, d) { const c = this.ch[s]; if (c) c.play(mood, d); }
   look(s) { this.ch.forEach((c, i) => { if (!c) return; if (i === s || s == null) { c.look = 0; return; } const d = (this.rel(s) - c.r + 4) % 4; c.look = d === 1 ? -0.5 : d === 3 ? 0.5 : 0; }); }

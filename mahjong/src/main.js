@@ -1,5 +1,5 @@
 // 生肖麻將：畫面與流程
-import { Table, TILES, CLOTH, isFl, tileUrl } from './scene.js';
+import { Table, TILES, CLOTH, HP, isFl, tileUrl } from './scene.js';
 import { ZODIAC, Z, EL, portraits } from './zodiac.js';
 import { Host } from './host.js';
 import { MjRoom } from './room.js';
@@ -130,8 +130,8 @@ function playEvents(evs, fresh) {
 function myTiles() {
   const v = view, m = v.you, h = v.hands[m]; if (!Array.isArray(h)) return []; const n = {}, out = []; const key = k => { n[k] = (n[k] || 0) + 1; return `h${k}_${n[k]}`; };
   const dr = v.drawn != null && v.drawn >= 0 && v.turn === m && v.phase === 'play' ? v.drawn : null, end = v.phase === 'end' || v.phase === 'over', win = end && v.result && !v.result.flow && v.result.wins.some(w => w.s === m && !isFl(w)) ? v.result.k : null, ex = dr ?? win;
-  const W = h.length + (ex != null ? 1.2 : 0); let x = -W / 2 + 0.5;
-  for (const k of h) { out.push({ key: key(k), k, x }); x += 1; }
+  const W = h.length * HP + (ex != null ? HP + 0.2 : 0); let x = -W / 2 + HP / 2;
+  for (const k of h) { out.push({ key: key(k), k, x }); x += HP; }
   if (ex != null && !peek) out.push({ key: key(ex), k: ex, x: x + 0.2, drawn: true, gold: win != null });
   return out;
 }
