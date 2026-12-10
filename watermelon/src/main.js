@@ -53,6 +53,7 @@ function aiMove(g, level, time) {
 let g = null, gen = 0, busy = false, sel = null, targets = [], first = BLACK;
 const isAI = c => cfg.mode === 'watch' || (cfg.mode === 'ai' && c !== cfg.human);
 const ON = () => cfg.mode === 'online';
+scene.mineOf = () => ON() ? (online.myColor ?? BLACK) : cfg.mode === 'ai' ? cfg.human : BLACK; // 哪一方是「我」
 const myTurn = () => !ON() || (g && g.turn === online.myColor);
 const levelOf = c => cfg.mode === 'watch' ? (c === BLACK ? cfg.watchB : cfg.watchW) : cfg.level;
 function who(c) {

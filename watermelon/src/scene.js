@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { POINTS, EDGES, R_SMALL, R_CENTER, N, pointId } from './rules.js';
-import { makeSeed, makeShell, animateSeed, walkPose, restPose } from './seeds.js';
+import { makeSeed, makeShell, animateSeed, walkPose, restPose, setMine, isEnemy, setFace } from './seeds.js';
 import { loadFarmModels, buildFarm } from './farm.js';
 
 export const S = 4.2;      // 棋盤座標 → 世界座標
@@ -300,10 +300,11 @@ export class Scene3D {
 
   // ===== 棋子 =====
   setBoard(board) {
+    setMine(this.mineOf ? this.mineOf() : 1); // 分敵我：我方笑咪咪、敵方壞壞臉
     for (let i = 0; i < N; i++) {
       const want = board[i];
       const s = this.seeds[i];
-      if (s && (!want || s.userData.color !== want)) { this.scene.remove(s); this.seeds[i] = null; }
+      if (s && (!want || s.userData.color !== want || s.userData.enemy !== isEnemy(want))) { this.scene.remove(s); this.seeds[i] = null; }
       if (want && !this.seeds[i]) {
         const n = makeSeed(want); n.position.copy(toWorld(POINTS[i].x, POINTS[i].y)); this.scene.add(n); this.seeds[i] = n;
       }
@@ -405,7 +406,7 @@ export class Scene3D {
     this.scene.remove(v);
     this.splash(at);
     // 殼裂開
-    const shell = makeShell(v.userData.color); shell.position.copy(at); shell.rotation.y = yaw; this.scene.add(shell);
+    const shell = makeShell(v.userData.color); shell.position.copy(at); shell.position.y += 0.9; shell.rotation.y = yaw; this.scene.add(shell);
     const [L, R] = shell.userData.halves;
     // 瓜仁
     const kern = makeSeed(v.userData.color, { kernel: true }); kern.position.copy(at); kern.userData.busy = true; kern.userData.walking = true;
@@ -510,7 +511,7 @@ export class Scene3D {
         if (!s || s.userData.color !== this.party.winner || s.userData.busy) return;
         const u = s.userData; walkPose(s, t * 9 + i, 0.6);
         u.arms[0].piv.rotation.set(0, 0, -2.5 + Math.sin(t * 9 + i) * 0.35); u.arms[1].piv.rotation.set(0, 0, 2.5 - Math.sin(t * 9 + i) * 0.35);
-        u.body.rotation.y = Math.sin(t * 3 + i) * 0.4; u.mouth.scale.set(1.4, 1.7, 1);
+        u.body.rotation.y = Math.sin(t * 3 + i) * 0.4; setFace(s, 'cheer');
       });
     }
     // 提示圈、可走圈閃爍

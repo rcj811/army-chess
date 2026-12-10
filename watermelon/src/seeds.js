@@ -1,163 +1,232 @@
-// Q 版西瓜子棋子：圓滾滾身體、閃亮大眼睛、腮紅、頭上長小芽、短短手腳會走路
+// Q 版西瓜子棋子（照杏鮑菇寶寶的樣子）：奶油色圓肚身體、頭上戴著一片西瓜子殼當帽子、
+// 黑線畫的臉、線條小手（圓圈手掌）和小腳（圈圈腳丫）
+// 帽子分黑籽／白籽；表情分敵我：我方笑咪咪、敵方壞壞挑眉
 import * as THREE from 'three';
 
-const H = 0.84; // 身高
-const bodyGeo = (() => {
-  const pts = [];
-  const n = 32;
-  for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    // 下面圓滾滾、上面微尖：可愛版的西瓜子
-    const r = 0.4 * Math.pow(Math.sin(Math.PI * u), 0.62) * (1 - 0.36 * Math.pow(u, 1.7));
-    pts.push(new THREE.Vector2(Math.max(r, 0.0001), u * H));
-  }
-  const g = new THREE.LatheGeometry(pts, 48);
-  g.scale(1, 1, 0.74); // 稍微扁一點
-  g.computeVertexNormals();
-  return g;
-})();
-const sph = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h);
-const G = {
-  eyeWhite: sph(0.105), pupil: sph(0.078), shine: sph(0.026, 10, 8), shine2: sph(0.013, 8, 6),
-  cheek: new THREE.CircleGeometry(0.06, 20), foot: sph(0.085, 16, 12), arm: sph(0.06, 14, 10),
-  mouth: new THREE.CircleGeometry(0.045, 20, 0, Math.PI), tongue: new THREE.CircleGeometry(0.024, 14, 0, Math.PI),
-  gloss: sph(0.07, 14, 10), stem: new THREE.CylinderGeometry(0.014, 0.02, 0.12, 8), leaf: sph(0.06, 12, 8),
-  spiral: new THREE.TorusGeometry(0.055, 0.013, 6, 24, Math.PI * 1.6),
-  oMouth: new THREE.CircleGeometry(0.035, 18),
-};
-// 瓜子殼：身體剖成左右兩半
-const shellPts = [];
-for (let i = 0; i <= 32; i++) { const u = i / 32; shellPts.push(new THREE.Vector2(Math.max(0.0001, 0.4 * Math.pow(Math.sin(Math.PI * u), 0.62) * (1 - 0.36 * Math.pow(u, 1.7))), u * H)); }
-const halfGeo = [0, Math.PI].map(start => { const g = new THREE.LatheGeometry(shellPts, 24, start, Math.PI); g.scale(1, 1, 0.74); g.computeVertexNormals(); return g; });
-const MAT = {
-  white: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }),
-  pupil: new THREE.MeshStandardMaterial({ color: 0x2a1a14, roughness: 0.15 }),
-  shine: new THREE.MeshBasicMaterial({ color: 0xffffff }),
-  cheek: new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.8, depthWrite: false }),
-  mouth: new THREE.MeshBasicMaterial({ color: 0x8a1f2c, side: THREE.DoubleSide }),
-  tongue: new THREE.MeshBasicMaterial({ color: 0xff7d8f, side: THREE.DoubleSide }),
-  gloss: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false }),
-  leaf: new THREE.MeshStandardMaterial({ color: 0x5bc24a, roughness: 0.5 }),
-  stem: new THREE.MeshStandardMaterial({ color: 0x3f9a35, roughness: 0.6 }),
-  tear: new THREE.MeshBasicMaterial({ color: 0x7fd3ff }),
-};
-
-// 破掉的瓜子殼（左右兩片），裝在碗裡用
-export function makeShell(color) {
-  const c = SEED_COLORS[color];
-  const mat = new THREE.MeshStandardMaterial({ color: c.body, roughness: c.rough, side: THREE.DoubleSide });
-  const g = new THREE.Group();
-  const halves = halfGeo.map((geo, i) => {
-    const piv = new THREE.Group(); g.add(piv);
-    const m = new THREE.Mesh(geo, mat); m.position.y = 0.09; m.castShadow = true; piv.add(m);
-    return piv;
-  });
-  g.scale.setScalar(1.15);
-  g.userData = { halves, shell: true };
-  return g;
+// ===== 身體（下面圓、上面收窄成脖子）=====
+const BODY_TOP = 0.78;
+function bodyR(y) {
+  const u = y / BODY_TOP;
+  const base = Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.98 + 0.02)), 0.55);
+  return 0.39 * base * (1 - 0.42 * Math.pow(u, 2.2)) + (u > 0.85 ? (u - 0.85) * 0.25 : 0);
 }
+function bodyProfile(y0, y1, n) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n; pts.push(new THREE.Vector2(Math.max(bodyR(y), 0.0001), y)); }
+  return pts;
+}
+const bodyGeo = new THREE.LatheGeometry(bodyProfile(0, BODY_TOP, 36), 48);
+// 臉：身體正面的一塊，比身體大一點點，貼上透明的臉部貼圖
+const FACE_Y0 = 0.14, FACE_Y1 = 0.62, FACE_W = Math.PI * 0.95;
+const faceGeo = new THREE.LatheGeometry(bodyProfile(FACE_Y0, FACE_Y1, 24).map(p => new THREE.Vector2(p.x * 1.006, p.y)), 32, -FACE_W / 2, FACE_W);
+// 帽子（西瓜子殼）：扁扁的圓頂，邊緣往下包
+function capProfile() {
+  const pts = [];
+  const n = 20, R = 0.36, Hc = 0.2;
+  pts.push(new THREE.Vector2(0.2, -0.02));
+  pts.push(new THREE.Vector2(R * 0.92, -0.035));
+  pts.push(new THREE.Vector2(R, 0.0));
+  for (let i = 1; i <= n; i++) { const a = i / n * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(0.0001, R * Math.cos(a) * (1 + 0.03 * Math.sin(a * 2))), Math.sin(a) * Hc + 0.01)); }
+  return pts;
+}
+const capGeo = new THREE.LatheGeometry(capProfile(), 48);
+const capHalfGeo = [0, Math.PI].map(s => new THREE.LatheGeometry(capProfile(), 24, s, Math.PI));
+
+// ===== 貼圖 =====
+function noiseTex(base, dark, light, fibers) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2200; i++) { g.fillStyle = Math.random() < 0.5 ? dark : light; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+  if (fibers) for (let i = 0; i < 140; i++) { const x = Math.random() * 256; g.strokeStyle = dark; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 256 * 0.7 + Math.random() * 40); g.lineTo(x + (Math.random() - 0.5) * 6, 256); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const TEX = {};
+const tex = (k, f) => TEX[k] || (TEX[k] = f());
+
+// 臉部貼圖：u 左→右、v 下→上；畫布 1024×512 對應臉那一塊
+const FACES = {};
+function faceTex(kind) {
+  if (FACES[kind]) return FACES[kind];
+  const W = 1024, Hh = 512, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const ink = '#1d1412', LW = 15;
+  const EX = 0.36 * W, EX2 = 0.64 * W, EY = 0.42 * Hh;
+  const blush = (x, y) => {
+    g.fillStyle = 'rgba(255,128,150,.75)'; g.beginPath(); g.ellipse(x, y, 62, 40, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(225,60,85,.8)'; g.lineWidth = 7;
+    for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(x + i * 22 - 7, y + 16); g.lineTo(x + i * 22 + 7, y - 16); g.stroke(); }
+  };
+  const happyEye = (x) => { g.strokeStyle = ink; g.lineWidth = LW; g.beginPath(); g.arc(x, EY + 22, 44, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); };
+  const mouthPath = (w, h) => {
+    const cx = W / 2, top = 0.58 * Hh;
+    g.beginPath(); g.moveTo(cx - 62 * w, top); g.quadraticCurveTo(cx, top - 10, cx + 62 * w, top);
+    g.quadraticCurveTo(cx + 60 * w, top + 120 * h, cx, top + 120 * h); g.quadraticCurveTo(cx - 60 * w, top + 120 * h, cx - 62 * w, top); g.closePath();
+    return { cx, top };
+  };
+  const openMouth = (w = 1, h = 1) => {
+    const { cx, top } = mouthPath(w, h); g.fillStyle = '#4a2418'; g.fill();
+    g.save(); g.clip(); g.fillStyle = '#ff8a98'; g.beginPath(); g.ellipse(cx, top + 118 * h, 52 * w, 58 * h, 0, 0, 7); g.fill(); g.restore();
+    mouthPath(w, h); g.strokeStyle = ink; g.lineWidth = LW; g.stroke();
+  };
+  const dotEye = (x, closed) => {
+    if (closed) { g.strokeStyle = ink; g.lineWidth = LW; g.beginPath(); g.moveTo(x - 34, EY + 8); g.lineTo(x + 34, EY + 8); g.stroke(); return; }
+    g.fillStyle = ink; g.beginPath(); g.ellipse(x, EY + 6, 30, 40, 0, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 10, EY - 8, 11, 0, 7); g.fill();
+  };
+  if (kind === 'happy' || kind === 'cheer') {
+    happyEye(EX); happyEye(EX2); openMouth(kind === 'cheer' ? 1.15 : 1, kind === 'cheer' ? 1.15 : 1);
+    blush(0.2 * W, 0.62 * Hh); blush(0.8 * W, 0.62 * Hh);
+  } else if (kind === 'enemy' || kind === 'enemyBlink' || kind === 'enemyCheer') {
+    // 壞壞的：倒八字眉、豆豆眼、歪嘴笑露小虎牙
+    g.strokeStyle = ink; g.lineWidth = LW;
+    g.beginPath(); g.moveTo(EX - 50, EY - 70); g.lineTo(EX + 34, EY - 44); g.stroke();
+    g.beginPath(); g.moveTo(EX2 + 50, EY - 70); g.lineTo(EX2 - 34, EY - 44); g.stroke();
+    dotEye(EX, kind === 'enemyBlink'); dotEye(EX2, kind === 'enemyBlink');
+    if (kind === 'enemyCheer') openMouth(1.1, 1.0);
+    else {
+      const cx = W / 2, y = 0.66 * Hh;
+      g.beginPath(); g.moveTo(cx - 70, y - 4); g.quadraticCurveTo(cx - 5, y + 62, cx + 78, y - 26); g.lineTo(cx + 60, y + 6); g.quadraticCurveTo(cx - 5, y + 34, cx - 70, y - 4);
+      g.fillStyle = '#4a2418'; g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(cx + 20, y + 14); g.lineTo(cx + 38, y + 14); g.lineTo(cx + 29, y + 38); g.closePath(); g.fill();
+      g.strokeStyle = ink; g.lineWidth = LW; g.beginPath(); g.moveTo(cx - 70, y - 4); g.quadraticCurveTo(cx - 5, y + 62, cx + 78, y - 26); g.stroke();
+    }
+    blush(0.2 * W, 0.64 * Hh); blush(0.8 * W, 0.64 * Hh);
+  } else if (kind === 'dizzy') {
+    g.strokeStyle = ink; g.lineWidth = 11;
+    for (const x of [EX, EX2]) { g.beginPath(); for (let a = 0; a < Math.PI * 5; a += 0.15) { const r = 4 + a * 3.2; g.lineTo(x + Math.cos(a) * r, EY + 6 + Math.sin(a) * r); } g.stroke(); }
+    g.lineWidth = LW; g.beginPath(); const cx = W / 2, y = 0.7 * Hh;
+    for (let i = 0; i <= 8; i++) g.lineTo(cx - 70 + i * 17.5, y + (i % 2 ? -12 : 12)); g.stroke();
+    blush(0.2 * W, 0.62 * Hh); blush(0.8 * W, 0.62 * Hh);
+  } else if (kind === 'cry') {
+    g.strokeStyle = ink; g.lineWidth = LW;
+    g.beginPath(); g.moveTo(EX - 36, EY - 22); g.lineTo(EX + 30, EY + 6); g.lineTo(EX - 36, EY + 34); g.stroke();
+    g.beginPath(); g.moveTo(EX2 + 36, EY - 22); g.lineTo(EX2 - 30, EY + 6); g.lineTo(EX2 + 36, EY + 34); g.stroke();
+    g.fillStyle = 'rgba(110,200,255,.9)';
+    for (const x of [EX - 4, EX2 + 4]) { g.beginPath(); g.moveTo(x - 16, EY + 40); g.lineTo(x + 16, EY + 40); g.lineTo(x + 12, Hh); g.lineTo(x - 12, Hh); g.closePath(); g.fill(); }
+    openMouth(0.8, 1.05);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  FACES[kind] = t; return t;
+}
+
+// ===== 材質 =====
+const INK = new THREE.MeshBasicMaterial({ color: 0x1d1412 });
+const bodyMat = (kernel) => new THREE.MeshStandardMaterial({
+  color: kernel ? 0xfff1c9 : 0xffffff, roughness: 0.7, emissive: kernel ? 0x3a2c10 : 0x302818, // 亮一點的奶油色
+  map: tex('body', () => noiseTex('#f2e6d0', 'rgba(170,140,100,.18)', 'rgba(255,255,255,.25)', true)),
+});
 export const SEED_COLORS = {
-  1: { body: 0x2e211c, limb: 0x241813, spiral: 0xffffff, rough: 0.28 }, // 黑籽
-  2: { body: 0xf8eed8, limb: 0xe6d2a8, spiral: 0x3a2a22, rough: 0.42 }, // 白籽
+  1: { rim: 0x120b09 },  // 黑籽
+  2: { rim: 0xb89a66 },  // 白籽
 };
+const capMat = color => tex('capmat' + color, () => {
+  const map = color === 1 ? noiseTex('#3a2a24', 'rgba(0,0,0,.35)', 'rgba(120,90,70,.25)') : noiseTex('#efe2c2', 'rgba(150,115,70,.22)', 'rgba(255,255,255,.35)');
+  return new THREE.MeshStandardMaterial({ color: 0xffffff, map, roughness: color === 1 ? 0.35 : 0.55, metalness: 0.02, side: THREE.DoubleSide });
+});
+
+// 線條：細細的黑管子
+function line(points, r = 0.013) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, 16, r, 6, false), INK);
+}
+const ringGeo = new THREE.TorusGeometry(0.032, 0.012, 6, 18);
+const footGeo = new THREE.TorusGeometry(0.038, 0.012, 6, 18);
+
+let MINE = 1;
+export const setMine = c => { MINE = c; };
+export const isEnemy = color => color !== MINE;
 
 export function makeSeed(color, { kernel = false } = {}) {
-  const c = kernel ? { body: 0xffe9a8, limb: 0xf2d48a, spiral: 0x3a2a22, rough: 0.6 } : SEED_COLORS[color];
-  const root = new THREE.Group();       // 位置（棋盤上的點）
-  const face = new THREE.Group();       // 轉向（看鏡頭或看走的方向）
-  const body = new THREE.Group();       // 走路時上下晃、左右擺
+  const enemy = !kernel && isEnemy(color);
+  const root = new THREE.Group();
+  const face = new THREE.Group();
+  const body = new THREE.Group();
   root.add(face); face.add(body);
-  face.scale.setScalar(kernel ? 0.72 : 1.15); face.rotation.order = 'YXZ'; face.rotation.x = -0.38; // 往後仰一點，從上面也看得到臉
-  const bodyMat = new THREE.MeshStandardMaterial({ color: c.body, roughness: c.rough });
-  const limbMat = new THREE.MeshStandardMaterial({ color: c.limb, roughness: 0.5 });
-  const mesh = new THREE.Mesh(bodyGeo, bodyMat); mesh.position.y = 0.09; mesh.castShadow = true; body.add(mesh);
-  // 身上的亮光（看起來亮晶晶）
-  const gloss = new THREE.Mesh(G.gloss, MAT.gloss); gloss.position.set(-0.17, 0.55, 0.2); gloss.scale.set(0.6, 1.4, 0.4); gloss.rotation.z = 0.4; body.add(gloss);
-  // 頭上的小芽（瓜仁沒有）
-  const sprout = new THREE.Group(); sprout.position.set(0, 0.09 + H - 0.03, 0); body.add(sprout); sprout.visible = !kernel;
-  const stem = new THREE.Mesh(G.stem, MAT.stem); stem.position.y = 0.05; sprout.add(stem);
-  for (const sx of [-1, 1]) {
-    const lf = new THREE.Mesh(G.leaf, MAT.leaf); lf.scale.set(1.25, 0.35, 0.7);
-    lf.position.set(sx * 0.06, 0.12, 0); lf.rotation.z = sx * -0.5; lf.castShadow = true; sprout.add(lf);
+  face.scale.setScalar(kernel ? 0.8 : 1.12); face.rotation.order = 'YXZ'; face.rotation.x = -0.38;
+  const BY = 0.13; // 身體離地（腳的長度）
+  const mesh = new THREE.Mesh(bodyGeo, bodyMat(kernel)); mesh.position.y = BY; mesh.castShadow = true; body.add(mesh);
+  // 臉（換貼圖：平常、眨眼、歡呼、暈、哭）
+  const faceMat = new THREE.MeshBasicMaterial({ map: faceTex(kernel ? 'cry' : enemy ? 'enemy' : 'happy'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const faceMesh = new THREE.Mesh(faceGeo, faceMat); faceMesh.position.y = BY;
+  const balls = new THREE.Group(); balls.add(faceMesh); body.add(balls);
+  const dizzyMat = new THREE.MeshBasicMaterial({ map: faceTex('dizzy'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const dizzyMesh = new THREE.Mesh(faceGeo, dizzyMat); dizzyMesh.position.y = BY;
+  const dizzy = new THREE.Group(); dizzy.add(dizzyMesh); dizzy.visible = false; body.add(dizzy);
+  // 帽子（西瓜子殼）
+  const cap = new THREE.Group(); cap.position.y = BY + BODY_TOP - 0.06; body.add(cap);
+  if (!kernel) {
+    const cm = new THREE.Mesh(capGeo, capMat(color)); cm.castShadow = true; cap.add(cm);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.09, 16), capMat(color)); tip.position.y = 0.23; cap.add(tip); // 西瓜子尖尖的小頭
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.355, 0.008, 6, 48), new THREE.MeshBasicMaterial({ color: SEED_COLORS[color].rim }));
+    rim.rotation.x = Math.PI / 2; cap.add(rim);
   }
-  // 臉
-  const eyes = new THREE.Group(); eyes.position.set(0, 0.46, 0.25); body.add(eyes);
-  const balls = new THREE.Group(); eyes.add(balls);
-  const pupils = [];
-  for (const sx of [-1, 1]) {
-    const w = new THREE.Mesh(G.eyeWhite, MAT.white); w.position.set(sx * 0.12, 0, 0); w.scale.set(1, 1.18, 0.5); balls.add(w);
-    const p = new THREE.Mesh(G.pupil, MAT.pupil); p.position.set(sx * 0.12, -0.012, 0.04); p.scale.set(1, 1.15, 0.5); balls.add(p); pupils.push(p);
-    const s1 = new THREE.Mesh(G.shine, MAT.shine); s1.position.set(sx * 0.12 + 0.028, 0.032, 0.08); balls.add(s1);
-    const s2 = new THREE.Mesh(G.shine2, MAT.shine); s2.position.set(sx * 0.12 - 0.024, -0.04, 0.08); balls.add(s2);
-    const ch = new THREE.Mesh(G.cheek, MAT.cheek); ch.position.set(sx * 0.23, -0.12, 0.0); ch.rotation.y = sx * 0.55; ch.scale.set(1, 0.7, 1); eyes.add(ch);
-  }
-  if (kernel) {
-    // 瓜仁：嚇到流眼淚
-    for (const sx of [-1, 1]) {
-      const tear = new THREE.Mesh(G.shine, MAT.tear); tear.scale.set(0.9, 1.6, 0.6); tear.position.set(sx * 0.17, -0.09, 0.06); eyes.add(tear);
-    }
-  }
-  const mouth = new THREE.Group(); mouth.position.set(0, -0.12, 0.05); eyes.add(mouth);
-  if (kernel) { const o = new THREE.Mesh(G.oMouth, MAT.mouth); o.scale.set(0.8, 1.1, 1); mouth.add(o); } // 「喔！」的嘴
-  else {
-    const m1 = new THREE.Mesh(G.mouth, MAT.mouth); m1.rotation.z = Math.PI; mouth.add(m1);
-    const m2 = new THREE.Mesh(G.tongue, MAT.tongue); m2.rotation.z = Math.PI; m2.position.set(0, -0.022, 0.002); mouth.add(m2);
-  }
-  // 暈眩時的螺旋眼
-  const dizzy = new THREE.Group(); dizzy.visible = false; eyes.add(dizzy);
-  const spiralMat = new THREE.MeshBasicMaterial({ color: c.spiral });
-  for (const sx of [-1, 1]) { const sp = new THREE.Mesh(G.spiral, spiralMat); sp.position.set(sx * 0.12, 0, 0.06); dizzy.add(sp); }
-  // 小手（肩膀當支點）
+  // 小手：肩膀伸出的線，末端圓圈手掌
   const arms = [];
   for (const sx of [-1, 1]) {
-    const piv = new THREE.Group(); piv.position.set(sx * 0.33, 0.32, 0.02); body.add(piv);
-    const a = new THREE.Mesh(G.arm, limbMat); a.scale.set(0.8, 1.5, 0.8); a.position.set(sx * 0.03, -0.07, 0); a.castShadow = true; piv.add(a);
-    piv.rotation.z = sx * 0.35;
+    const piv = new THREE.Group(); piv.position.set(sx * 0.33, BY + 0.38, 0.03); body.add(piv);
+    piv.add(line([[0, 0, 0], [sx * 0.03, -0.07, 0.01], [0, -0.14, 0], [sx * 0.02, -0.2, 0]]));
+    const hand = new THREE.Mesh(ringGeo, INK); hand.position.set(sx * 0.02, -0.235, 0); piv.add(hand);
+    piv.rotation.z = sx * 0.5;
     arms.push({ piv, sx });
   }
-  // 小腳（臀部當支點，走路時前後擺）
+  // 小腳：短線 + 圈圈腳丫
   const feet = [];
   for (const sx of [-1, 1]) {
-    const piv = new THREE.Group(); piv.position.set(sx * 0.14, 0.12, 0.02); face.add(piv);
-    const f = new THREE.Mesh(G.foot, limbMat); f.scale.set(1, 0.62, 1.35); f.position.set(0, -0.08, 0.04); f.castShadow = true; piv.add(f);
-    feet.push({ piv, f, sx });
+    const piv = new THREE.Group(); piv.position.set(sx * 0.13, 0.15, 0.02); face.add(piv);
+    piv.add(line([[0, 0, 0], [sx * 0.01, -0.06, 0.01], [0, -0.12, 0.02]]));
+    const foot = new THREE.Mesh(footGeo, INK); foot.rotation.x = Math.PI / 2; foot.scale.set(1, 1.4, 1); foot.position.set(sx * 0.01, -0.125, 0.05); piv.add(foot);
+    feet.push({ piv, sx });
   }
   root.userData = {
-    color, face, body, eyes, balls, pupils, mouth, dizzy, feet, arms, sprout, bodyMat,
+    color, enemy, kernel, face, body, balls, dizzy, feet, arms, sprout: cap, faceMat,
+    mouth: new THREE.Group(), // 舊程式會改 mouth.scale：現在改用換臉
+    faces: kernel ? null : enemy ? { normal: faceTex('enemy'), blink: faceTex('enemyBlink'), cheer: faceTex('enemyCheer') } : { normal: faceTex('happy'), blink: faceTex('happy'), cheer: faceTex('cheer') },
     phase: Math.random() * 10, blinkAt: 1 + Math.random() * 4, selected: false, busy: false, tilt: -0.38,
   };
   return root;
 }
 
-// 走路姿勢：p 是步伐相位（每 2π 走兩步），amt 0~1 是走路的幅度
+// 破掉的西瓜子殼（帽子裂成左右兩片），裝在碗裡用
+export function makeShell(color) {
+  const g = new THREE.Group();
+  const halves = capHalfGeo.map(geo => {
+    const piv = new THREE.Group(); g.add(piv);
+    const m = new THREE.Mesh(geo, capMat(color)); m.position.y = 0.1; m.castShadow = true; piv.add(m);
+    return piv;
+  });
+  g.scale.setScalar(1.12);
+  g.userData = { halves, shell: true };
+  return g;
+}
+
+export function setFace(s, k) { const u = s.userData || s; if (u.faces && u.faceMat.map !== u.faces[k]) { u.faceMat.map = u.faces[k]; u.faceMat.needsUpdate = true; } }
+
 export function walkPose(s, p, amt = 1) {
   const u = s.userData;
   for (const { piv, sx } of u.feet) {
     const sw = Math.sin(p + (sx > 0 ? Math.PI : 0));
-    piv.rotation.x = sw * 0.75 * amt;                         // 腳前後擺
-    piv.position.y = 0.12 + Math.max(0, sw) * 0.06 * amt;      // 抬腳
+    piv.rotation.x = sw * 0.8 * amt;
+    piv.position.y = 0.15 + Math.max(0, sw) * 0.05 * amt;
   }
   for (const { piv, sx } of u.arms) {
-    piv.rotation.x = -Math.sin(p + (sx > 0 ? 0 : Math.PI)) * 0.8 * amt; // 手跟腳相反擺
-    piv.rotation.z = sx * (0.35 + 0.1 * amt);
+    piv.rotation.x = -Math.sin(p + (sx > 0 ? 0 : Math.PI)) * 0.9 * amt;
+    piv.rotation.z = sx * (0.5 + 0.1 * amt);
   }
-  u.body.position.y = Math.abs(Math.sin(p)) * 0.05 * amt;      // 每一步身體微微上下
-  u.body.rotation.z = Math.sin(p) * 0.09 * amt;                // 左右搖擺（企鵝走路）
-  u.body.rotation.x = 0.08 * amt;                              // 稍微往前傾
+  u.body.position.y = Math.abs(Math.sin(p)) * 0.045 * amt;
+  u.body.rotation.z = Math.sin(p) * 0.08 * amt;
+  u.body.rotation.x = 0.07 * amt;
   u.body.scale.set(1, 1, 1);
-  u.sprout.rotation.z = -Math.sin(p) * 0.25 * amt;             // 小芽跟著晃
+  u.sprout.rotation.z = -Math.sin(p) * 0.08 * amt;
 }
 export function restPose(s) {
   const u = s.userData;
-  for (const { piv } of u.feet) { piv.rotation.x = 0; piv.position.y = 0.12; }
-  for (const { piv, sx } of u.arms) { piv.rotation.set(0, 0, sx * 0.35); }
+  for (const { piv } of u.feet) { piv.rotation.x = 0; piv.position.y = 0.15; }
+  for (const { piv, sx } of u.arms) { piv.rotation.set(0, 0, sx * 0.5); }
   u.body.position.y = 0; u.body.rotation.set(0, 0, 0); u.sprout.rotation.set(0, 0, 0);
 }
 
-// 每幀：呼吸、眨眼、小芽搖、被選中時揮手扭一扭
 export function animateSeed(s, t, dt, camPos) {
   const u = s.userData;
-  // 面向鏡頭（走路時面向前進方向，由走路動畫控制）
   if (!u.walking) {
     const dx = camPos.x - s.position.x, dz = camPos.z - s.position.z;
     const want = Math.atan2(dx, dz);
@@ -167,38 +236,32 @@ export function animateSeed(s, t, dt, camPos) {
   }
   if (u.dragging) {
     walkPose(s, t * 16, 1);
-    u.arms[0].piv.rotation.set(0, 0, -2.4); u.arms[1].piv.rotation.set(0, 0, 2.4);
-    u.body.position.y = 0.45 + Math.sin(t * 8) * 0.04; u.mouth.scale.set(1.3, 1.6, 1);
+    u.arms[0].piv.rotation.set(0, 0, -2.5); u.arms[1].piv.rotation.set(0, 0, 2.5);
+    u.body.position.y = 0.45 + Math.sin(t * 8) * 0.04; setFace(s, 'cheer');
     return;
   }
   if (u.busy) return;
   const ph = t * 2.2 + u.phase;
   if (u.selected) {
-    // 開心地揮手、扭來扭去、原地踏步
+    // 跟圖一樣：雙手舉高高、開心扭動
     const w = Math.sin(t * 10);
-    u.arms[0].piv.rotation.z = -2.3 + w * 0.4; u.arms[1].piv.rotation.z = 2.3 - w * 0.4;
-    u.arms[0].piv.rotation.x = u.arms[1].piv.rotation.x = 0;
-    u.body.rotation.z = Math.sin(t * 8) * 0.12;
+    u.arms[0].piv.rotation.set(0, 0, -2.45 + w * 0.3); u.arms[1].piv.rotation.set(0, 0, 2.45 - w * 0.3);
+    u.body.rotation.set(0, 0, Math.sin(t * 8) * 0.1);
     u.body.position.y = 0;
-    u.feet.forEach(({ piv }, i) => { piv.position.y = 0.12 + Math.max(0, Math.sin(t * 8 + i * Math.PI)) * 0.04; piv.rotation.x = 0; });
-    u.sprout.rotation.z = Math.sin(t * 10) * 0.35;
-    u.mouth.scale.set(1.3, 1.5, 1);
-  } else {
-    const b = Math.sin(ph) * 0.025;
-    u.body.scale.set(1 - b, 1 + b, 1);
-    u.body.rotation.set(0, 0, Math.sin(ph * 0.5) * 0.035);
-    u.body.position.y = 0;
-    for (const { piv, sx } of u.arms) { piv.rotation.z = sx * (0.35 + Math.sin(ph) * 0.06); piv.rotation.x = 0; }
-    for (const { piv } of u.feet) { piv.position.y = 0.12; piv.rotation.x = 0; }
-    u.sprout.rotation.z = Math.sin(ph * 0.8) * 0.12;
-    u.mouth.scale.set(1, 1, 1);
+    u.feet.forEach(({ piv }, i) => { piv.position.y = 0.15 + Math.max(0, Math.sin(t * 8 + i * Math.PI)) * 0.035; piv.rotation.x = 0; });
+    u.sprout.rotation.z = Math.sin(t * 10) * 0.08;
+    setFace(s, 'cheer');
+    return;
   }
-  // 眨眼
+  const b = Math.sin(ph) * 0.022;
+  u.body.scale.set(1 - b, 1 + b, 1);
+  u.body.rotation.set(0, 0, Math.sin(ph * 0.5) * 0.03);
+  u.body.position.y = 0;
+  for (const { piv, sx } of u.arms) { piv.rotation.set(0, 0, sx * (0.5 + Math.sin(ph) * 0.08)); }
+  for (const { piv } of u.feet) { piv.position.y = 0.15; piv.rotation.x = 0; }
+  u.sprout.rotation.z = Math.sin(ph * 0.8) * 0.03;
   u.blinkAt -= dt;
-  const blink = u.blinkAt < 0 && u.blinkAt > -0.12;
-  if (!u.dizzy.visible) u.balls.scale.y = blink ? 0.1 : 1;
-  if (u.blinkAt < -0.12) u.blinkAt = 2 + Math.random() * 4;
-  // 瞳孔微微左右看
-  const look = Math.sin(t * 0.7 + u.phase) * 0.012;
-  u.pupils.forEach(p => { p.position.x = Math.sign(p.position.x) * 0.12 + look; });
+  const blink = u.blinkAt < 0 && u.blinkAt > -0.13;
+  if (u.blinkAt < -0.13) u.blinkAt = 2 + Math.random() * 4;
+  setFace(s, blink ? 'blink' : 'normal');
 }
