@@ -148,11 +148,11 @@ function startPeek(v, drew) {
   if (peek || !drew || v.phase !== 'play' || v.turn !== v.you || v.drawn == null || v.drawn < 0 || v.seats[v.you].auto) return;
   const ws = waitsOf(v.hands[v.you], v.melds[v.you].length); if (!ws.length) return;
   if (!pref.peek) { if (v.ting[v.you] && !v.opt.zimo) autoThrow(v, 800); return; }
-  const el = $('peek'), k = v.drawn; peek = { key: v.gid + v.step, v, k, p: 0, t: 0, drag: null, done: 0, win: !!v.opt.zimo, beat: 0 };
+  const el = $('squeeze'), k = v.drawn; peek = { key: v.gid + v.step, v, k, p: 0, t: 0, drag: null, done: 0, win: !!v.opt.zimo, beat: 0 };
   el.className = ''; el.hidden = false; el.style.setProperty('--ph', Math.round(tb.h * 0.5) + 'px'); el.querySelector('.face').style.backgroundPosition = `${(k % 8) / 7 * 100}% ${Math.floor(k / 8) / 5 * 100}%`; el.querySelector('.cover').style.transform = '';
   el.querySelector('p').innerHTML = `<small>往下推開慢慢咪，點一下直接開</small>要這張 ${ws.filter(x => inSet(v.n, x)).slice(0, 9).map(x => tile(x)).join('')}`;
 }
-function stopPeek() { if (!peek) return; peek = null; $('peek').hidden = true; }
+function stopPeek() { if (!peek) return; peek = null; $('squeeze').hidden = true; }
 // 報聽後沒中：自動打出剛摸的牌
 function autoThrow(v, ms) { const key = v.gid + v.step; setTimeout(() => { if (view && view.gid + view.step === key && canPlay() && !managed()) { const t = myTiles().find(q => q.drawn); if (t) discard(t); } }, ms); }
 // 每一格更新；p 是推開的比例
@@ -161,17 +161,17 @@ function peekFrame(dt) {
   if (q.done) { if (q.t > q.done) { const { v, win } = q; stopPeek(); hand('snap'); acts(); waitBox(); if (!win && v.ting[v.you]) autoThrow(v, 250); } return; }
   if (!q.drag) q.p += dt * (q.p < 0.12 ? 0.22 : q.p < 0.5 ? 0.17 : q.p < 0.62 ? 0.1 : 0.9); // 開頭快一點、中間吊胃口、最後一口氣
   if (q.t - q.beat > 0.75 - q.p * 0.4) { q.beat = q.t; A.play('tick', { vol: 0.9, rate: 0.55 }); }
-  const sh = q.drag ? 0 : Math.sin(q.t * 31) * 0.25; $('peek').querySelector('.cover').style.transform = `translate(${sh}%,${Math.min(1.05, q.p) * 100}%)`;
+  const sh = q.drag ? 0 : Math.sin(q.t * 31) * 0.25; $('squeeze').querySelector('.cover').style.transform = `translate(${sh}%,${Math.min(1.05, q.p) * 100}%)`;
   if (q.p >= 0.97) openPeek();
 }
 function openPeek() {
-  const q = peek; if (!q || q.done) return; q.drag = null; q.done = q.t + (q.win ? 1.0 : 0.55); $('peek').querySelector('.cover').style.transform = 'translateY(106%)'; $('peek').className = q.win ? 'hit' : 'miss';
-  $('peek').querySelector('p').innerHTML = q.win ? `中了！${NAMES[q.k]}，自摸！` : `${NAMES[q.k]}，不是這張`; if (q.win) { A.playBig('slam', { vol: 0.8 }); A.play('win', { vol: 0.6 }); tb.shake = 1; } else A.play('place-2', { vol: 0.8 });
+  const q = peek; if (!q || q.done) return; q.drag = null; q.done = q.t + (q.win ? 1.0 : 0.55); $('squeeze').querySelector('.cover').style.transform = 'translateY(106%)'; $('squeeze').className = q.win ? 'hit' : 'miss';
+  $('squeeze').querySelector('p').innerHTML = q.win ? `中了！${NAMES[q.k]}，自摸！` : `${NAMES[q.k]}，不是這張`; if (q.win) { A.playBig('slam', { vol: 0.8 }); A.play('win', { vol: 0.6 }); tb.shake = 1; } else A.play('place-2', { vol: 0.8 });
 }
-$('peek').addEventListener('pointerdown', e => { const q = peek; if (!q || q.done) return; const p = pt(e); q.drag = { y: p.y, p: q.p, t: performance.now() }; $('peek').setPointerCapture(e.pointerId); });
-$('peek').addEventListener('pointermove', e => { const q = peek; if (!q || !q.drag || q.done) return; q.p = Math.max(0, Math.min(1, q.drag.p + (pt(e).y - q.drag.y) / (tb.h * 0.5))); });
+$('squeeze').addEventListener('pointerdown', e => { const q = peek; if (!q || q.done) return; const p = pt(e); q.drag = { y: p.y, p: q.p, t: performance.now() }; $('squeeze').setPointerCapture(e.pointerId); });
+$('squeeze').addEventListener('pointermove', e => { const q = peek; if (!q || !q.drag || q.done) return; q.p = Math.max(0, Math.min(1, q.drag.p + (pt(e).y - q.drag.y) / (tb.h * 0.5))); });
 const peekUp = e => { const q = peek; if (!q || !q.drag) return; const d = q.drag; q.drag = null; if (!q.done && Math.abs(pt(e).y - d.y) < 8 && performance.now() - d.t < 350) openPeek(); };
-$('peek').addEventListener('pointerup', peekUp); $('peek').addEventListener('pointercancel', () => { if (peek) peek.drag = null; });
+$('squeeze').addEventListener('pointerup', peekUp); $('squeeze').addEventListener('pointercancel', () => { if (peek) peek.drag = null; });
 // 自己按了託管：電腦一直幫你打，直到再按一次
 const managed = () => !!view && view.seats[view.you].auto === 1;
 // 提示：打開後每一手都會建議（只在自己對電腦練習時有，線上對真人不提供）
@@ -281,10 +281,10 @@ function result() {
     <div class="tl2">${w.list.map(([n, t]) => `<span>${n}<b>${t}</b></span>`).join('')}${dl ? `<span>莊家${r.streak ? `・連${r.streak}拉${r.streak}` : ''}<b>${dl.dealer}</b></span>` : ''}${!w.list.length && !dl ? '<span>屁胡，只收底</span>' : ''}</div>`;
   }
   const rd = v.ready[v.you], wait = v.seats.filter((s, i) => !v.ready[i] && !s.ai && i !== v.you).map(s => esc(s.name));
-  h += scoreRow(v, r.delta) + `<div class="bts"><button class="btn" id="next" type="button" ${rd ? 'disabled' : ''}>${rd ? (wait.length ? '等 ' + wait.join('、') + '…' : '準備中…') : r.over ? '看總成績' : '下一局'}</button><button class="btn alt" id="peek" type="button">看牌桌</button></div>${managed() && !rd ? '<p style="text-align:center;margin:.6em 0 0;color:#f0dcb8">託管中，幾秒後自動繼續</p>' : ''}`;
+  h += scoreRow(v, r.delta) + `<div class="bts"><button class="btn" id="next" type="button" ${rd ? 'disabled' : ''}>${rd ? (wait.length ? '等 ' + wait.join('、') + '…' : '準備中…') : r.over ? '看總成績' : '下一局'}</button><button class="btn alt" id="bLook" type="button">看牌桌</button></div>${managed() && !rd ? '<p style="text-align:center;margin:.6em 0 0;color:#f0dcb8">託管中，幾秒後自動繼續</p>' : ''}`;
   $('sheet').innerHTML = `<div class="res">${h}</div>`; $('sheet').hidden = false;
   $('next').onclick = () => { $('next').disabled = true; $('next').textContent = '準備中…'; send({ a: 'ready', step: v.step }); };
-  $('peek').onclick = () => { $('sheet').hidden = true; toast('點畫面任何地方回到結算'); setTimeout(() => cv.addEventListener('pointerup', () => { if (view && view.phase === 'end') result(); }, { once: true }), 50); };
+  $('bLook').onclick = () => { $('sheet').hidden = true; toast('點畫面任何地方回到結算'); setTimeout(() => cv.addEventListener('pointerup', () => { if (view && view.phase === 'end') result(); }, { once: true }), 50); };
 }
 function finalSheet() {
   const v = view; if (!room) store.del('solo'); const best = v.score.indexOf(Math.max(...v.score)); if (shownEnd !== 'over' + v.gid) { shownEnd = 'over' + v.gid; A.play('win'); A.say(z(best), 'zimo'); tb.act(best, 'win', 6); }
