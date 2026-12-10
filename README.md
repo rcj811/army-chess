@@ -156,3 +156,7 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 分頁：總覽（各遊戲一覽、14 天對局圖、最新留言）、遊戲分析・開發依據（自動建議、難度勝率、玩法、裝置、版本、該遊戲的留言與錯誤）、留言（依遊戲／類型／是否處理篩選，可標記已處理、刪除）、程式錯誤（同樣錯誤合併，修好後清除）、對局紀錄、玩家、設定・清除（在線上限、清 90 天前或全部資料）
 - 資料來源：每款遊戲用 `joinClub()`（`shared/club-gate-game.js`）或 `joinClubRaw()`（`portal/club-raw.js`，給沒打包的飛狼）記錄：`visits`（打開遊戲、停留時間）、`games`（對局，含 g 遊戲代號、模式、難度、勝負、版本、裝置）、`feedback`（遊戲裡的「💬 意見」：建議／問題回報／其他＋可選星星）、`errors`（自動收集程式錯誤）；只有登入的玩家會被記錄
 - 共用程式：`portal/club-track.js`；後台：`portal/admin/`；規則測試：`node portal/test/gate.test.mjs`
+
+### 裝置・螢幕與大富翁
+- 每次打開遊戲都會記錄裝置（手機／平板／電腦，含 iPad 偽裝成 Mac 的判斷）、作業系統、瀏覽器（含 LINE／Facebook／Instagram 內建瀏覽器）、視窗大小、螢幕解析度、像素密度、直放／橫放、中途有沒有轉向；留言和錯誤也附上螢幕大小。後台「裝置・螢幕」分頁依遊戲與期間統計，並自動列出要優化的尺寸
+- 大富翁在另一個 Firebase 專案（rcj811/taiwan-monopoly），用同一套 `club-gate.js`／`club-track.js`（兩邊檔案要一起改）寫在自己的資料庫；後台用第二個 Firebase 連線讀取（第一次按「連結大富翁」用 Google 登入，需要先在大富翁專案的 Authentication 已授權網域加上 rcj-boardgame-club.web.app）

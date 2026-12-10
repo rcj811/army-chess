@@ -1,7 +1,7 @@
 // 桌遊俱樂部共用紀錄：每款遊戲的開啟次數、對局、留言（建議／問題回報）、程式錯誤，給後台看。
 // 大廳的程式直接載入；遊戲打包時引用。只有登入的玩家才會寫入（沒登入照常玩，不記錄）。
 // 資料位置（都只有管理員看得到）：
-//   visits/{id}   打開遊戲：{ uid, g, ver, dev, t, last }（last 每兩分鐘更新，算停留多久）
+//   visits/{id}   打開遊戲：{ uid, g, ver, dev, os, br, vw, vh, sw, sh, dpr, ori, touch, rot?, t, last }（last 每兩分鐘更新，算停留多久）
 //   games/{id}    對局：{ uid, name, g, ver, t, end?, mode, level, np, won, result, moves… }
 //   feedback/{id} 留言：{ uid, name, nick, g, kind（suggest/bug/other）, rating?, text, ver, dev, t }
 //   errors/{id}   程式錯誤：{ uid, g, ver, msg, stack, where, dev, ua, t }
@@ -10,7 +10,18 @@ export const GAME_NAMES = {
   armor: '飛狼突擊隊', bingo: '夜市賓果', mahjong: '台灣麻將', wild: '變色大戰', portal: '大廳',
 };
 export const KINDS = { suggest: '👍 建議', bug: '🐞 問題回報', other: '💬 其他' };
-const dev = () => (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? (/iPad|Tablet/i.test(navigator.userAgent) ? '平板' : '手機') : '電腦');
+// 裝置與螢幕：給後台看大家用什麼螢幕玩，方便針對尺寸調整版面
+export function deviceInfo() {
+  const ua = navigator.userAgent || '', mtp = navigator.maxTouchPoints || 0;
+  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && mtp > 1);   // 新 iPad 會假裝成 Mac
+  const tablet = ipad || (/Android/.test(ua) && !/Mobile/.test(ua)) || /Tablet|Silk|Kindle|PlayBook/i.test(ua);
+  const phone = !tablet && /Mobi|iPhone|iPod|Android|Windows Phone/i.test(ua);
+  const os = ipad ? 'iPadOS' : /iPhone|iPod/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'ChromeOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '其他';
+  const br = /\bLine\//i.test(ua) ? 'LINE 內建' : /FBAN|FBAV|FB_IAB/.test(ua) ? 'Facebook 內建' : /Instagram/.test(ua) ? 'Instagram 內建' : /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : '其他';
+  const vw = Math.round(innerWidth), vh = Math.round(innerHeight);
+  return { dev: phone ? '手機' : tablet ? '平板' : '電腦', os, br, vw, vh, sw: screen.width, sh: screen.height, dpr: Math.round((devicePixelRatio || 1) * 100) / 100, ori: vw > vh ? '橫' : '直', touch: mtp > 0 };
+}
+const dev = () => deviceInfo().dev;
 
 // io：{ ready: Promise<{uid,name}|null>, push(path, obj) → key, update(path, obj), now }
 export function clubTrack(io, g, ver) {
@@ -26,7 +37,8 @@ export function clubTrack(io, g, ver) {
     if (!msg || /ResizeObserver loop|^Script error\.?$|chrome-extension|moz-extension|safari-extension|Load failed|NetworkError|Failed to fetch|AbortError/i.test(msg + stack)) return;
     if (seen.has(msg) || seen.size >= 8) return;
     seen.add(msg);
-    const rec = { msg, stack: String(stack || '').slice(0, 1500), where: String(where || location.pathname).slice(0, 200), ua: navigator.userAgent.slice(0, 200) };
+    const d = deviceInfo();
+    const rec = { msg, stack: String(stack || '').slice(0, 1500), where: String(where || location.pathname).slice(0, 200), ua: navigator.userAgent.slice(0, 200), os: d.os, br: d.br, scr: `${d.vw}×${d.vh}` };
     if (user) send(rec); else errQ.push(rec);
   }
   const send = rec => safe(io.push('errors', { ...base(), ...rec, t: io.now() }));
@@ -38,8 +50,12 @@ export function clubTrack(io, g, ver) {
     user = u;
     errQ.splice(0).forEach(send);
     // 打開遊戲（停留時間每兩分鐘更新一次）
-    io.push('visits', { ...base(), t: io.now(), last: io.now() }).then(k => {
+    const di = deviceInfo();
+    io.push('visits', { ...base(), ...di, t: io.now(), last: io.now() }).then(k => {
       visitId = k;
+      // 中途轉向（直↔橫）也記下來
+      let ori = di.ori;
+      addEventListener('resize', () => { const o = innerWidth > innerHeight ? '橫' : '直'; if (o !== ori) { ori = o; safe(io.update(`visits/${visitId}`, { uid: user.uid, g, rot: true })); } });
       setInterval(() => { if (!document.hidden) safe(io.update(`visits/${visitId}`, { uid: user.uid, g, last: io.now() })); }, 120000);
     }).catch(e => console.warn(e));
   }).catch(() => {});
@@ -71,7 +87,8 @@ export function clubTrack(io, g, ver) {
     },
     async feedback(f) {
       if (!user) throw new Error('請先到桌遊俱樂部用 Google 登入');
-      const rec = { ...base(), name: user.name, t: io.now(), kind: f.kind || 'other', text: String(f.text || '').slice(0, 1000), where: String(f.where || '').slice(0, 40) };
+      const d = deviceInfo();
+      const rec = { ...base(), name: user.name, t: io.now(), os: d.os, br: d.br, scr: `${d.vw}×${d.vh}`, kind: f.kind || 'other', text: String(f.text || '').slice(0, 1000), where: String(f.where || '').slice(0, 40) };
       if (f.rating) rec.rating = f.rating;
       if (f.nick) rec.nick = String(f.nick).slice(0, 20);
       await io.push('feedback', rec);

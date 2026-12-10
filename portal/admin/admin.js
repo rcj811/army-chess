@@ -16,6 +16,46 @@ const pct = (a, b) => (b ? Math.round(a / b * 100) + '%' : '—');
 const mins = ms => (ms >= 60000 ? Math.round(ms / 60000) + ' 分' : Math.max(1, Math.round(ms / 1000)) + ' 秒');
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
+// 大富翁在另一個 Firebase 專案：後台另外連一條，用同一個 Google 帳號登入（第一次要按一下）
+const FB = 'https://www.gstatic.com/firebasejs/10.12.5/';
+const MONO_CFG = {
+  apiKey: 'AIzaSyCiOmuyV3hxXodrGkFrvwC8KwgZ5m_Ciyg', authDomain: 'taiwan-monopoly-7ddd6.firebaseapp.com',
+  databaseURL: 'https://taiwan-monopoly-7ddd6-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'taiwan-monopoly-7ddd6',
+  storageBucket: 'taiwan-monopoly-7ddd6.firebasestorage.app', messagingSenderId: '42329049509', appId: '1:42329049509:web:e097de92a5c9984171004c',
+};
+let mono = { state: 'off' };
+function dbIO(db, d) {
+  return {
+    get: async p => (await db.get(db.ref(d, p))).val(),
+    set: (p, v) => db.set(db.ref(d, p), v),
+    update: (p, v) => db.update(db.ref(d, p), v),
+    remove: p => db.remove(db.ref(d, p)),
+    query: async (p, n) => (await db.get(db.query(db.ref(d, p), db.orderByChild('t'), db.limitToLast(n)))).val(),
+  };
+}
+async function monoConnect(interactive) {
+  if (isLocal) return { state: 'local' };
+  try {
+    const [app, auth, db] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-database.js')]);
+    const ap = app.getApps().find(x => x.name === 'monopoly') || app.initializeApp(MONO_CFG, 'monopoly');
+    const a = auth.getAuth(ap);
+    await a.authStateReady();
+    if (!a.currentUser || a.currentUser.isAnonymous) {
+      if (!interactive) return { state: 'login' };
+      const pv = new auth.GoogleAuthProvider(); pv.setCustomParameters({ prompt: 'select_account', login_hint: me.email || '' });
+      await auth.signInWithPopup(a, pv);
+    }
+    const mio = dbIO(db, db.getDatabase(ap));
+    const admin = await mio.get('config/admin');
+    if (admin !== a.currentUser.uid) return { state: 'noadmin', email: a.currentUser.email };
+    return { state: 'ok', io: mio, email: a.currentUser.email };
+  } catch (e) {
+    console.warn('大富翁連線', e);
+    return { state: e.code === 'auth/unauthorized-domain' ? 'domain' : 'error', msg: e.message || String(e) };
+  }
+}
+const ioOf = x => (x && x.src === 'mono' ? mono.io : io);
+
 let io = null, me = null, D = null, tab = 'overview', pick = { game: '', kind: '', state: 'open', fgame: '', egame: '' };
 
 async function boot() {
@@ -38,11 +78,23 @@ async function load() {
       io.query('games', 4000), io.query('visits', 6000), io.query('feedback', 1500), io.query('errors', 1500),
       io.get('users'), io.get('presence'), io.get('config/maxOnline'),
     ]);
-    const list = (o, def) => Object.entries(o || {}).map(([id, v]) => ({ id, ...v, g: v.g || def })).sort((a, b) => (b.t || 0) - (a.t || 0));
+    const list = (o, def, src) => Object.entries(o || {}).map(([id, v]) => ({ id, ...v, g: v.g || def, src }));
+    const byT = a => a.sort((x, y) => (y.t || 0) - (x.t || 0));
     D = {
       games: list(games, 'army'), visits: list(visits, 'portal'), feedback: list(feedback, 'army').map(f => ({ ...f, kind: f.kind || 'other' })),
       errors: list(errors, 'portal'), users: users || {}, online: countOnline(presence, Date.now(), null), max: maxOf(maxOnline), now: Date.now(),
     };
+    // 大富翁的資料（另一個專案）
+    if (mono.state !== 'ok') mono = await monoConnect(false);
+    if (mono.state === 'ok') {
+      const m = mono.io;
+      const [mg, mv, mf, me2, mu, mp, mm] = await Promise.all([m.query('games', 3000), m.query('visits', 4000).catch(() => null), m.query('feedback', 1000), m.query('errors', 1000).catch(() => null), m.get('users'), m.get('presence').catch(() => null), m.get('config/maxOnline').catch(() => null)]);
+      D.games.push(...list(mg, 'monopoly', 'mono')); D.visits.push(...list(mv, 'monopoly', 'mono'));
+      D.feedback.push(...list(mf, 'monopoly', 'mono').map(f => ({ ...f, kind: f.kind || 'other' }))); D.errors.push(...list(me2, 'monopoly', 'mono'));
+      for (const [uid, u] of Object.entries(mu || {})) D.users['m:' + uid] = { ...u, src: 'mono' };
+      D.monoOnline = countOnline(mp, Date.now(), null); D.monoMax = maxOf(mm);
+    }
+    ['games', 'visits', 'feedback', 'errors'].forEach(k => byT(D[k]));
   } catch (e) { console.error(e); $('main').innerHTML = `<div class="card err">讀取失敗：${esc(e.message || e)}<br><span class="small">如果剛更新，資料庫規則可能還在部署，稍等一分鐘再重新整理。</span></div>`; return; }
   draw();
 }
@@ -108,7 +160,7 @@ function draw() {
   const games = allGames(), S = Object.fromEntries(games.map(g => [g, statsOf(g)]));
   const fbOpen = D.feedback.filter(f => !f.done).length, err7 = D.errors.filter(x => D.now - x.t < 7 * DAY);
   const errGroups = groupErrors(D.errors);
-  const T = [['overview', '總覽'], ['analysis', '遊戲分析・開發依據'], ['feedback', '留言', fbOpen], ['errors', '程式錯誤', errGroups.length], ['games', '對局紀錄'], ['players', '玩家'], ['settings', '設定・清除']];
+  const T = [['overview', '總覽'], ['analysis', '遊戲分析・開發依據'], ['feedback', '留言', fbOpen], ['errors', '程式錯誤', errGroups.length], ['devices', '裝置・螢幕'], ['games', '對局紀錄'], ['players', '玩家'], ['settings', '設定・清除']];
   $('tabs').innerHTML = T.map(([k, n, c]) => `<button type="button" data-t="${k}" class="${tab === k ? 'on' : ''}">${n}${c ? `<span class="n">${c}</span>` : ''}</button>`).join('');
   $('tabs').querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { tab = b.dataset.t; draw(); }; });
   let h = '';
@@ -116,14 +168,16 @@ function draw() {
     const p7 = new Set([...D.visits, ...D.games].filter(x => D.now - x.t < 7 * DAY).map(x => x.uid)).size;
     h += `<div class="stats">
       <div class="stat"><b>${D.online} <small style="font-size:14px">/ ${D.max}</small></b><span>目前在線／同時上限</span></div>
+      ${mono.state === 'ok' ? `<div class="stat"><b>${D.monoOnline} <small style="font-size:14px">/ ${D.monoMax}</small></b><span>大富翁在線／上限</span></div>` : ''}
       <div class="stat"><b>${p7}</b><span>最近 7 天來玩的人</span></div>
       <div class="stat"><b>${D.games.filter(x => D.now - x.t < 7 * DAY).length}</b><span>最近 7 天開的局</span></div>
       <div class="stat"><b>${D.visits.filter(x => D.now - x.t < 7 * DAY).length}</b><span>最近 7 天打開遊戲次數</span></div>
       <div class="stat ${fbOpen ? 'warn' : ''}"><b>${fbOpen}</b><span>還沒處理的留言</span></div>
       <div class="stat ${err7.length ? 'warn' : ''}"><b>${err7.length}</b><span>最近 7 天程式錯誤</span></div></div>
+    ${monoBanner()}
     <div class="card"><h2>各遊戲一覽 <span class="small">（點一列看詳細分析）</span></h2><div class="scroll"><table><tr><th>遊戲</th><th class="num">打開（7天）</th><th class="num">玩家數</th><th class="num">對局（7天）</th><th class="num">下完比例</th><th class="num">一局多久</th><th class="num">對電腦勝率</th><th class="num">評分</th><th class="num">待處理留言</th><th class="num">錯誤（7天）</th></tr>
       ${games.map(g => { const s = S[g]; return `<tr class="click" data-g="${g}"><td><b style="color:${COLORS[g] || '#333'}">■</b> ${esc(gname(g))}</td><td class="num">${s.vs.length}（${s.v7}）</td><td class="num">${s.players}</td><td class="num">${s.gs.length}（${s.g7}）</td><td class="num ${s.finish != null && s.finish < 0.5 && s.finishN >= 8 ? 'bad' : ''}">${s.finish == null ? '—' : pct(s.finish, 1)}</td><td class="num">${s.dur ? mins(s.dur) : '—'}</td><td class="num">${s.winAI == null ? '—' : pct(s.winAI, 1) + `<span class="small">／${s.aiN}</span>`}</td><td class="num">${s.rating == null ? '—' : s.rating.toFixed(1) + ' ★' + `<span class="small">／${s.ratedN}</span>`}</td><td class="num ${s.fbOpen ? 'bad' : ''}">${s.fbOpen || ''}${s.bugsOpen ? `<span class="small">（🐞${s.bugsOpen}）</span>` : ''}</td><td class="num ${s.err7.length ? 'bad' : ''}">${s.err7.length || ''}</td></tr>`; }).join('') || '<tr><td colspan="10" class="empty">還沒有資料</td></tr>'}</table></div>
-      <p class="small">「下完比例」只算對電腦／本機的局；連線房間和一局一記的遊戲（麻將、變色大戰、賓果）看「對局（7天）」。陸軍棋和大富翁的舊紀錄沒有分遊戲時都算在陸軍棋。大富翁在另一個 Firebase 專案，請到大富翁自己的後台看。</p></div>
+      <p class="small">「下完比例」只算對電腦／本機的局；連線房間和一局一記的遊戲（麻將、變色大戰、賓果）看「對局（7天）」。陸軍棋的舊紀錄沒有分遊戲時算在陸軍棋。大富翁的資料來自它自己的資料庫（另一個 Firebase 專案）。</p></div>
     ${chart(games)}
     <div class="card"><h2>最新留言</h2>${D.feedback.slice(0, 6).map(fbHTML).join('') || '<p class="empty">還沒有人留言。</p>'}</div>`;
   }
@@ -159,6 +213,7 @@ function draw() {
     h += `<div class="card row"><select id="eg"><option value="">全部遊戲</option>${games.map(g => `<option value="${g}" ${g === pick.egame ? 'selected' : ''}>${esc(gname(g))}</option>`).join('')}</select><span class="small">同樣的錯誤合併成一列。修好之後按「已修好」清掉，之後再出現就是新的問題。</span></div>
       <div class="card">${errTable(gs, true)}</div>`;
   }
+  if (tab === 'devices') h += devicesHTML(games);
   if (tab === 'games') {
     const gs = D.games.filter(x => !pick.game2 || x.g === pick.game2).slice(0, 400);
     h += `<div class="card row"><select id="gg"><option value="">全部遊戲</option>${games.map(g => `<option value="${g}" ${g === pick.game2 ? 'selected' : ''}>${esc(gname(g))}</option>`).join('')}</select><span class="small">最近 ${gs.length} 局</span></div>
@@ -177,13 +232,73 @@ function draw() {
   }
   if (tab === 'settings') {
     h += `<div class="card"><h2>🎪 同時在線上限</h2><p class="small">整個桌遊俱樂部（大廳＋所有遊戲）一起算。超過上限時，新來的人會看到「客滿」，有人離開才能進來；你（管理員）不受限制。</p>
-      <div class="row">目前在線 <b>${D.online}</b> 人　同時上限 <input type="number" id="mx" min="1" max="1000" value="${D.max}" style="width:6em"> 人 <button class="btn" id="mxs" type="button">儲存</button></div></div>
+      <div class="row">目前在線 <b>${D.online}</b> 人　同時上限 <input type="number" id="mx" min="1" max="1000" value="${D.max}" style="width:6em"> 人 <button class="btn" id="mxs" type="button">儲存</button></div>
+      ${mono.state === 'ok' ? `<h3>🎲 大富翁（自己的資料庫，另外算）</h3><div class="row">目前在線 <b>${D.monoOnline}</b> 人　同時上限 <input type="number" id="mmx" min="1" max="1000" value="${D.monoMax}" style="width:6em"> 人 <button class="btn" id="mmxs" type="button">儲存</button></div>` : '<p class="small">大富翁的上限要先在「總覽」連結大富翁才能設定。</p>'}</div>
       <div class="card"><h2>🗑️ 清除資料</h2><p class="small">清除後無法復原。管理員身分和上限設定不會被清掉。</p>
       <div class="row"><button class="btn ghost" data-old="visits">清掉 90 天前的「打開紀錄」</button><button class="btn ghost" data-old="games">清掉 90 天前的對局</button><button class="btn ghost" data-old="errors">清掉 90 天前的錯誤</button></div>
       <div class="row" style="margin-top:8px"><button class="btn red" data-all="visits">全部「打開紀錄」（${D.visits.length}）</button><button class="btn red" data-all="games">全部對局（${D.games.length}）</button><button class="btn red" data-all="errors">全部錯誤（${D.errors.length}）</button><button class="btn red" data-all="feedback">全部留言（${D.feedback.length}）</button></div></div>`;
   }
   $('main').innerHTML = h;
   bind();
+}
+// ===== 裝置・螢幕：大家用什麼螢幕玩，針對尺寸優化版面 =====
+const WB = [[0, 360, '< 360（小手機）'], [360, 400, '360～399（一般手機）'], [400, 480, '400～479（大手機）'], [480, 768, '480～767（手機橫放／小平板）'], [768, 1024, '768～1023（平板直放）'], [1024, 1280, '1024～1279（平板橫放／小筆電）'], [1280, 1440, '1280～1439（筆電）'], [1440, 1920, '1440～1919（桌機）'], [1920, 1e9, '≥ 1920（大螢幕）']];
+function devicesHTML(games) {
+  const days = pick.ddays ?? 30;
+  const vs = D.visits.filter(v => (!pick.dgame || v.g === pick.dgame) && (!days || D.now - v.t < days * DAY));
+  const withScr = vs.filter(v => v.vw);
+  const n = vs.length, m = withScr.length;
+  const hb = (o, tot, top = 10) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, top).map(([k, c]) => `<div class="hbar"><span>${esc(k)}</span><i style="width:${Math.max(3, c / (tot || 1) * 220)}px"></i><span>${c}（${pct(c, tot)}）</span></div>`).join('') || '<p class="empty">還沒有資料</p>';
+  const devs = count(vs.map(v => v.dev || '?'));
+  const byDev = d => withScr.filter(v => v.dev === d);
+  const bucket = w => (WB.find(([a, b]) => w >= a && w < b) || WB[0])[2];
+  const sizes = count(withScr.map(v => `${v.vw}×${v.vh}（${v.dev}）`));
+  const tbl = d => { const a = byDev(d); if (!a.length) return ''; const ws = a.map(v => v.vw), hs = a.map(v => v.vh);
+    return `<tr><td>${d}</td><td class="num">${a.length}</td><td class="num">${Math.min(...ws)}</td><td class="num">${median(ws)}</td><td class="num">${Math.max(...ws)}</td><td class="num">${Math.min(...hs)}</td><td class="num">${median(hs)}</td><td class="num">${pct(a.filter(v => v.ori === '橫').length, a.length)}</td><td class="num">${median(a.map(v => v.dpr || 1))}</td></tr>`; };
+  // 建議
+  const tips = [];
+  if (m >= 5) {
+    const small = withScr.filter(v => v.vw < 400).length, tiny = withScr.filter(v => v.vw < 360).length;
+    const ph = byDev('手機'), phL = ph.filter(v => v.ori === '橫').length;
+    const inapp = vs.filter(v => /內建/.test(v.br || '')).length;
+    const tab = (devs['平板'] || 0), big = withScr.filter(v => v.vw >= 1920).length;
+    const minW = Math.min(...withScr.map(v => v.vw)), shortH = withScr.filter(v => v.vh < 600 && v.dev !== '電腦').length;
+    tips.push(['', `測試版面時請至少用這幾個寬度：${[...new Set([minW, median(ph.map(v => v.vw)) || 390, 768, median(byDev('電腦').map(v => v.vw)) || 1366].filter(Boolean))].sort((a, b) => a - b).join('、')} px。`]);
+    if (small / m > 0.3) tips.push(['w', `${pct(small, m)} 的人視窗寬度不到 400px：按鈕、文字要以 360～390px 寬的手機為主設計。`]);
+    if (tiny) tips.push(['w', `有 ${tiny} 次是寬度不到 360px 的小手機，最小到 ${minW}px，記得檢查會不會擠壓或被切掉。`]);
+    if (ph.length >= 5 && phL / ph.length > 0.25) tips.push(['w', `${pct(phL, ph.length)} 的手機玩家是橫著拿：手機橫放（高度只有 350～430px）的版面要照顧。`]);
+    if (shortH) tips.push(['', `有 ${shortH} 次手機／平板的可用高度不到 600px（網址列、鍵盤會吃掉高度），底部按鈕不要被擋住。`]);
+    if (inapp / (n || 1) > 0.15) tips.push(['w', `${pct(inapp, n)} 是從 LINE／Facebook 等 App 裡直接打開：這些內建瀏覽器常常不能全螢幕、聲音要點一下才有，Google 登入也可能被擋，記得提示「用瀏覽器開啟」。`]);
+    if (tab / (n || 1) > 0.1) tips.push(['', `${pct(tab, n)} 用平板：768～1024px 寬的中間尺寸版面別忽略。`]);
+    if (big / m > 0.2) tips.push(['', `${pct(big, m)} 用 1920px 以上的大螢幕：畫面可以放大，不要只擠在中間一小塊。`]);
+  }
+  return `<div class="card row"><b>遊戲：</b><select id="dg"><option value="">全部遊戲（含大廳）</option>${games.map(g => `<option value="${g}" ${g === pick.dgame ? 'selected' : ''}>${esc(gname(g))}</option>`).join('')}<option value="portal" ${pick.dgame === 'portal' ? 'selected' : ''}>大廳</option></select>
+    <b>期間：</b><select id="dd">${[[7, '最近 7 天'], [30, '最近 30 天'], [90, '最近 90 天'], [0, '全部']].map(([d, l]) => `<option value="${d}" ${d === days ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <span class="small">依「打開遊戲」次數；共 ${n} 次（有螢幕尺寸的 ${m} 次，舊紀錄沒有尺寸）</span></div>
+    <div class="card"><h2>📐 針對螢幕大小的建議</h2><ul class="ins">${(tips.length ? tips : [['', '有螢幕尺寸的紀錄還不夠多（至少 5 次），之後這裡會自動列出該優化的尺寸。']]).map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join('')}</ul></div>
+    <div class="grid2">
+      <div class="card"><h2>裝置類型</h2>${hb(devs, n)}</div>
+      <div class="card"><h2>作業系統</h2>${hb(count(vs.map(v => v.os || '?')), n)}</div>
+      <div class="card"><h2>瀏覽器</h2>${hb(count(vs.map(v => v.br || '?')), n)}<p class="small">「LINE 內建」「Facebook 內建」是在 App 裡直接點開連結。</p></div>
+      <div class="card"><h2>拿法</h2>${hb(count(withScr.map(v => `${v.dev}・${v.ori === '橫' ? '橫放' : '直放'}`)), m)}${withScr.some(v => v.rot) ? `<p class="small">玩到一半轉向：${withScr.filter(v => v.rot).length} 次</p>` : ''}</div>
+    </div>
+    <div class="card"><h2>視窗寬度分布</h2>${m ? WB.map(([, , l]) => { const c = withScr.filter(v => bucket(v.vw) === l), by = count(c.map(v => v.dev)); return `<div class="hbar"><span style="width:210px">${l}</span><i style="width:${Math.max(c.length ? 3 : 0, c.length / m * 300)}px"></i><span>${c.length}（${pct(c.length, m)}）${c.length ? '<span class="small">　' + Object.entries(by).map(([d, k]) => `${d} ${k}`).join('、') + '</span>' : ''}</span></div>`; }).join('') : '<p class="empty">還沒有螢幕尺寸的紀錄。</p>'}
+      <p class="small">「視窗」是瀏覽器裡實際能畫遊戲的大小（扣掉網址列、工作列），單位是 CSS px。</p></div>
+    <div class="card"><h2>各類裝置的視窗大小（px）</h2>${m ? `<table><tr><th>裝置</th><th class="num">次數</th><th class="num">最窄</th><th class="num">寬（中位數）</th><th class="num">最寬</th><th class="num">最矮</th><th class="num">高（中位數）</th><th class="num">橫放比例</th><th class="num">像素密度</th></tr>${['手機', '平板', '電腦'].map(tbl).join('')}</table>` : '<p class="empty">還沒有資料</p>'}</div>
+    <div class="grid2">
+      <div class="card"><h2>最常見的視窗大小</h2>${hb(sizes, m, 15)}</div>
+      <div class="card"><h2>螢幕解析度（實體螢幕）</h2>${hb(count(withScr.map(v => `${v.sw}×${v.sh}・${v.dpr}x`)), m, 15)}</div>
+    </div>`;
+}
+function monoBanner() {
+  if (mono.state === 'ok' || mono.state === 'local') return '';
+  const msg = {
+    login: '大富翁在另一個 Firebase 專案，需要用你的 Google 帳號再登入一次（只要一次，之後會記住）。',
+    noadmin: `你登入大富翁的帳號（${esc(mono.email || '')}）不是大富翁的管理員。請用認領大富翁後台的那個 Google 帳號。`,
+    domain: '大富翁的 Firebase 還沒允許從桌遊俱樂部網址登入。請到 Firebase 主控台 → 選大富翁專案（taiwan-monopoly-7ddd6）→ Authentication → 設定 → 已授權網域 → 新增「rcj-boardgame-club.web.app」，再回來按一次。',
+    error: '連不上大富翁的資料：' + esc(mono.msg || ''), off: '大富翁的資料還沒連上。',
+  }[mono.state] || '';
+  return `<div class="card" style="border:2px dashed #d4a017"><h2>🎲 連結大富翁</h2><p>${msg}</p><button class="btn" id="monoGo" type="button">用 Google 連結大富翁</button></div>`;
 }
 function chart(games) {
   const days = Array.from({ length: 14 }, (_, k) => { const d = new Date(D.now - (13 - k) * DAY); d.setHours(0, 0, 0, 0); return d.getTime(); });
@@ -193,7 +308,7 @@ function chart(games) {
     <div class="legend">${games.map(g => `<span><i style="background:${COLORS[g] || '#999'}"></i>${esc(gname(g))}</span>`).join('')}</div></div>`;
 }
 function fbHTML(f) {
-  return `<div class="fb ${f.done ? 'done' : ''}"><div class="row"><span class="pill ${f.kind}">${KINDS[f.kind] || f.kind}</span><b>${esc(gname(f.g))}</b>${f.rating ? `<span class="st">${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}</span>` : ''}<span>${esc(f.nick || f.name || '')}</span><span class="small">${esc(f.email || '')}・${dstr(f.t)}${f.dev ? '・' + esc(f.dev) : ''}${f.where ? '・' + esc(f.where) : ''}${f.ver ? '・' + esc(String(f.ver).split('・')[0]) : ''}</span>
+  return `<div class="fb ${f.done ? 'done' : ''}"><div class="row"><span class="pill ${f.kind}">${KINDS[f.kind] || f.kind}</span><b>${esc(gname(f.g))}</b>${f.rating ? `<span class="st">${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}</span>` : ''}<span>${esc(f.nick || f.name || '')}</span><span class="small">${esc(f.email || '')}・${dstr(f.t)}${f.dev ? '・' + esc(f.dev) : ''}${f.scr ? ' ' + esc(f.scr) : ''}${f.os ? '・' + esc(f.os) : ''}${f.br ? ' ' + esc(f.br) : ''}${f.where ? '・' + esc(f.where) : ''}${f.ver ? '・' + esc(String(f.ver).split('・')[0]) : ''}</span>
     <span style="flex:1"></span>${f.done ? '<span class="pill done">已處理</span>' : `<button class="btn sm" data-done="${esc(f.id)}" type="button">標記已處理</button>`}<button class="btn sm ghost" data-delfb="${esc(f.id)}" type="button">刪除</button></div>
     <p>${f.text ? esc(f.text) : '<span class="small">（只有評分，沒有文字）</span>'}</p></div>`;
 }
@@ -201,8 +316,8 @@ function groupErrors(list) {
   const m = new Map();
   for (const e of list) {
     const k = e.g + '|' + e.msg;
-    const x = m.get(k) || { g: e.g, msg: e.msg, ids: [], users: new Set(), vers: {}, devs: {}, where: e.where, stack: e.stack, first: e.t, last: e.t, ua: e.ua };
-    x.ids.push(e.id); x.users.add(e.uid); x.vers[(e.ver || '?').split('・')[0]] = 1; x.devs[e.dev || '?'] = 1;
+    const x = m.get(k) || { g: e.g, msg: e.msg, ids: [], items: [], users: new Set(), vers: {}, devs: {}, where: e.where, stack: e.stack, first: e.t, last: e.t, ua: e.ua };
+    x.ids.push(e.id); x.items.push(e); x.users.add(e.uid); x.vers[(e.ver || '?').split('・')[0]] = 1; x.devs[[e.dev || '?', e.os, e.br].filter(Boolean).join(' ')] = 1;
     x.first = Math.min(x.first, e.t); if (e.t >= x.last) { x.last = e.t; x.stack = e.stack || x.stack; x.where = e.where || x.where; x.ua = e.ua; }
     m.set(k, x);
   }
@@ -211,7 +326,7 @@ function groupErrors(list) {
 function errTable(gs, actions) {
   if (!gs.length) return '<p class="empty">沒有程式錯誤 🎉</p>';
   return `<div class="scroll"><table><tr><th>遊戲</th><th>錯誤訊息</th><th class="num">次數</th><th class="num">人數</th><th>裝置</th><th>版本</th><th>最近</th>${actions ? '<th></th>' : ''}</tr>
-    ${gs.map((x, i) => `<tr><td>${esc(gname(x.g))}</td><td><b>${esc(x.msg)}</b><div class="small">${esc(x.where || '')}</div>${x.stack || x.ua ? `<details><summary>詳細</summary><pre>${esc((x.stack || '') + '\n\n' + (x.ua || ''))}</pre></details>` : ''}</td><td class="num">${x.ids.length}</td><td class="num">${x.users.size}</td><td>${Object.keys(x.devs).join('、')}</td><td class="small">${Object.keys(x.vers).join('<br>')}</td><td>${dstr(x.last)}</td>${actions ? `<td><button class="btn sm" data-fix="${i}" type="button">已修好，清除</button></td>` : ''}</tr>`).join('')}</table></div>`;
+    ${gs.map((x, i) => `<tr><td>${esc(gname(x.g))}</td><td><b>${esc(x.msg)}</b><div class="small">${esc(x.where || '')}</div>${x.stack || x.ua ? `<details><summary>詳細</summary><pre>${esc((x.stack || '') + '\n\n' + (x.ua || ''))}</pre></details>` : ''}</td><td class="num">${x.ids.length}</td><td class="num">${x.users.size}</td><td class="small">${Object.keys(x.devs).join('<br>')}</td><td class="small">${Object.keys(x.vers).join('<br>')}</td><td>${dstr(x.last)}</td>${actions ? `<td><button class="btn sm" data-fix="${i}" type="button">已修好，清除</button></td>` : ''}</tr>`).join('')}</table></div>`;
 }
 function bind() {
   const on = (id, ev, f) => { const el = $(id); if (el) el[ev] = f; };
@@ -222,27 +337,36 @@ function bind() {
   on('fs', 'onchange', e => { pick.state = e.target.value; draw(); });
   on('eg', 'onchange', e => { pick.egame = e.target.value; draw(); });
   on('gg', 'onchange', e => { pick.game2 = e.target.value; draw(); });
-  document.querySelectorAll('[data-done]').forEach(b => { b.onclick = async () => { const id = b.dataset.done; await io.update(`feedback/${id}`, { done: true }); D.feedback.find(f => f.id === id).done = true; draw(); }; });
-  document.querySelectorAll('[data-delfb]').forEach(b => { b.onclick = async () => { if (!confirm('刪除這則留言？')) return; const id = b.dataset.delfb; await io.remove(`feedback/${id}`); D.feedback = D.feedback.filter(f => f.id !== id); draw(); }; });
+  on('dg', 'onchange', e => { pick.dgame = e.target.value; draw(); });
+  on('dd', 'onchange', e => { pick.ddays = +e.target.value; draw(); });
+  on('monoGo', 'onclick', async () => { $('monoGo').disabled = true; $('monoGo').textContent = '連結中…'; mono = await monoConnect(true); await load(); });
+  const fbOf = id => D.feedback.find(f => f.id === id);
+  document.querySelectorAll('[data-done]').forEach(b => { b.onclick = async () => { const f = fbOf(b.dataset.done); await ioOf(f).update(`feedback/${f.id}`, { done: true }); f.done = true; draw(); }; });
+  document.querySelectorAll('[data-delfb]').forEach(b => { b.onclick = async () => { if (!confirm('刪除這則留言？')) return; const f = fbOf(b.dataset.delfb); await ioOf(f).remove(`feedback/${f.id}`); D.feedback = D.feedback.filter(x => x !== f); draw(); }; });
   if (tab === 'errors') {
     const gs = groupErrors(D.errors.filter(e => !pick.egame || e.g === pick.egame));
-    document.querySelectorAll('[data-fix]').forEach(b => { b.onclick = async () => { const x = gs[+b.dataset.fix]; b.disabled = true; b.textContent = '清除中…'; await Promise.all(x.ids.map(id => io.remove(`errors/${id}`))); D.errors = D.errors.filter(e => !x.ids.includes(e.id)); draw(); }; });
+    document.querySelectorAll('[data-fix]').forEach(b => { b.onclick = async () => { const x = gs[+b.dataset.fix]; b.disabled = true; b.textContent = '清除中…'; await Promise.all(x.items.map(e => ioOf(e).remove(`errors/${e.id}`))); D.errors = D.errors.filter(e => !x.items.includes(e)); draw(); }; });
   }
   on('mxs', 'onclick', async () => {
     const v = Math.floor(+$('mx').value);
     if (!(v >= 1 && v <= 1000)) { alert('上限要在 1～1000 之間'); return; }
     try { await io.set('config/maxOnline', v); D.max = v; $('mxs').textContent = '已儲存 ✔'; } catch (e) { alert('儲存失敗：' + (e.message || e)); }
   });
+  on('mmxs', 'onclick', async () => {
+    const v = Math.floor(+$('mmx').value);
+    if (!(v >= 1 && v <= 1000)) { alert('上限要在 1～1000 之間'); return; }
+    try { await mono.io.set('config/maxOnline', v); D.monoMax = v; $('mmxs').textContent = '已儲存 ✔'; } catch (e) { alert('儲存失敗：' + (e.message || e)); }
+  });
   document.querySelectorAll('[data-old]').forEach(b => { b.onclick = async () => {
-    const k = b.dataset.old, cut = D.now - 90 * DAY, ids = D[k].filter(x => (x.t || 0) < cut).map(x => x.id);
-    if (!ids.length) { alert('沒有 90 天前的資料'); return; }
-    if (!confirm(`要清掉 ${ids.length} 筆 90 天前的資料嗎？`)) return;
-    await Promise.all(ids.map(id => io.remove(`${k}/${id}`))); await load();
+    const k = b.dataset.old, cut = D.now - 90 * DAY, xs = D[k].filter(x => (x.t || 0) < cut);
+    if (!xs.length) { alert('沒有 90 天前的資料'); return; }
+    if (!confirm(`要清掉 ${xs.length} 筆 90 天前的資料嗎？`)) return;
+    await Promise.all(xs.map(x => ioOf(x).remove(`${k}/${x.id}`))); await load();
   }; });
   document.querySelectorAll('[data-all]').forEach(b => { b.onclick = async () => {
     const k = b.dataset.all;
-    if (!confirm('確定要全部清除嗎？清除後無法復原。')) return;
-    await io.remove(k); await load();
+    if (!confirm(`確定要全部清除嗎？${mono.state === 'ok' ? '（大富翁的也會一起清掉）' : ''}清除後無法復原。`)) return;
+    await io.remove(k); if (mono.state === 'ok') await mono.io.remove(k); await load();
   }; });
 }
 
