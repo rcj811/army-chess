@@ -46,6 +46,13 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-10',
   },
   {
+    id: 'bingo', name: '夜市賓果', sub: '3D 搖球機', icon: '🎱',
+    desc: '進房挑賓果卡，最多買 4 張。手搖銅籠開出號碼，卡片自動畫圈，最先連成一條線的人獨得獎池！',
+    url: 'bingo/', img: 'img/bingo.webp', color: '#d8342b',
+    cat: ['party', 'family'], players: '2～20 人', time: '2～5 分', modes: ['電腦對手', '線上房間', '3D 立體'],
+    badge: '新遊戲', added: '2026-12-10',
+  },
+  {
     id: 'xiangqi', name: '山水象棋', sub: '水墨 3D', icon: '🏞️',
     desc: '在湖心水榭的紅木棋桌上對弈，四周是水墨群峰、雲霧、仙鶴與荷花。四種棋力的電腦、提示、悔棋、中文棋譜。',
     url: 'xiangqi/', img: 'img/xiangqi.webp', color: '#b3241c',

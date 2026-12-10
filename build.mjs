@@ -111,5 +111,17 @@ let wdHtml = readFileSync('dist-portal/wild/index.html', 'utf8');
 wdHtml = wdHtml.replace('src="app.js"', `src="${wdApp}"`).replace('href="style.css"', `href="style.css?v=${cssVer}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
 writeFileSync('dist-portal/wild/index.html', wdHtml);
 console.log('變色大戰', wdApp);
+// 夜市賓果 /bingo/
+cpSync('bingo/public', 'dist-portal/bingo', { recursive: true });
+const gr = await esbuild.build({
+  define: { __VERSION__: JSON.stringify(VERSION) },
+  entryPoints: { app: 'bingo/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/bingo',
+  minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const bgApp = Object.keys(gr.metafile.outputs).find(f => /bingo\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/bingo/', '');
+let bgHtml = readFileSync('dist-portal/bingo/index.html', 'utf8');
+bgHtml = bgHtml.replace('src="app.js"', `src="${bgApp}"`).replace('href="style.css"', `href="style.css?v=${sh('git hash-object bingo/public/style.css').slice(0, 8)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
+writeFileSync('dist-portal/bingo/index.html', bgHtml);
+console.log('夜市賓果', bgApp);
 writeFileSync('dist-portal/version.txt', VERSION + '\n');
 console.log('西瓜棋', wmApp, WM_WORKER);
