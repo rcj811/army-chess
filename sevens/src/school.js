@@ -58,6 +58,8 @@ export function mountSchool(root, crowd) {
   };
   draw(); let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 200); });
 }
+// 王座旁邊歡呼的同學（每個人跳的節奏錯開）
+export function fans(n, from = 300) { seed = from; let h = ''; for (let i = 0; i < n; i++) h += student(i).replace('class="stu"', 'class="stu yay2"'); return h; }
 // 學生歡呼：small＝幾個人跳一下，big＝全班舉手跳
 export function cheer(crowd, big) {
   const all = [...crowd.querySelectorAll('.stu')]; if (!all.length) return;

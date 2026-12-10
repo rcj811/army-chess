@@ -4,7 +4,7 @@ import { LEVELS } from './ai.js';
 import { Host } from './host.js';
 import { Room } from './room.js';
 import * as A from './audio.js';
-import { mountSchool, cheer, calm } from './school.js';
+import { mountSchool, cheer, calm, fans } from './school.js';
 import { fbTransport, localTransport } from '../../mahjong/src/transport.js';
 import { currentUser, googleSignIn } from '../../src/net.js';
 import { joinClub } from '../../shared/club-gate-game.js';
@@ -270,7 +270,11 @@ const KING = `<svg class="king" viewBox="0 0 640 210" role="img" aria-label="大
 <linearGradient id="k7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd0d0"/><stop offset=".45" stop-color="#ff3b3b"/><stop offset="1" stop-color="#a30b1f"/></linearGradient></defs>
 <g font-weight="900" text-anchor="middle" stroke="#4a1500" stroke-width="16" stroke-linejoin="round" paint-order="stroke">
 <text x="118" y="178" font-size="176" fill="url(#kg)" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei','Heiti TC',sans-serif">大</text>
-<text x="320" y="188" font-size="214" fill="url(#k7)" font-family="Georgia,'Times New Roman',serif" transform="rotate(-6 320 120)">7</text>
+</g>
+<g transform="rotate(-8 320 104)"><rect x="252" y="4" width="136" height="196" rx="16" fill="#fff" stroke="#4a1500" stroke-width="9"/><rect x="262" y="14" width="116" height="176" rx="10" fill="none" stroke="#e9c45a" stroke-width="3"/>
+<g fill="#111" font-family="Georgia,'Times New Roman',serif" font-weight="900" text-anchor="middle"><text x="286" y="72" font-size="70">7</text><text x="286" y="104" font-size="38">♠</text>
+<text x="334" y="176" font-size="128">♠</text></g></g>
+<g font-weight="900" text-anchor="middle" stroke="#4a1500" stroke-width="16" stroke-linejoin="round" paint-order="stroke">
 <text x="522" y="178" font-size="176" fill="url(#kg)" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei','Heiti TC',sans-serif">王</text></g></svg>`;
 function throne() {
   const v = view; if (!v || v.phase !== 'over') return; const w = v.winner, ks = v.kings && v.kings.length ? v.kings : [w], me = ks.includes(v.you), ws = v.seats[w], el = $('throne'); tip();
@@ -279,7 +283,7 @@ function throne() {
   const rows = v.order.map((i, n) => `<div class="${ks.includes(i) ? 'w' : ''}"><span class="no">${ks.includes(i) ? '👑' : n + 1}</span><img src="${pic(v.seats[i].z)}" alt=""><span class="nm">${esc(v.seats[i].name)}${i === v.you ? '（你）' : ''}</span><span class="cs">${v.covers[i].length ? v.covers[i].map(k => cardHTML(k, 'mini')).join('') : '<b>一張都沒蓋！</b>'}</span><span class="sc">${v.pts[i]} 點</span></div>`).join('');
   const sub = wp === 0 ? '一張都沒蓋，完美登基！' : `蓋牌只有 ${wp} 點，全場最少！`;
   el.innerHTML = `<div class="rays"></div><div class="spot"></div><canvas id="conf"></canvas>
-  <div class="th">${KING}<div class="who ${names.join('').length > 8 ? 'long' : ''}">${names.map(esc).join('、')}</div>${ks.length > 1 ? '<div class="sub">並列大 7 王！</div>' : ''}<div class="seatwrap">${THRONE}<div class="hero"><img src="${pic(ws.z, true)}" alt=""></div>${CROWN}</div><div class="sub">${me ? '恭喜你！' : ''}${sub}</div></div>
+  <div class="th">${KING}<div class="who ${names.join('').length > 8 ? 'long' : ''}">${names.map(esc).join('、')}</div>${ks.length > 1 ? '<div class="sub">並列大 7 王！</div>' : ''}<div class="seatwrap"><div class="fans l">${fans(3, 301)}</div><div class="fans r">${fans(3, 777)}</div>${THRONE}<div class="hero"><img src="${pic(ws.z, true)}" alt=""></div>${CROWN}</div><div class="sub">${me ? '恭喜你！' : ''}${sub}</div></div>
   <div class="res"><h3>蓋牌點數</h3><div class="rk">${rows}</div><div class="bts">${isHost ? '<button class="btn pri" id="rA" type="button">再來一局</button>' : '<b class="wait">等房主開下一局…</b>'}${room && isHost ? '<button class="btn" id="rL" type="button">回房間改設定</button>' : ''}<button class="btn" id="rQ" type="button">${room ? '離開房間' : '回首頁'}</button></div></div>`;
   el.hidden = false; cheer($('crowd'), true); A.play('win'); if (!me) A.play('lose', 2.4); confetti($('conf'));
   if ($('rA')) $('rA').onclick = () => { if (room) { $('rA').disabled = true; room.start(fillSeats).catch(e => toast(errMsg(e))); } else solo(v.cfg); };
