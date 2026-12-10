@@ -350,7 +350,7 @@ addEventListener('pagehide', () => { if (room) room.bye(); });
 let lastSec = -1;
 function loop() {
   requestAnimationFrame(loop); if (document.hidden) return; if (!inGame) { if (loop.n = (loop.n || 0) + 1, loop.n % 3) return; }
-  const t0 = performance.now(), dt = Math.min(0.15, (t0 - (loop.t || t0)) / 1000); loop.t = t0;
+  const t0 = performance.now(), dt = Math.min(0.3, (t0 - (loop.t || t0)) / 1000); loop.t = t0;
   tb.frame(); if (cine.on) cine.draw(dt); if (!view) return; const now = performance.now(), d = deadline || (view.phase === 'play' ? turnEnd : 0), c = $('clock');
   if (d && view.phase !== 'end') { const s = Math.max(0, Math.ceil((d - now) / 1000)), mine = !!deadline; if (s !== lastSec) { lastSec = s; c.textContent = mine || s <= 10 ? s : ''; c.className = mine ? (s <= 5 ? 'mine hot' : 'mine') : ''; if (mine && s <= 5 && s > 0) A.play('tick'); } } else if (c.textContent) { c.textContent = ''; c.className = ''; lastSec = -1; }
 }
