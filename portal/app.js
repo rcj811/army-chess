@@ -1,6 +1,6 @@
 // 桌遊俱樂部首頁：依 games.js 自動排出遊戲架
 import { GAMES, COMING, CATS } from './games.js';
-import { initAuth, signIn, signOut, tokenForGame, gameUrl } from './auth.js';
+import { initAuth, signIn, signOut, gameUrl } from './auth.js';
 import { nickAvatar } from './avatar.js';
 
 const $ = id => document.getElementById(id);
@@ -79,21 +79,15 @@ function drawPlayer(err = '') {
   $('nickrand').onclick = () => { $('nick').value = NICK_A[Math.floor(Math.random() * 10)] + NICK_B[Math.floor(Math.random() * 10)]; $('nick').oninput(); blip(400 + Math.random() * 400); };
   if ($('nickcancel')) $('nickcancel').onclick = () => { nickEditing = false; drawPlayer(); };
 }
-// 進遊戲：還沒在這台裝置的這款遊戲登入過，就把 Google 憑證交給遊戲；之後遊戲自己會記住
+// 進遊戲：網址只帶暱稱。登入憑證、Email 一律不放進網址
+// （把 Google 憑證放在網址裡交給別的網站，會被 Chrome 安全瀏覽當成騙帳號的釣魚手法）
 async function launch(g, x, y) {
   if (!user) {
     const p = $('player'); p.classList.remove('attn'); void p.offsetWidth; p.classList.add('attn');
     p.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('請先在上面用 Google 登入'); blip(200, 0.15, 'square', 0.05); return false;
   }
-  const nick = getNick() || user.name;
-  const linked = store.get('linked', {}); const mine = linked[user.uid] || {};
-  const data = { n: nick, u: user.email };
-  if (!mine[g.id]) {
-    try { const t = await tokenForGame(user); if (!t) return false; data.t = t; }
-    catch (e) { console.error(e); toast('無法取得登入資料，遊戲裡可以再按一次 Google 登入'); }
-  }
+  const data = { n: getNick() || user.name };
   remember(g.id); fanfare(); confetti(x, y);
-  if (data.t) { mine[g.id] = true; linked[user.uid] = mine; store.set('linked', linked); }
   setTimeout(() => { location.href = gameUrl(g.url, data); }, 550);
   return true;
 }
@@ -239,14 +233,11 @@ function tick() {
 
 // ===== 開始 =====
 drawCats(); drawGrid(); drawRecent();
-// 遊戲那邊說登入不見了（?relink=遊戲代號），下次進那款遊戲時重新交出登入資料
+// 舊版遊戲按「從桌遊俱樂部登入」會帶 ?relink= 回來
 const relink = new URLSearchParams(location.search).get('relink');
 initAuth().then(r => {
   user = r.user; drawPlayer();
-  if (relink) {
-    const linked = store.get('linked', {}); if (user && linked[user.uid]) { delete linked[user.uid][relink]; store.set('linked', linked); }
-    const g = GAMES.find(x => x.id === relink);
-    if (g) toast(user ? `再點一次「${g.name}」就會自動登入` : `請先登入，再點「${g.name}」`, 4000);
+  if (relink) {   // 舊版遊戲會帶 ?relink= 回來，現在只要清掉網址就好
     history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).get('net') ? '?net=local' : ''));
   }
 }).catch(e => { console.error(e); user = null; drawPlayer('無法連線到登入伺服器：' + (e.message || e)); });

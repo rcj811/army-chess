@@ -6,15 +6,7 @@ import { firebaseTransport, broadcastTransport, Room, currentUser, googleSignIn 
 const params = new URLSearchParams(location.search);
 const LOCAL = params.get('net') === 'local';
 
-// 大廳交過來的 Google 憑證（主程式會把 # 清掉，所以先在這裡讀起來）
-let clubToken = null;
-try {
-  const m = location.hash.match(/club=([\w-]+)/);
-  if (m) {
-    const d = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
-    if (d.t && !String(d.t).startsWith('fake:')) clubToken = d.t;
-  }
-} catch { /* 格式不對 */ }
+// 登入：跟桌遊俱樂部同一個網站，大廳登入過這裡就自動是登入狀態（網址裡不帶任何憑證）
 // 分享連結：?room=房號#pw=密碼
 let invite = null;
 {
@@ -104,7 +96,6 @@ export function createOnline(o) {
     let u = null;
     try { u = await currentUser(); } catch (e) { throw new Error('無法連線：' + (e.message || e)); }
     if (u) return true;
-    if (clubToken) { try { await googleSignIn(clubToken); return true; } catch { clubToken = null; } }
     return false;
   }
   function show(html) { wrap.innerHTML = `<div class="olc">${html}</div>`; wrap.hidden = false; pill.hidden = true; }
