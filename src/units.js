@@ -174,6 +174,7 @@ export class Unit {
       else if (s === 'wave') this.play('Wave');
       else if (s === 'attack') return this.play('Punch', { loop: false, speed: 1.3, fade: 0.1 });
       else if (s === 'hit') return this.play('HitReact', { loop: false, fade: 0.05 });
+      else if (s === 'duck') return this.play('Duck', { loop: false, fade: 0.08, speed: 1.4, clamp: true });
       else if (s === 'die') return this.play('Death', { loop: false, fade: 0.08, clamp: true });
       else if (s === 'cheer') return this.play('Jump', { loop: true, speed: 0.9 });
       else if (s === 'yes') return this.play('Yes', { loop: true });

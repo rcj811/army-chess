@@ -123,6 +123,7 @@ export class Scene3D {
       if (!down || down.held) { down = null; return; }
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
       if (moved > 8 || e.button === 2) return;
+      if (this.inBattle) { this.skipBattle(); return; }
       const c = cellFromEvent(e); if (c >= 0 && this.onCellClick) this.onCellClick(c);
     });
     r.domElement.addEventListener('contextmenu', e => { e.preventDefault(); const c = cellFromEvent(e); if (c >= 0 && this.onCellHold) this.onCellHold(c, e); });
@@ -275,10 +276,15 @@ export class Scene3D {
 
   // ---------- 動畫 ----------
   tween(ms, fn, done) {
+    if (this.skipping) { try { fn(1); } catch { /* 略過 */ } if (done) done(); return Promise.resolve(); }
     return new Promise(res => { this.tweens.push({ t0: performance.now(), ms, fn, done: () => { if (done) done(); res(); } });  });
   }
   flushTweens() { const ts = this.tweens; this.tweens = []; for (const t of ts) { try { t.fn(1); } catch { /* 略過 */ } t.done(); } this.clearParticles(); }
-  wait(ms) { return new Promise(r => setTimeout(r, document.hidden ? 0 : ms)); }
+  wait(ms) {
+    if (document.hidden || this.skipping) return Promise.resolve();
+    const W = this.waits || (this.waits = new Set());
+    return new Promise(r => { const o = { r }; o.t = setTimeout(() => { W.delete(o); r(); }, ms); W.add(o); });
+  }
   // 頭上冒出對話泡泡
   bubble(u, text, ms = 900, bg = '#ffffff', fg = '#222') {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTexture(text, bg, fg), depthTest: false, transparent: true }));
@@ -372,8 +378,8 @@ export class Scene3D {
     }
     this.sync(to);
   }
-  // 交戰：走近、驚嘆號、出手、特效、勝者歡呼、敗者倒下
-  async fight(ev, u, from, to, hooks) {
+  // 交戰（簡短版）：走近、驚嘆號、出手、特效、勝者歡呼、敗者倒下
+  async fightShort(ev, u, from, to, hooks) {
     const d = this.pieces.get('P' + ev.did);
     const aT = to.pieces[ev.id].t, dT = to.pieces[ev.did].t, r = ev.res;
     const A = u.root.position.clone(), B = cellPos(ev.to);
@@ -422,6 +428,339 @@ export class Scene3D {
     }
     await Promise.all(jobs);
     await this.wait(r === 'F' ? 900 : 150);
+  }
+
+  // ===================== 戰爭演出（完整版） =====================
+  // 交戰的長短、血量的起伏只用亂數決定，不看階級：暗棋時看不出雙方差多少
+  async fight(ev, u, from, to, hooks) {
+    if (this.battleStyle === 'short') return this.fightShort(ev, u, from, to, hooks);
+    const d = this.pieces.get('P' + ev.did);
+    this.inBattle = true; this.skipping = false;
+    const cam = this.cinemaIn(u.root.position.clone().lerp(cellPos(ev.to), 0.5), cellPos(ev.to).sub(u.root.position));
+    try { await this.battle(ev, u, d, from, to, hooks); }
+    finally {
+      this.skipping = false; this.inBattle = false;
+      this.hideTitle(); this.clearBars();
+      await this.cinemaOut(cam);
+    }
+  }
+  skipBattle() {
+    if (!this.inBattle || this.skipping) return;
+    this.skipping = true; this.flushTweens();
+    // 正在等的計時也一起提前結束
+    if (this.waits) { for (const o of this.waits) { clearTimeout(o.t); o.r(); } this.waits.clear(); }
+  }
+  // 鏡頭拉近到戰場（保留原本的方向，只拉近、壓低一點）
+  cinemaIn(M, line) {
+    if (this.cinematic === false || this.skipping) return null;
+    const saved = { pos: this.camera.position.clone(), tgt: this.controls.target.clone() };
+    this.controls.enabled = false;
+    const tgt = new THREE.Vector3(M.x, TOP + 0.35, M.z);
+    const sp = new THREE.Spherical().setFromVector3(saved.pos.clone().sub(saved.tgt));
+    const tall = this.camera.aspect < 0.8;
+    // 從側面拍：雙方一左一右（取離目前視角較近的那一側，再往原本的方向偏一點，不會太平）
+    let th = sp.theta;
+    if (line && line.lengthSq() > 1e-4) {
+      const base = Math.atan2(line.x, line.z), wrap = x => Math.atan2(Math.sin(x), Math.cos(x));
+      const p1 = base + Math.PI / 2, p2 = base - Math.PI / 2;
+      const side = Math.abs(wrap(p1 - th)) < Math.abs(wrap(p2 - th)) ? p1 : p2;
+      th = th + wrap(side - th) * 0.72;
+    }
+    const end = new THREE.Spherical(Math.min(sp.radius, tall ? 7.5 : 6.2), Math.min(1.12, sp.phi + 0.22), th);
+    const P1 = new THREE.Vector3().setFromSpherical(end).add(tgt);
+    const P0 = saved.pos.clone(), T0 = saved.tgt.clone();
+    this.tween(650, k => { const e = easeInOut(k); this.camera.position.lerpVectors(P0, P1, e); this.controls.target.lerpVectors(T0, tgt, e); this.camera.lookAt(this.controls.target); });
+    return saved;
+  }
+  async cinemaOut(saved) {
+    if (!saved) { this.controls.enabled = true; return; }
+    const P0 = this.camera.position.clone(), T0 = this.controls.target.clone();
+    await this.tween(550, k => { const e = easeInOut(k); this.camera.position.lerpVectors(P0, saved.pos, e); this.controls.target.lerpVectors(T0, saved.tgt, e); this.camera.lookAt(this.controls.target); });
+    this.controls.enabled = true; this.controls.update();
+  }
+  // 畫面中央的大字（交戰！、同歸於盡！）
+  showTitle(text, color = '#c8322b', sub = '') {
+    this.hideTitle();
+    if (this.skipping) return;
+    const el = document.createElement('div'); el.className = 'battle-title'; el.style.setProperty('--c', color);
+    el.innerHTML = `<b></b>${sub ? '<small></small>' : ''}`;
+    el.querySelector('b').textContent = text; if (sub) el.querySelector('small').textContent = sub;
+    document.body.appendChild(el); this.titleEl = el;
+    clearTimeout(this.titleT); this.titleT = setTimeout(() => this.hideTitle(), 1500);
+  }
+  hideTitle() { if (this.titleEl) { const el = this.titleEl; this.titleEl = null; el.classList.add('out'); setTimeout(() => el.remove(), 300); } }
+  // 頭上的血條
+  makeBar(u) {
+    const [cv, ctx] = canvas(128, 22); const t = tex(cv);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); sp.renderOrder = 13; sp.scale.set(0.6, 0.105, 1);
+    const bar = { u, sp, cv, ctx, t, hp: 100, shown: 100, col: COLOR_HEX[u.color] || '#888' };
+    this.scene.add(sp); (this.bars = this.bars || []).push(bar); this.drawBar(bar);
+    return bar;
+  }
+  drawBar(b) {
+    const { ctx } = b; ctx.clearRect(0, 0, 128, 22);
+    ctx.fillStyle = 'rgba(20,14,8,.85)'; if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(0, 0, 128, 22, 8); ctx.fill(); } else ctx.fillRect(0, 0, 128, 22);
+    const w = 120 * Math.max(0, b.shown) / 100;
+    ctx.fillStyle = '#ffffff55'; ctx.fillRect(4, 4, 120 * Math.max(0, b.ghost ?? b.shown) / 100, 14);
+    ctx.fillStyle = b.shown > 50 ? '#3ccf5a' : b.shown > 25 ? '#ffc21a' : '#ff3b2f'; ctx.fillRect(4, 4, w, 14);
+    ctx.fillStyle = b.col; ctx.fillRect(4, 4, 6, 14);
+    b.t.needsUpdate = true;
+  }
+  barFollow() {
+    for (const b of this.bars || []) { const p = b.u.root.position; b.sp.position.set(p.x, p.y + b.u.height + 0.62, p.z); }
+  }
+  setHp(b, hp) {
+    if (!b) return;
+    const from = b.shown; b.hp = Math.max(0, hp); b.ghost = from;
+    this.tween(260, k => { b.shown = from + (b.hp - from) * easeOut(k); this.drawBar(b); }, () => { setTimeout(() => { b.ghost = undefined; this.drawBar(b); }, 250); });
+  }
+  clearBars() { for (const b of this.bars || []) { this.scene.remove(b.sp); b.t.dispose(); b.sp.material.dispose(); } this.bars = []; }
+  // 飄出來的傷害數字
+  floatText(P, text, color = '#ff3b2f') {
+    if (this.skipping) return;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTexture(text, color, '#fff'), depthTest: false, transparent: true })); sp.renderOrder = 14;
+    sp.position.set(P.x, P.y, P.z); this.scene.add(sp);
+    const dx = (Math.random() - 0.5) * 0.4;
+    this.tween(800, k => { sp.position.set(P.x + dx * k, P.y + k * 0.7, P.z); const s = k < 0.15 ? easeOut(k / 0.15) * 1.2 : 1.2 - (k - 0.15) * 0.3; sp.scale.set(0.42 * s, 0.36 * s, 1); sp.material.opacity = k > 0.7 ? (1 - k) / 0.3 : 1; }, () => this.scene.remove(sp));
+  }
+  // 槍口位置（臉朝的方向前方、胸口高度）
+  muzzle(u) { const p = u.root.position, a = u.root.rotation.y; return new THREE.Vector3(p.x + Math.sin(a) * 0.32, p.y + 0.5, p.z + Math.cos(a) * 0.32); }
+  chest(u) { const p = u.root.position; return new THREE.Vector3(p.x, p.y + 0.45, p.z); }
+  facePair(a, b) {
+    const A = a.root.position, B = b.root.position;
+    a.face(Math.atan2(B.x - A.x, B.z - A.z)); b.face(Math.atan2(A.x - B.x, A.z - B.z));
+  }
+  // 開火：槍口火光、子彈曳光、打中冒火花或被閃開
+  async shoot(sh, tg, { hit = true, dodge = false, bar, dmg = 0, hooks, heavy = false }) {
+    sh.setState('attack');
+    await this.wait(80);
+    const M = this.muzzle(sh), C = this.chest(tg);
+    if (dodge) C.y += 0.55;
+    const dir = C.clone().sub(M); const len = dir.length(); dir.normalize();
+    const shots = heavy ? 3 : 2;
+    for (let k = 0; k < shots; k++) {
+      setTimeout(() => {
+        if (this.skipping) return;
+        this.burst(M, { n: 8, color: ['#fff6b0', '#ffb020'], speed: 1.4, life: 160, size: 0.12, gravity: 0, sprite: 'soft', additive: true });
+        this.streak(M, dir, '#ffe066', len, 170);
+      }, k * 110);
+    }
+    if (hooks.onShot) hooks.onShot(heavy);
+    if (dodge) { tg.setState('duck'); this.bubble(tg, '閃！', 600, '#e8f6ff', '#1a5a8a'); }
+    await this.wait(140 + shots * 50);
+    if (hit) {
+      this.burst(C, { n: 18, color: ['#ffd23a', '#ff7a1a', '#ffffff'], speed: 2.4, life: 380, size: 0.12, up: 1, gravity: -6, sprite: 'star' });
+      tg.setState('hit'); if (hooks.onHit) hooks.onHit();
+      if (bar && dmg) { this.setHp(bar, bar.hp - dmg); this.floatText(C.clone().setY(C.y + 0.5), '-' + dmg); }
+    }
+    await this.wait(230);
+    if (sh.state === 'attack') sh.setState('idle');
+    if (tg.state === 'hit' || tg.state === 'duck') tg.setState('idle');
+  }
+  // 近身肉搏：兩人衝到中間互毆，火花四濺
+  async melee(u, d, mid, hooks) {
+    const A = u.root.position.clone(), B = d.root.position.clone();
+    const dir = B.clone().sub(A).setY(0).normalize();
+    const pu = mid.clone().addScaledVector(dir, -0.24), pd = mid.clone().addScaledVector(dir, 0.24);
+    await Promise.all([this.moveTo(u, pu, 260, 'run'), this.moveTo(d, pd, 260, 'run')]);
+    this.facePair(u, d);
+    if (hooks.onCharge) hooks.onCharge();
+    for (let k = 0; k < 2; k++) {
+      u.setState('attack'); d.setState('attack');
+      await this.wait(200);
+      const P = mid.clone().setY(TOP + 0.55);
+      this.burst(P, { n: 30, color: ['#ffffff', '#ffd23a', '#ff8a1a'], speed: 3.6, life: 450, size: 0.13, up: 1.2, gravity: -8, sprite: 'star' });
+      this.ring(P, '#ffd23a', 1.2, 320); this.flashLight(P, '#ffe9a0', 20, 220); this.shake(0.08, 220);
+      if (hooks.onClash) hooks.onClash();
+      if (k === 0) this.bubble(Math.random() < 0.5 ? u : d, '鏘！', 520, '#fff6c2', '#7a4a00');
+      await this.wait(260);
+    }
+    // 互相彈開
+    await Promise.all([this.moveTo(u, A.clone().lerp(pu, 0.35), 260, 'walk'), this.moveTo(d, B.clone().lerp(pd, 0.35), 260, 'walk')]);
+    this.facePair(u, d); u.setState('idle'); d.setState('idle');
+  }
+  async battle(ev, u, d, from, to, hooks) {
+    const aT = to.pieces[ev.id].t, dT = to.pieces[ev.did].t, r = ev.res;
+    // 只用事件序號當亂數種子：同一步在每台電腦演出一樣，而且和階級無關
+    let sd = ((ev.n || 1) * 2654435761 + (ev.id + 7) * 40503 + (ev.did + 3) * 9973) >>> 0;
+    const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    const A0 = u.root.position.clone(), B = cellPos(ev.to);
+    const fighter = x => x && (x.kind === 'soldier' || x.kind === 'engineer');
+    const bomb = aT === 2 || dT === 2, mineBoom = dT === 1 && r === 'D', dig = dT === 1 && r === 'A';
+    const fallback = () => this.fightShort(ev, u, from, to, hooks);
+    if (!d) return fallback();
+
+    // ---- 炸彈：衝過去、倒數、轟！ ----
+    if (bomb && r === 'T') return this.bombBattle(u, d, aT === 2, A0, B, hooks, rnd);
+    // ---- 踩到地雷 ----
+    if (mineBoom) return this.mineBattle(u, d, A0, B, hooks);
+    // ---- 工兵排雷 ----
+    if (dig) return this.digBattle(u, d, A0, B, hooks);
+    // ---- 奪旗 ----
+    if (r === 'F' || d.kind === 'flag') return this.flagBattle(u, d, A0, B, hooks, r);
+    if (!fighter(u) || !fighter(d)) return fallback();
+
+    // ---- 一般兩軍交戰 ----
+    this.showTitle('⚔️ 交戰！', '#c8322b', this.skipping ? '' : '點畫面可以跳過');
+    if (hooks.onCharge) hooks.onCharge();
+    const ua = A0.clone().lerp(B, 0.16), db = A0.clone().lerp(B, 0.86);
+    this.bubble(u, '衝啊！', 700, '#fff6c2', '#c25a00');
+    await Promise.all([this.moveTo(u, ua, 480, 'run'), (async () => { await this.wait(150); this.bubble(d, '迎戰！', 650, '#fff6c2', '#c25a00'); await this.moveTo(d, db, 330, 'run'); })()]);
+    this.facePair(u, d); u.setState('idle'); d.setState('idle');
+    const bu = this.makeBar(u), bd = this.makeBar(d); this.barFollow();
+    const follow = setInterval(() => this.barFollow(), 30);
+    try {
+      // 誰輸誰贏決定血量的終點；贏的人最後剩多少血是亂數
+      const lose = r === 'A' ? bd : r === 'D' ? bu : null;
+      const floorOf = b => (r === 'T' ? 14 : b === lose ? 14 : 22 + Math.round(rnd() * 30));
+      const fu = floorOf(bu), fd = floorOf(bd);
+      const hitFor = (b, f) => { const room = b.hp - f; if (room <= 0) return 0; return Math.max(4, Math.min(room, Math.round(8 + rnd() * 22))); };
+      // 互相開火 2～3 輪
+      const volleys = 1 + (rnd() < 0.55 ? 1 : 0);
+      let atkFirst = true;
+      for (let k = 0; k < volleys; k++) {
+        const [sh, tg, tb, tf] = atkFirst ? [u, d, bd, fd] : [d, u, bu, fu];
+        const dodge = rnd() < 0.3; const dmg = dodge ? 0 : hitFor(tb, tf);
+        await this.shoot(sh, tg, { hit: !dodge && dmg > 0, dodge, bar: tb, dmg, hooks, heavy: k === volleys - 1 });
+        // 回擊
+        const dodge2 = rnd() < 0.3; const dmg2 = dodge2 ? 0 : hitFor(atkFirst ? bu : bd, atkFirst ? fu : fd);
+        await this.shoot(tg, sh, { hit: !dodge2 && dmg2 > 0, dodge: dodge2, bar: atkFirst ? bu : bd, dmg: dmg2, hooks });
+        atkFirst = rnd() < 0.6;
+      }
+      // 近身肉搏
+      const mid = u.root.position.clone().lerp(d.root.position, 0.5);
+      await this.melee(u, d, mid, hooks);
+      this.setHp(bu, Math.max(fu, bu.hp - hitFor(bu, fu))); this.setHp(bd, Math.max(fd, bd.hp - hitFor(bd, fd)));
+      await this.wait(150);
+      // 決勝的一擊
+      const P = mid.clone();
+      if (r === 'T') {
+        this.bubble(u, '拚了！', 700, '#ffe0e0', '#a01010'); this.bubble(d, '拚了！', 700, '#ffe0e0', '#a01010');
+        await Promise.all([this.moveTo(u, P.clone().lerp(u.root.position, 0.4), 200, 'run'), this.moveTo(d, P.clone().lerp(d.root.position, 0.4), 200, 'run')]);
+        u.setState('attack'); d.setState('attack'); await this.wait(220);
+        this.fx(aT, 'atk', P); this.fx(dT, 'atk', P);
+        if (hooks.onImpact) hooks.onImpact();
+        this.flashLight(P, '#ffffff', 90, 600); this.shake(0.3, 600); this.ring(P, '#ff5a2a', 3, 700);
+        this.setHp(bu, 0); this.setHp(bd, 0);
+        await this.wait(250);
+        this.showTitle('💥 同歸於盡！', '#7a1a1a');
+        if (hooks.onResult) hooks.onResult();
+        this.bubble(u, '嗚～', 1000, '#dfe8ff'); this.bubble(d, '嗚～', 1000, '#dfe8ff');
+        await Promise.all([this.ko(u, P, { blast: true }), this.ko(d, P, { blast: true })]);
+        await this.wait(250);
+        return;
+      }
+      const [win, los, winT, losB] = r === 'A' ? [u, d, aT, bd] : [d, u, dT, bu];
+      // 勝者衝上去給最後一擊（帶自己階級的特效）
+      this.bubble(win, '看招！', 650, '#fff6c2', '#c25a00');
+      const L = los.root.position.clone();
+      const strike = L.clone().lerp(win.root.position, 0.45);
+      await this.moveTo(win, strike, 260, 'run'); win.face(Math.atan2(L.x - strike.x, L.z - strike.z));
+      win.setState('attack'); await this.wait(250);
+      this.fx(winT, 'atk', L);
+      if (hooks.onImpact) hooks.onImpact();
+      los.setState('hit'); this.setHp(losB, 0); this.floatText(this.chest(los).setY(TOP + 1.2), '擊倒！', '#a01010');
+      await this.wait(220);
+      if (hooks.onResult) hooks.onResult();
+      this.fx(los === d ? dT : aT, 'die', L);
+      this.bubble(los, '嗚～', 900, '#dfe8ff');
+      const down = this.ko(los, strike, { blast: false });
+      await this.wait(450); clearInterval(follow); this.clearBars();
+      await this.moveTo(win, B, 380, 'walk');
+      this.cheer(win, win === u ? '勝利！' : '擋下了！');
+      await down; await this.wait(450);
+    } finally { clearInterval(follow); }
+  }
+  // 炸彈：一路衝過去，對方開槍打不倒，倒數後一起炸飛
+  async bombBattle(u, d, atkIsBomb, A0, B, hooks, rnd) {
+    this.showTitle('💣 炸彈來了！', '#b5420e', this.skipping ? '' : '點畫面可以跳過');
+    const bombU = atkIsBomb ? u : d, other = atkIsBomb ? d : u;
+    if (hooks.onCharge) hooks.onCharge();
+    if (atkIsBomb) {
+      await this.moveTo(u, A0.clone().lerp(B, 0.35), 500, 'run');
+      this.facePair(u, d);
+      if (d.kind === 'soldier' || d.kind === 'engineer') {
+        this.bubble(d, '開火！', 600, '#ffe0e0', '#a01010');
+        for (let k = 0; k < 2; k++) { await this.shoot(d, u, { hit: true, hooks }); this.bubble(u, '鏗！', 420, '#eeeeee', '#333'); }
+        this.bubble(d, '打不倒？！', 800, '#dfe8ff');
+      }
+    } else {
+      await this.moveTo(u, A0.clone().lerp(B, 0.4), 480, 'run'); this.facePair(u, d);
+      if (u.kind === 'soldier' || u.kind === 'engineer') { await this.shoot(u, d, { hit: true, hooks }); this.bubble(d, '嘿嘿…', 700, '#fff6c2', '#7a4a00'); }
+    }
+    bombU.setState('attack');
+    for (const t of ['3', '2', '1']) { this.bubble(bombU, t, 420, '#ff3b2f', '#fff'); if (hooks.onTick) hooks.onTick(); await this.wait(430); }
+    if (other.kind === 'soldier' || other.kind === 'engineer') { this.bubble(other, '快跑啊！', 700, '#ffe0e0', '#a01010'); other.setState('run'); }
+    const O = other.root.position.clone();
+    const P0 = bombU.root.position.clone();
+    await this.tween(320, k => { bombU.root.position.set(P0.x + (O.x - P0.x) * k, TOP + Math.sin(k * Math.PI) * 0.9, P0.z + (O.z - P0.z) * k); });
+    this.fx(2, 'atk', O);
+    if (hooks.onImpact) hooks.onImpact();
+    this.flashLight(O, '#ffb347', 140, 900); this.shake(0.5, 900);
+    this.showTitle('💥 同歸於盡！', '#7a1a1a');
+    await this.wait(200);
+    if (hooks.onResult) hooks.onResult();
+    await Promise.all([this.ko(u, O, { blast: true, charred: true }), this.ko(d, O, { blast: true, charred: true })]);
+    this.burst(O.clone().setY(TOP + 0.3), { n: 30, color: ['#333', '#555', '#222'], speed: 0.8, life: 2000, size: 0.8, up: 0.8, gravity: 0.6, sprite: 'smoke' });
+    await this.wait(300);
+  }
+  // 地雷：小心前進、喀一聲、轟
+  async mineBattle(u, d, A0, B, hooks) {
+    this.showTitle('⚠️ 雷區！', '#8a5a00');
+    u.setState('walk', { speed: 0.6 }); this.bubble(u, '這裡怪怪的…', 900, '#ffffff');
+    const P0 = u.root.position.clone(), P1 = A0.clone().lerp(B, 0.82);
+    u.face(Math.atan2(B.x - P0.x, B.z - P0.z));
+    await this.tween(1000, k => { u.root.position.lerpVectors(P0, P1, k); u.root.position.y = TOP; });
+    u.setState('idle'); d.setState('attack');
+    this.bubble(u, '喀！', 500, '#ffef6a'); if (hooks.onTick) hooks.onTick();
+    await this.wait(520);
+    this.bubble(u, '糟了…', 600, '#dfe8ff');
+    await this.wait(420);
+    this.fx(1, 'atk', B);
+    if (hooks.onImpact) hooks.onImpact();
+    this.flashLight(B, '#ffb347', 120, 800); this.shake(0.45, 800);
+    this.showTitle('💥 踩到地雷！', '#7a1a1a');
+    await this.wait(200);
+    if (hooks.onResult) hooks.onResult();
+    await this.ko(u, B, { blast: true, charred: true });
+    await this.cheer(d, '嘿嘿');
+  }
+  // 工兵排雷：蹲下、挖三下、拆除成功
+  async digBattle(u, d, A0, B, hooks) {
+    this.showTitle('⛏️ 排雷中…', '#2d6a4e');
+    await this.moveTo(u, A0.clone().lerp(B, 0.6), 600, 'walk');
+    u.face(Math.atan2(B.x - A0.x, B.z - A0.z));
+    this.bubble(u, '小心…', 700, '#ffffff');
+    d.setState('attack');
+    for (let k = 0; k < 3; k++) {
+      u.setState(k % 2 ? 'attack' : 'duck'); await this.wait(330);
+      this.fx(3, 'atk', B); if (hooks.onDig) hooks.onDig();
+      await this.wait(300);
+    }
+    if (hooks.onImpact) hooks.onImpact();
+    this.bubble(d, '被拆了', 800, '#dfe8ff');
+    this.showTitle('✅ 排雷成功！', '#2d6a4e');
+    if (hooks.onResult) hooks.onResult();
+    await this.ko(d, A0, { blast: false });
+    await this.moveTo(u, B, 380, 'walk');
+    await this.cheer(u, '拆掉了！');
+  }
+  // 奪旗：衝進大本營、拔旗、歡呼
+  async flagBattle(u, d, A0, B, hooks, r) {
+    this.showTitle('🚩 攻進大本營！', '#c8322b');
+    if (hooks.onCharge) hooks.onCharge();
+    await this.moveTo(u, A0.clone().lerp(B, 0.55), 520, 'run');
+    u.face(Math.atan2(B.x - A0.x, B.z - A0.z));
+    if (u.kind === 'soldier' || u.kind === 'engineer') await this.shoot(u, d, { hit: true, hooks, heavy: true });
+    else { u.setState('attack'); await this.wait(400); }
+    this.fx(0, 'die', B);
+    if (hooks.onImpact) hooks.onImpact();
+    if (hooks.onResult) hooks.onResult();
+    await this.ko(d, A0, { blast: false });
+    await this.moveTo(u, B, 400, 'run');
+    if (r === 'F') this.showTitle('🚩 奪旗！', '#c8322b');
+    await this.cheer(u, r === 'F' ? '奪旗！' : '耶！');
+    await this.wait(600);
   }
 
   // ---------- 特效 ----------

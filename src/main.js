@@ -74,6 +74,7 @@ let scene;
 function boot() {
   scene = new Scene3D(document.getElementById('stage'));
   if (store.get('lowPower', matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600)) scene.setLowPower(true);   // 手機預設省電模式
+  scene.battleStyle = store.get('battleStyle', 'full');
   window.__scene = scene;
   scene.onCellClick = cell => onCell(cell);
   scene.onCellHold = cell => onHold(cell);
@@ -374,9 +375,11 @@ async function present(v, fast, opt) {
     render(true);
     await scene.play(ev, prev, v, fast, {
       onCharge: () => sfx.charge(), onFlip: () => sfx.pop(), onDig: () => sfx.dig(),
+      onShot: heavy => sfx.shot(heavy), onHit: () => sfx.hit(), onClash: () => sfx.clash(), onTick: () => sfx.tick(),
       onImpact: () => eventSound(ev, v, 'impact'), onResult: () => { eventSound(ev, v, 'result'); eventBanner(ev, v); },
     });
     if (!fast && ev.kind === 'resign') eventBanner(ev, v);
+    G.turnSince = Date.now();   // 戰鬥演完才開始算這一步的限時
   } else scene.sync(v, viewSeat === 'all' ? 0 : viewSeat);
   if (v.phase === 'play' && prev.phase === 'setup') { sfx.bugle(); banner('⚔️', '開戰！', `${v.players[0].name}（紅）先走`, '#c8322b'); setMood('battle'); }
   render();
@@ -622,6 +625,7 @@ function menuHTML() {
     ${v && v.phase === 'play' && me >= 0 ? '<button id="mresign">🏳️ 投降</button>' : ''}
     <button id="maudio">🎵 音樂與音效</button>
     <button id="mrules">📖 規則說明</button>
+    <button id="mbattle">${scene.battleStyle === 'short' ? '⚔️ 戰鬥演出：簡短（點這裡改成完整戰爭）' : '⚔️ 戰鬥演出：完整戰爭（點這裡改成簡短）'}</button>
     <button id="mlow">${scene.lowPower ? '✨ 開啟高畫質' : '🔋 省電模式（手機發燙時用）'}</button>
     <button id="mfb">💬 留言評分</button>
     <button class="ghost" id="mhome">離開對局，回首頁</button>
@@ -635,6 +639,7 @@ function bindMenu() {
   on('mresign', () => { G.menu = false; confirmBox('確定要投降嗎？', () => submit(mySeatNow(), { type: 'resign' })); render(); });
   on('maudio', () => { G.menu = false; render(); openAudio(); });
   on('mrules', () => { G.menu = false; render(); openRules(); });
+  on('mbattle', () => { scene.battleStyle = scene.battleStyle === 'short' ? 'full' : 'short'; store.set('battleStyle', scene.battleStyle); toast(scene.battleStyle === 'short' ? '戰鬥改成簡短演出' : '戰鬥改成完整戰爭演出'); close(); });
   on('mlow', () => { const on2 = !scene.lowPower; scene.setLowPower(on2); store.set('lowPower', on2); close(); });
   on('mfb', () => { G.menu = false; render(); openFeedback(); });
   on('mhome', () => { G.menu = false; const go = () => { if (G.mode === 'online-game') store.del('lastRoom'); showHome(); }; if (inGame()) confirmBox('離開後這局就不會繼續了，確定嗎？', go); else go(); });
@@ -677,12 +682,12 @@ function eventBanner(ev, v) {
   else if (ev.res === 'A') { icon = d.t === R.MINE ? '⛏️' : '⚔️'; title = d.t === R.MINE ? `${nm(a)} 挖掉了地雷` : `${nm(a)} 擊敗 ${nm(d)}`; col = myC == null ? '#444' : a.c === myC ? '#2d6a4e' : '#8b2a1e'; }
   else { icon = d.t === R.MINE ? '💣' : '🛡️'; title = d.t === R.MINE ? `${nm(a)} 踩到地雷` : `${nm(a)} 攻擊失敗，被 ${nm(d)} 擋下`; col = myC == null ? '#444' : d.c === myC ? '#2d6a4e' : '#8b2a1e'; }
   const sub = ev.flagShown ? ev.flagShown.map(c => `${colorName(c)}方司令陣亡，軍旗位置亮出！`).join(' ') : '';
-  banner(icon, title, sub, col, 2400);
+  banner(icon, title, sub, col, 2400, true);
 }
 let curBanner = null;
-function banner(icon, title, sub, color, ms = 2200) {
+function banner(icon, title, sub, color, ms = 2200, low = false) {
   if (curBanner) curBanner.remove();
-  const el = document.createElement('div'); el.className = 'evbanner'; el.style.setProperty('--c', color);
+  const el = document.createElement('div'); el.className = 'evbanner' + (low ? ' low' : ''); el.style.setProperty('--c', color);
   el.innerHTML = `<div class="ei">${icon}</div><div><div class="et">${esc(title)}</div>${sub ? `<div class="es">${esc(sub)}</div>` : ''}</div>`;
   document.body.appendChild(el); curBanner = el;
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, ms);

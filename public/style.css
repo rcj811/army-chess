@@ -181,3 +181,12 @@ input.vol::-moz-range-track{background:transparent}
 
 .userbar .nickav{color:#fff;font-weight:900;font-size:14px;line-height:1;text-shadow:0 1px 1px rgba(0,0,0,.3)}
 .userbar .nickav.two{font-size:11px;letter-spacing:-.5px}
+/* 戰鬥中央大字 */
+.battle-title{position:fixed;left:50%;top:19%;white-space:nowrap;transform:translate(-50%,-50%);z-index:41;pointer-events:none;text-align:center;animation:btin .45s cubic-bezier(.2,1.5,.4,1)}
+.battle-title b{display:block;font-size:clamp(40px,9vw,84px);font-weight:900;color:#fff;letter-spacing:4px;-webkit-text-stroke:3px var(--c);paint-order:stroke fill;text-shadow:0 6px 0 rgba(0,0,0,.35),0 0 24px var(--c)}
+.battle-title small{display:block;margin-top:6px;font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;opacity:.85}
+.battle-title.out{animation:btout .3s ease-in forwards}
+@keyframes btin{from{opacity:0;transform:translate(-50%,-50%) scale(2.2) rotate(-6deg)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes btout{to{opacity:0;transform:translate(-50%,-50%) scale(.85)}}
+
+.evbanner.low{top:auto;bottom:7%}
