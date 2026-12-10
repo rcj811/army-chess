@@ -1,5 +1,5 @@
 // 方塊領地：畫面流程（選單、棋盤、托盤、拖曳放置、電腦、悔棋、提示、線上房間、結算）
-import { PIECES, ORIENTS, TMAP, NP, SETUPS, newGame, play, replay, isLegal, genMoves, anchors, enc, dec, cellsOf, score, ranking, leftSquares } from './rules.js';
+import { PIECES, ORIENTS, TMAP, NP, SETUPS, newGame, play, replay, isLegal, explain, genMoves, anchors, enc, dec, cellsOf, score, ranking, leftSquares } from './rules.js';
 import { LEVELS } from './ai.js';
 import { drawBlock } from './draw.js';
 import { startBackground } from './bg.js';
@@ -97,7 +97,7 @@ function layout() {
 addEventListener('resize', () => { layout(); });
 
 // ===== 棋盤繪製 =====
-let t0 = performance.now();
+let t0 = performance.now(), lastWhy = '', e2HintTimer = null;
 function render(now) {
   requestAnimationFrame(render);
   const t = (now - t0) / 1000, n = g.n, b = g.board;
@@ -147,6 +147,33 @@ function render(now) {
       for (const [x, y] of pl.cells) drawBlock(c, x * cell, y * cell, cell, ok ? col : '#ff4d5e');
       c.restore();
       outline(c, pl.cells.map(([x, y]) => y * n + x), ok ? '#fff' : '#ff4d5e', 2, ok ? col : '#ff4d5e', !ok);
+      // 放不下的原因：把卡住的那幾格用紅框閃給你看
+      if (!ok) {
+        const why = explain(g, g.turn, pl.from, pl.to), a = 0.8 + 0.2 * Math.sin(t * 8);
+        for (const i of why.bad) {
+          const X = (i % n) * cell, Y = ((i / n) | 0) * cell;
+          c.save(); c.strokeStyle = `rgba(255,60,80,${a})`; c.lineWidth = 3; c.shadowColor = '#ff3c50'; c.shadowBlur = 12;
+          c.strokeRect(X + 2, Y + 2, cell - 4, cell - 4);
+          c.lineWidth = 2.5; c.beginPath(); c.moveTo(X + cell * 0.3, Y + cell * 0.3); c.lineTo(X + cell * 0.7, Y + cell * 0.7); c.moveTo(X + cell * 0.7, Y + cell * 0.3); c.lineTo(X + cell * 0.3, Y + cell * 0.7); c.stroke();
+          c.restore();
+        }
+        // 原因直接寫在方塊旁邊
+        const short = { occupied: '已經有方塊', edge: '同色不能邊碰邊', start: '要蓋住 ★ 起點', corner: '要角碰角接上', off: '超出棋盤', used: '已用過' }[why.reason] || '';
+        if (short) {
+          const xs = pl.cells.map(q => q[0]), ys = pl.cells.map(q => q[1]);
+          const fs = Math.max(12, Math.min(16, cell * 0.42));
+          c.save(); c.font = `900 ${fs}px "Noto Sans TC", system-ui`;
+          const label = '✋ ' + short, w = c.measureText(label).width + 14, h = fs + 10;
+          let lx = ((Math.min(...xs) + Math.max(...xs) + 1) / 2) * cell - w / 2, ly = Math.min(...ys) * cell - h - 4;
+          if (ly < 2) ly = (Math.max(...ys) + 1) * cell + 4;
+          lx = Math.max(2, Math.min(bpx - w - 2, lx));
+          c.fillStyle = 'rgba(120,10,30,.92)'; c.strokeStyle = '#ff6b7d'; c.lineWidth = 1.5;
+          c.beginPath(); c.roundRect ? c.roundRect(lx, ly, w, h, 6) : c.rect(lx, ly, w, h); c.fill(); c.stroke();
+          c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(label, lx + 7, ly + h / 2 + 1);
+          c.restore();
+        }
+        if (why.text !== lastWhy) { lastWhy = why.text; if (e2HintTimer) clearTimeout(e2HintTimer); e2HintTimer = setTimeout(() => { if (sel && myTurn() && !placement(sel).ok && lastWhy) say('✋ ' + lastWhy, 'warn', 2600); }, 700); }
+      } else lastWhy = '';
     }
   }
   // 掉落動畫
@@ -271,7 +298,7 @@ function drawTray() {
   $('trayHead').innerHTML = `<span>${meColor() != null ? '你的方塊' : SETUPS[g.np].names[c - 1] + '的方塊'}</span><span>剩 ${left} 塊・${leftSquares(g, c)} 格</span>`;
   const can = myTurn() && !!sel;
   $('rot').disabled = $('flip').disabled = $('cancel').disabled = !can;
-  $('place').disabled = !(can && placement(sel).ok);
+  $('place').disabled = !can; $('place').classList.toggle('no', can && !placement(sel).ok);
 }
 function refreshStuck() {
   stuck = new Set(); anchorSet = [];
@@ -303,7 +330,15 @@ function cancel() { sel = null; drawTray(); }
 function confirmPlace() {
   if (!myTurn() || !sel) return;
   const pl = placement(sel);
-  if (!pl.ok) { sfx.bad(); say(g.placed[g.turn] === 0 ? '第一塊要蓋住你的 ★ 起點' : '要跟自己的方塊角碰角、不能邊碰邊', 'warn'); shake(); return; }
+  if (!pl.ok) {
+    const why = explain(g, g.turn, pl.from, pl.to);
+    sfx.bad(); shake();
+    // 旁邊一格就能放的話，幫你移過去（不會自己放下）
+    const before = { ...sel };
+    if (snap(1) && (sel.x !== before.x || sel.y !== before.y)) { say(`✋ ${why.text} → 已移到旁邊能放的位置，再按一次放下`, 'warn', 3600); drawTray(); }
+    else say('✋ ' + why.text, 'warn', 3600);
+    return;
+  }
   sel = null;
   doMove(pl.from, pl.to);
 }

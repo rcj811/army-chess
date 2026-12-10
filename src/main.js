@@ -376,7 +376,7 @@ async function present(v, fast, opt) {
   if (v.phase === 'over' && !G.overShown) { G.overShown = true; gameOver(v); }
 }
 function announceStart(v) {
-  if (v.phase === 'setup') banner('🪖', '布陣', '點兩顆自己的棋可以交換位置，排好後按「布陣完成」', '#2d6a4e', 3200);
+  if (v.phase === 'setup') banner('🎖️', '布陣', '點兩顆自己的棋可以交換位置，排好後按「布陣完成」', '#2d6a4e', 3200);
   else if (v.mode === 'flip' && v.ply === 0) banner('🎴', '翻棋開始', '先翻一顆棋，翻到什麼顏色你就是那一方', '#7a5a2a', 3200);
 }
 
@@ -545,7 +545,7 @@ function render(animating = false) {
     <div class="players2">${chip(0)}<div class="vs ${v.turn === me && v.phase === 'play' ? 'mine' : ''}">${turnMsg}${sec && v.phase === 'play' ? ' <span id="mtimer" class="num"></span>' : ''}</div>${chip(1)}</div>
     ${v.phase === 'play' && quietLeft <= 15 ? `<div class="quiet">⏳ 再 ${quietLeft} 手沒有交戰就和棋</div>` : ''}
   </div>`;
-  const btns = `<div class="topright"><button id="mcam" title="重設視角">🎥</button><button id="mforce" title="兵力">🪖</button><button id="mlog" title="戰報">📜</button>${G.mode === 'online-game' ? `<button id="mchat" title="聊天">💬${G.unread ? `<i class="badge">${G.unread}</i>` : ''}</button>` : ''}<button id="mmenu" title="選單">☰</button></div>`;
+  const btns = `<div class="topright"><button id="mcam" title="重設視角">🎥</button><button id="mforce" title="兵力">🎖️</button><button id="mlog" title="戰報">📜</button>${G.mode === 'online-game' ? `<button id="mchat" title="聊天">💬${G.unread ? `<i class="badge">${G.unread}</i>` : ''}</button>` : ''}<button id="mmenu" title="選單">☰</button></div>`;
   let bar = '';
   if (v.phase === 'setup' && me >= 0) bar = setupBarHTML(v, me);
   else if (v.phase === 'setup') bar = `<div class="bar setupbar"><div class="msg">雙方布陣中…</div></div>`;
@@ -579,7 +579,7 @@ function sheetHTML(v, me) {
       const row = t => { const total = R.COUNTS[t]; const dead = f.dead[t]; return `<tr><td>${R.NAMES[t]}</td><td class="num">${'●'.repeat(Math.max(0, total - dead))}<span class="deadp">${'○'.repeat(dead)}</span></td></tr>`; };
       return `<div class="force"><h3>${dot(c)} ${colorName(c)}方${c === myC && me >= 0 ? '（你）' : ''}</h3><table>${[11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(row).join('')}</table>${f.unknownDead ? `<div class="small">另有 ${f.unknownDead} 顆陣亡的棋不知道是什麼</div>` : ''}</div>`;
     };
-    return `<div class="sheet"><header><h3>🪖 兵力（● 還在 ○ 已知陣亡）</h3><button id="shx">✕</button></header><div class="body forces">${side(0)}${side(1)}</div>${v.mode === 'dark' ? '<div class="small" style="padding:0 14px 12px">暗棋看不到對方陣亡的是什麼，只有亮出來的才會標成 ○，所以對方那一欄是「最多還剩」。</div>' : ''}</div>`;
+    return `<div class="sheet"><header><h3>🎖️ 兵力（● 還在 ○ 已知陣亡）</h3><button id="shx">✕</button></header><div class="body forces">${side(0)}${side(1)}</div>${v.mode === 'dark' ? '<div class="small" style="padding:0 14px 12px">暗棋看不到對方陣亡的是什麼，只有亮出來的才會標成 ○，所以對方那一欄是「最多還剩」。</div>' : ''}</div>`;
   }
   if (G.sheet === 'log') {
     const lines = v.log.slice(-60).reverse().map(e => logLine(v, e, me)).join('');

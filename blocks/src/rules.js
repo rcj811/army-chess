@@ -104,6 +104,27 @@ export function isLegal(g, c, from, to) {
   const o = ORIENTS[p][k], x0 = to % g.n, y0 = (to / g.n) | 0;
   return canPlace(g, c, o.cells.map(q => q[0] + x0), o.cells.map(q => q[1] + y0));
 }
+// 為什麼不能放？回傳 { ok, reason, bad: [有問題的格子], text }
+export function explain(g, c, from, to) {
+  const [p, k] = dec(from), n = g.n;
+  if (!g.left[c] || !g.left[c][p]) return { ok: false, reason: 'used', bad: [], text: '這塊已經用過了' };
+  const o = ORIENTS[p][k], x0 = to % n, y0 = (to / n) | 0, b = g.board, first = g.placed[c] === 0;
+  const occ = [], edge = new Set(); let corner = false, star = false;
+  const [sx, sy] = g.starts[c - 1];
+  for (const [dx, dy] of o.cells) {
+    const x = x0 + dx, y = y0 + dy, i = y * n + x;
+    if (x < 0 || y < 0 || x >= n || y >= n) return { ok: false, reason: 'off', bad: [], text: '超出棋盤了' };
+    if (b[i]) occ.push(i);
+    for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + ex, Y = y + ey; if (X >= 0 && Y >= 0 && X < n && Y < n && b[Y * n + X] === c) edge.add(Y * n + X); }
+    for (const [ex, ey] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const X = x + ex, Y = y + ey; if (X >= 0 && Y >= 0 && X < n && Y < n && b[Y * n + X] === c) corner = true; }
+    if (x === sx && y === sy) star = true;
+  }
+  if (occ.length) return { ok: false, reason: 'occupied', bad: occ, text: '紅框的格子已經有方塊了' };
+  if (edge.size) return { ok: false, reason: 'edge', bad: [...edge], text: '碰到紅框那格：同色不能「邊碰邊」，只能角碰角' };
+  if (first && !star) return { ok: false, reason: 'start', bad: [sy * n + sx], text: '第一塊要蓋住你的 ★ 起點' };
+  if (!first && !corner) return { ok: false, reason: 'corner', bad: [], text: '要跟自己的方塊「角碰角」接上（發光小點的位置）' };
+  return { ok: true, reason: '', bad: [], text: '' };
+}
 // c 可以接著長出去的「角」：空格、斜對角有自己的格、上下左右沒有自己的格
 export function anchors(g, c) {
   const n = g.n, b = g.board, out = [];

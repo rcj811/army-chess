@@ -108,3 +108,4 @@ button { font: inherit; cursor: pointer; color: inherit; }
 .players.four .pc .nm { font-size: 12px; max-width: 22vw; }
 @media (max-width: 560px) { .players.four { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .top { gap: 6px; } .logo span { width: 24px; height: 24px; font-size: 14px; } }
 #play.wide .cb span { display: none; } #play.wide .cb { font-size: 22px; }
+.cb.ok.no { background: linear-gradient(#7a3440, #57202b); border-color: #ff6b7d; }
