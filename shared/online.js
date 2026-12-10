@@ -207,7 +207,7 @@ export function createOnline(o) {
     room = r; store.set('last', { code: r.code, pw });
     let resumed = false, listening = false;
     prevOnline = {};
-    r.onChange(async what => {
+    const onCh = async what => {
       if (room !== r) return;
       if (what === 'meta') {
         if (!r.meta) { o.onToast && o.onToast('這個房間已經關閉了'); cleanup(); o.onLeave && o.onLeave(); return; }
@@ -216,6 +216,8 @@ export function createOnline(o) {
         if (r.meta.status !== 'playing' && screen !== 'menu') lobby();
         // 對局畫面可能比「開始對戰」的狀態先到（Firebase 會先通知自己寫的資料），狀態到了要補進對局
         if (r.meta.status === 'playing' && r.view) { api.st = r.view; if (screen === 'lobby') hide(); drawPill(); o.onState(api.st, api.myColor); }
+        // 房間已經在對戰、但自己沒有座位（第三個人拿到房號進來）：房間畫面會說明，不要一直等
+        if (r.meta.status === 'playing' && !r.view && screen !== 'menu') lobby();
       }
       if (what === 'members') {
         for (const [uid, m] of Object.entries(r.members)) {
@@ -233,8 +235,12 @@ export function createOnline(o) {
         api.st = r.view;
         if (r.meta && r.meta.status === 'playing') { if (screen === 'lobby') hide(); drawPill(); o.onState(api.st, api.myColor); }
       }
-    });
+    };
+    r.onChange(onCh);
     lobby();
+    // 進房時資料可能已經先到了（在開始監聽之前），主動處理一次，免得卡在「對局載入中」
+    if (r.meta) onCh('meta');
+    if (r.view) onCh('view');
   }
   function link() { return `${location.origin}${location.pathname}?room=${room.code}#pw=${encodeURIComponent(pw)}`; }
   async function shareInvite(native) {
@@ -259,7 +265,7 @@ export function createOnline(o) {
       <div class="seat"><i style="background:#8fb3d9"></i><b>${guest ? esc(guest.name) + (guest.uid === r.uid ? '・你' : '') : '<span class="sm">等朋友加入…</span>'}</b>${guest ? `<span class="dot ${guestOn ? '' : 'off'}"></span>` : ''}</div>
       <label>房主下哪一方</label>
       ${host ? `<div class="seg">${Object.entries(sideTxt).map(([v, l]) => `<button data-s="${v}" class="${side === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : `<div class="sm" style="text-align:left">${sideTxt[side]}</div>`}
-      ${host ? `<button class="p" id="olStart" ${guest && guestOn ? '' : 'disabled'}>${guest ? (guestOn ? '▶ 開始對戰' : '朋友斷線中…') : '等朋友加入才能開始'}</button>` : '<div class="sm" style="margin-top:12px">等房主按「開始對戰」…</div>'}
+      ${host && r.meta.status === 'playing' ? '<div class="sm" style="margin-top:12px">對局載入中…</div>' : host ? `<button class="p" id="olStart" ${guest && guestOn ? '' : 'disabled'}>${guest ? (guestOn ? '▶ 開始對戰' : '朋友斷線中…') : '等朋友加入才能開始'}</button>` : (r.meta.status === 'playing' && !r.seats.some(x => x.uid === r.uid) ? '<div class="err" style="margin-top:12px">這間房正在對戰中，兩個座位都有人了，請按「離開房間」</div>' : '<div class="sm" style="margin-top:12px">等房主按「開始對戰」…</div>')}
       <div class="err" id="olErr"></div>
       <button class="g" id="olLeave">離開房間</button>`);
     $('olCopy').onclick = () => shareInvite(false);

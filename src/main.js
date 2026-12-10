@@ -100,16 +100,25 @@ function boot() {
 async function useClub(c) {
   const club = takeClubData(); if (!club) return;
   if (club.n) store.set('name', String(club.n).slice(0, 12));
-  if (club.t && (!c.user || (club.u && c.user.email !== club.u))) {
-    try { await c.signInWithGoogleToken(club.t); G.clubOk = true; }
-    catch (e) { console.warn('桌遊俱樂部自動登入失敗', e); G.clubErr = '從桌遊俱樂部自動登入沒有成功（' + (e.code || e.message || e) + '），請按下面的 Google 登入。'; }
-  }
+  // 安全：不接受網址帶來的登入憑證（別人可以做一個連結，讓你被登入成他的帳號）；只讀暱稱
 }
 function route(rejoin) {
   if (location.hash === '#admin') { showAdmin(); return; }
   if (!G.cloud.user) { showLogin(rejoin); return; }
   if (rejoin) { showHome(); doJoin(rejoin.code, rejoin.password, store.get('name', '玩家')); return; }
-  if (params.get('room')) showJoin(params.get('room'), INVITE_PW); else showHome();
+  if (params.get('room')) showJoin(params.get('room'), INVITE_PW); else autoResume();
+}
+// 重新整理或重開網頁：上次的房間還在（沒按離開、還沒結束）就自動回去，跟大富翁、西瓜棋一樣
+async function autoResume() {
+  const last = store.get('lastRoom', null);
+  if (!last || !last.password) { showHome(); return; }
+  $ui.innerHTML = `<div class="screen"><div class="card">正在回到房間 ${esc(last.code)}…</div></div>`;
+  try {
+    const t = await transport();
+    if (await Room.alive(t, last.code)) { await doJoin(last.code, last.password, store.get('name', '玩家')); return; }
+    store.del('lastRoom');
+  } catch { /* 回不去就回首頁 */ }
+  showHome();
 }
 window.addEventListener('hashchange', () => { if (G.cloud && location.hash === '#admin' && !inGame()) route(); });
 const inGame = () => (G.mode === 'local' || G.mode === 'online-game') && G.view && G.view.phase !== 'over';
@@ -756,7 +765,7 @@ function enterRoom(room) {
   stopGame();
   G.room = room; G.mode = 'online';
   let prevOnline = {};
-  room.onChange(async what => {
+  const onCh = async what => {
     if (!G.room || G.room !== room) return;
     if (what === 'members') {
       for (const [uid, m] of Object.entries(room.members)) {
@@ -778,8 +787,11 @@ function enterRoom(room) {
       if (G.mode === 'online-game') { stopGame(); G.mode = 'online'; }
       renderLobby();
     }
-  });
+  };
+  room.onChange(onCh);
   renderLobby();
+  // 進房時資料可能已經先到了（在開始監聽之前），主動處理一次，免得卡在等待畫面
+  if (room.meta) onCh('meta');
 }
 function renderConn() {
   let el = document.getElementById('connbar');
@@ -839,7 +851,11 @@ function renderLobby() {
   on('verupd', () => doUpdate({ code: r.code, password: G.password || (store.get('lastRoom') || {}).password }));
   on('ready', () => r.setReady(!(r.members[r.uid] && r.members[r.uid].ready)));
   on('leave', () => { store.del('lastRoom'); showHome(); });
-  on('start', () => hostNewGame());
+  on('start', async () => {
+    const b = document.getElementById('start'); if (b) { b.disabled = true; b.textContent = '開始中…'; }
+    try { await hostNewGame(); }
+    catch (e) { console.error(e); toast('開始失敗：' + (e.code || e.message || e) + '，請再按一次'); renderLobby(); }
+  });
 }
 async function hostNewGame() {
   const r = G.room; if (!r || !r.isHost) return;
