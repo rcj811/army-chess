@@ -160,3 +160,14 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 ### 裝置・螢幕與大富翁
 - 每次打開遊戲都會記錄裝置（手機／平板／電腦，含 iPad 偽裝成 Mac 的判斷）、作業系統、瀏覽器（含 LINE／Facebook／Instagram 內建瀏覽器）、視窗大小、螢幕解析度、像素密度、直放／橫放、中途有沒有轉向；留言和錯誤也附上螢幕大小。後台「裝置・螢幕」分頁依遊戲與期間統計，並自動列出要優化的尺寸
 - 大富翁在另一個 Firebase 專案（rcj811/taiwan-monopoly），用同一套 `club-gate.js`／`club-track.js`（兩邊檔案要一起改）寫在自己的資料庫；後台用第二個 Firebase 連線讀取（第一次按「連結大富翁」用 Google 登入，需要先在大富翁專案的 Authentication 已授權網域加上 rcj-boardgame-club.web.app）
+
+## 排7接龍（/sevens/）
+
+4 人一桌的排七（Sevens／Fan Tan）：網址 `rcj-boardgame-club.web.app/sevens/`。背景是教室，一群學生圍觀，有人開新的 7、剩一張、出完時會歡呼。
+
+- 規則：拿黑桃 7 的人先出；之後出任何一張 7 開新排，或在已開的排往下接到 A、往上接到 K；能出一定要出，沒牌才「過」；最先出完 13 張的人坐上「大 7 王座」，全螢幕顯示名字
+- 玩法：跟 3 位電腦（簡單／普通／困難），或線上開房（房號＋密碼、分享連結），人不夠由電腦補；斷線由電腦代打、房主不見自動換人
+- 開房設定：出牌秒數（10～45 秒，超時連兩次自動託管）、補位電腦強度、五種牌形（經典撲克、黑金皇家、霓虹夜光、水墨宣紙、糖果四色）
+- 檔案：`src/game.js` 規則、`src/ai.js` 電腦、`src/host.js` 主持人、`src/room.js` 線上房間（沿用麻將）、`src/school.js` 教室與學生、`src/audio.js` 合成配樂音效、`src/main.js` 畫面
+- 測試：`node sevens/test/rules.test.mjs`（600 場電腦對打）、`node sevens/test/net.test.mjs`（連線、斷線接手、資料庫規則）
+- 參考：GitHub zaymonoid/fan-tan-strategy 的電腦出牌想法；程式自行撰寫

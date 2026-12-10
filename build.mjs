@@ -123,5 +123,17 @@ let bgHtml = readFileSync('dist-portal/bingo/index.html', 'utf8');
 bgHtml = bgHtml.replace('src="app.js"', `src="${bgApp}"`).replace('href="style.css"', `href="style.css?v=${sh('git hash-object bingo/public/style.css').slice(0, 8)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
 writeFileSync('dist-portal/bingo/index.html', bgHtml);
 console.log('夜市賓果', bgApp);
+// 排7接龍 /sevens/
+cpSync('sevens/public', 'dist-portal/sevens', { recursive: true });
+const sv = await esbuild.build({
+  define: { __VERSION__: JSON.stringify(VERSION) },
+  entryPoints: { app: 'sevens/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/sevens',
+  minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const svApp = Object.keys(sv.metafile.outputs).find(f => /sevens\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/sevens/', '');
+let svHtml = readFileSync('dist-portal/sevens/index.html', 'utf8');
+svHtml = svHtml.replace('src="app.js"', `src="${svApp}"`).replace('href="style.css"', `href="style.css?v=${sh('git hash-object sevens/public/style.css').slice(0, 8) || svApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
+writeFileSync('dist-portal/sevens/index.html', svHtml);
+console.log('排7接龍', svApp);
 writeFileSync('dist-portal/version.txt', VERSION + '\n');
 console.log('西瓜棋', wmApp, WM_WORKER);

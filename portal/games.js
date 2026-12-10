@@ -32,6 +32,13 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-09',
   },
   {
+    id: 'sevens', name: '排7接龍', sub: '大 7 王座', icon: '7️⃣',
+    desc: '教室裡一群同學圍著看！從 7 開始往上往下接，能出一定要出，最先出完 13 張的人坐上大 7 王座。',
+    url: 'sevens/', img: 'img/sevens.webp', color: '#c0392b',
+    cat: ['party', 'family'], players: '4 人', time: '5～10 分', modes: ['電腦對手', '線上房間', '五種牌形'],
+    badge: '新遊戲', added: '2026-12-11',
+  },
+  {
     id: 'mahjong', name: '台灣麻將', sub: '12 生肖・十六張', icon: '🀄',
     desc: '第一人稱 3D 牌桌，選一個生肖上桌！吃碰槓胡都有專屬配音和五行特效，六組漂亮的牌任你換。',
     url: 'mahjong/', img: 'img/mahjong.webp', color: '#1f8a55',
