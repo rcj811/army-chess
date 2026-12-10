@@ -62,7 +62,7 @@ input:not(.sw){background:var(--deep);border:2px solid #7d1d25;border-radius:9px
 .gr{position:relative;gap:1px;border:1.5px solid #241a38b0}
 .gr>div{position:relative;box-shadow:0 0 0 .6px #241a38a8;text-shadow:0 0 .7px #241a3899;display:grid;place-items:center;aspect-ratio:1/var(--ar,.8);font:400 1.12em/1 Bowlby,sans-serif;min-width:0}
 .gr em{font:900 .62em "Noto Sans TC",sans-serif}
-.gr>div>svg{position:absolute;left:50%;top:50%;height:94%;aspect-ratio:1;transform:translate(-50%,-50%);fill:none;stroke:var(--pen);stroke-width:9;stroke-linecap:round;overflow:visible;mix-blend-mode:multiply;opacity:.86}
+.gr>div>svg{position:absolute;left:1%;top:1%;width:98%;height:98%;fill:none;stroke:var(--pen);stroke-width:7;stroke-linecap:round;overflow:visible;mix-blend-mode:multiply;opacity:.86}
 .gr>.new{background:#ffffffa6}.gr>.new>svg{stroke-dasharray:300;animation:pen .5s ease-out both}@keyframes pen{from{stroke-dashoffset:300}to{stroke-dashoffset:0}}
 .gr>.want{background:linear-gradient(176deg,#0000 7%,#ffd900d9 9% 90%,#0000 93%)}.gr>.ln{background:#ffffff8c}
 .card footer{display:flex;justify-content:space-between;gap:6px;font-size:.74rem;line-height:1.5;padding-top:4px;white-space:nowrap;overflow:hidden}.card footer b{color:#a30f20}
@@ -184,6 +184,14 @@ input:not(.sw){background:var(--deep);border:2px solid #7d1d25;border-radius:9px
 .small #rec .ball:nth-child(n+6){display:none}@media (max-width:370px){.small #rec .ball:nth-child(n+5){display:none}}
 
 /* 卡片上的字跟著卡片寬度縮放，再窄的手機也不會擠在一起 */
-.card .bd{container-type:inline-size}.card .gr>div{font-size:min(7.9cqw,22px)!important;overflow:visible}.card .hd b{font-size:min(8.6cqw,23px)!important}.card .gr em{font-size:.74em}
+.card .bd{container-type:inline-size}.card .gr>div{font-size:9.7cqw!important;overflow:visible}.gr .d2{transform:scaleY(1.2)}.gr .d1{font-size:1.36em;line-height:.8}.card .hd b{font-size:min(8.6cqw,23px)!important}.card .gr em{font-size:.66em}
 .small #rec{flex-wrap:wrap!important;height:46px;min-height:0;flex:0 1 auto;padding-block:4px!important;gap:4px 5px}.small #rec .ball:nth-child(n){display:inline-block}
 @media (max-width:345px){.small .ball.xl{width:56px;height:56px}.small .ball{width:34px;height:34px}.small .ball.xl{width:56px;height:56px}.small #rec{height:42px}.small .call b{font-size:1.15rem}.small .call small{font-size:.78rem}.small .call{gap:6px}.small #now p{padding-right:10px}.small .mid{gap:6px}.small .act{flex-wrap:nowrap;gap:8px}.small .act .btn{font-size:.95rem;padding:.5em .8em;white-space:nowrap}.small #wish small{font-size:.74rem;padding-inline:12px}}
+
+/* 房號 */
+.ti b{font-size:1.15rem}.ti em{font:400 2rem/1 Bowlby,sans-serif;color:#ffe27a;letter-spacing:.03em;margin-left:.15em;vertical-align:-.1em;text-shadow:0 2px 3px #000}
+.small .pot,.small #bar [data-a=snd]{display:none}.small .ti{min-width:0;flex:1}.small .ti em{font-size:min(1.95rem,8.6vw)}.small .ti small{display:flex;gap:9px;font-size:.8rem;margin-top:1px}.small .ti small i{font-style:normal;font-weight:900;color:#ffe27a}.small #bar .btn{white-space:nowrap;font-size:1rem;padding:.45em .8em;flex:none}
+/* 手機挑卡：標題一行、按鈕一排 */
+.small .sh{flex-wrap:nowrap;align-items:center;gap:10px;margin-bottom:10px}.small .sh h2{font-size:1.4rem;white-space:nowrap}.small .sh p{font-size:.84rem;padding-inline:10px;line-height:1.7}
+.small #foot{background:#1a0b0e}.small .buy{flex-wrap:nowrap;gap:8px;width:100%}.small .buy .btn{white-space:nowrap;padding:.6em .7em}.small [data-m=shop]~#foot .buy .btn:last-child{flex:1;max-width:220px}
+.small .pick[aria-pressed=true]::after{font-size:.82rem;padding:.1em .6em;right:-3px;bottom:-5px}
