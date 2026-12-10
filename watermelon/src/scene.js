@@ -187,6 +187,7 @@ export class Scene3D {
     this.selRing = mk(0xffe14d);
     this.lastFrom = mk(0xffffff); this.lastTo = mk(0xffffff); this.lastFrom.material.opacity = 0.35; this.lastTo.material.opacity = 0.6;
     this.hintFrom = mk(0x3ec5ff); this.hintTo = mk(0x3ec5ff);
+    this.dropRing = mk(0xffe14d); this.dropRing.scale.setScalar(1.25);
   }
 
   // 兩個西瓜皮碗，裝被吃掉的瓜子
@@ -212,29 +213,89 @@ export class Scene3D {
     return new THREE.Vector3(b.g.position.x + Math.cos(a) * r, 0.5 + Math.floor(n / 4) * 0.15, b.g.position.z + Math.sin(a) * r);
   }
 
+  // 滑鼠／手指 → 棋盤平面上的位置
+  boardHit(e) {
+    const rc = this.renderer.domElement.getBoundingClientRect();
+    this.ptr.set((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1);
+    this.ray.setFromCamera(this.ptr, this.camera);
+    const v = new THREE.Vector3();
+    return this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP), v) ? v : null;
+  }
+  nearestPoint(v, max = 1.0) {
+    let near = -1, bd = max;
+    if (v) POINTS.forEach(p => { const d = Math.hypot(p.x * S - v.x, -p.y * S - v.z); if (d < bd) { bd = d; near = p.id; } });
+    return near;
+  }
+  seedUnder() {
+    const seedMeshes = []; this.seeds.forEach((sd, i) => { if (sd) sd.traverse(o => { if (o.isMesh) { o.userData.pt = i; seedMeshes.push(o); } }); });
+    const hit = this.ray.intersectObjects(seedMeshes, false)[0];
+    return hit ? hit.object.userData.pt : -1;
+  }
+
+  // 點一下選子、再點目的地；或直接按住瓜子拖到綠圈放開
   bindInput() {
     const el = this.renderer.domElement;
-    let down = null;
-    el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
-    el.addEventListener('pointerup', e => {
-      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }
-      down = null;
-      const rc = el.getBoundingClientRect();
-      this.ptr.set((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1);
-      this.ray.setFromCamera(this.ptr, this.camera);
-      // 1) 點到可走的點（綠圈）優先  2) 點到瓜子  3) 最近的點
-      let near = -1;
-      const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP); const v = new THREE.Vector3();
-      if (this.ray.ray.intersectPlane(pl, v)) {
-        let bd = 1.0;
-        POINTS.forEach(p => { const d = Math.hypot(p.x * S - v.x, -p.y * S - v.z); if (d < bd) { bd = d; near = p.id; } });
-      }
-      if (near >= 0 && this.rings[near].visible) { if (this.onPoint) this.onPoint(near); return; }
-      const seedMeshes = []; this.seeds.forEach((sd, i) => { if (sd) sd.traverse(o => { if (o.isMesh) { o.userData.pt = i; seedMeshes.push(o); } }); });
-      const hit = this.ray.intersectObjects(seedMeshes, false)[0];
-      const pt = hit ? hit.object.userData.pt : near;
-      if (pt >= 0 && this.onPoint) this.onPoint(pt);
+    let down = null, drag = null;
+    const pointers = new Set();
+    el.addEventListener('pointerdown', e => {
+      pointers.add(e.pointerId);
+      if (pointers.size > 1) { down = null; this.cancelDrag(drag); drag = null; return; } // 兩指縮放
+      down = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      const v = this.boardHit(e);
+      const near = this.nearestPoint(v, 0.7);
+      let pt = this.seedUnder();
+      if (pt < 0 && near >= 0 && this.seeds[near]) pt = near;
+      down.pt = pt;
     });
+    el.addEventListener('pointermove', e => {
+      if (!down || e.pointerId !== down.id) return;
+      if (!drag) {
+        if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10 || down.pt < 0) return;
+        // 開始拖：問遊戲這顆能不能拖
+        if (!this.onDragStart || !this.onDragStart(down.pt)) { down.pt = -1; return; }
+        const s = this.seeds[down.pt]; if (!s) return;
+        drag = { from: down.pt, s, home: s.position.clone(), over: -1 };
+        s.userData.busy = true; s.userData.dragging = true; s.userData.selected = false;
+        try { el.setPointerCapture(e.pointerId); } catch { /* 不支援 */ }
+      }
+      const v = this.boardHit(e); if (!v) return;
+      // 限制在西瓜上
+      const r = Math.hypot(v.x, v.z); if (r > RB - 0.2) v.multiplyScalar((RB - 0.2) / r);
+      drag.s.position.set(v.x, TOP, v.z);
+      const over = this.nearestPoint(v, 1.0);
+      drag.over = over >= 0 && this.rings[over].visible ? over : -1;
+      this.dropRing.visible = drag.over >= 0;
+      if (drag.over >= 0) this.dropRing.position.copy(toWorld(POINTS[drag.over].x, POINTS[drag.over].y, TOP + 0.03));
+    });
+    const end = e => {
+      pointers.delete(e.pointerId);
+      if (!down || e.pointerId !== down.id) return;
+      const d0 = down; down = null;
+      if (drag) {
+        const dg = drag; drag = null; this.dropRing.visible = false;
+        const s = dg.s; s.userData.dragging = false;
+        if (dg.over >= 0 && this.onDrop && this.onDrop(dg.from, dg.over, s.position.clone())) return;
+        // 放到不能走的地方：走回原位
+        this.cancelDrag(dg);
+        if (this.onDragCancel) this.onDragCancel(dg.from);
+        return;
+      }
+      if (e.type === 'pointercancel' || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 10) return;
+      // 一般點擊：1) 綠圈優先 2) 瓜子 3) 最近的點
+      const v = this.boardHit(e);
+      const near = this.nearestPoint(v, 1.0);
+      if (near >= 0 && this.rings[near].visible) { if (this.onPoint) this.onPoint(near); return; }
+      const sp = this.seedUnder();
+      const pt = sp >= 0 ? sp : near;
+      if (pt >= 0 && this.onPoint) this.onPoint(pt);
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+  cancelDrag(dg) {
+    if (!dg) return;
+    const s = dg.s, from = s.position.clone();
+    this.tween(0.25, k => { s.position.lerpVectors(from, dg.home, k); }).then(() => { s.position.copy(dg.home); s.userData.busy = false; restPose(s); });
   }
 
   // ===== 棋子 =====
@@ -289,15 +350,18 @@ export class Scene3D {
 
   // 走一步：沿線跳兩下過去；被圍的瓜子暈頭轉向、被吐進對方的碗裡
   // 走一步：轉身面向前進方向，一步一步沿著線走過去（不用跳的）
-  async animateMove(m, { fast = false, onStep, onCapture, onCrack } = {}) {
+  async animateMove(m, { fast = false, onStep, onCapture, onCrack, dropAt = null } = {}) {
     const s = this.seeds[m.from]; if (!s) return;
     this.seeds[m.from] = null; this.seeds[m.to] = s;
     const u = s.userData;
     u.selected = false; u.busy = true; u.walking = true;
     restPose(s);
-    const path = pathPoints(m.from, m.to, 40).map(([x, y]) => toWorld(x, y));
+    // 拖曳放開的：從放開的位置直接走到目的地
+    const path = dropAt ? [dropAt.clone(), dropAt.clone().lerp(toWorld(POINTS[m.to].x, POINTS[m.to].y), 0.5), toWorld(POINTS[m.to].x, POINTS[m.to].y)]
+      : pathPoints(m.from, m.to, 40).map(([x, y]) => toWorld(x, y));
+    if (dropAt && path[0].distanceTo(path[2]) < 0.05) path[0].add(new THREE.Vector3(0.001, 0, 0.001));
     let len = 0; for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
-    const dur = fast ? Math.max(0.35, len / 6) : Math.max(0.9, len / 1.7); // 慢慢走
+    const dur = fast ? Math.max(0.35, len / 6) : dropAt ? Math.max(0.3, len / 2.2) : Math.max(0.9, len / 1.7); // 慢慢走
     const steps = Math.max(2, Math.round(len / 0.32));                       // 步數跟距離成正比
     const headingAt = f => { const i = Math.min(path.length - 2, Math.floor(f)); const d = path[i + 1].clone().sub(path[i]); return Math.atan2(d.x, d.z); };
     const turn = (want, k) => { let d = want - u.face.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); u.face.rotation.y += d * k; };

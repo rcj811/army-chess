@@ -165,6 +165,12 @@ export function animateSeed(s, t, dt, camPos) {
     u.face.rotation.y += d * Math.min(1, dt * 5);
     u.face.rotation.x += (u.tilt - u.face.rotation.x) * Math.min(1, dt * 5);
   }
+  if (u.dragging) {
+    walkPose(s, t * 16, 1);
+    u.arms[0].piv.rotation.set(0, 0, -2.4); u.arms[1].piv.rotation.set(0, 0, 2.4);
+    u.body.position.y = 0.45 + Math.sin(t * 8) * 0.04; u.mouth.scale.set(1.3, 1.6, 1);
+    return;
+  }
   if (u.busy) return;
   const ph = t * 2.2 + u.phase;
   if (u.selected) {

@@ -81,7 +81,7 @@ function turnText() {
   const c = g.turn;
   if (isAI(c)) say(`${NAMES[c]}（${who(c)}）思考中…`, c === BLACK ? 'b' : 'w');
   else if (ON() && c !== online.myColor) say(`等 ${online.nameOf(c) || '對手'} 下棋…${online.oppOnline() ? '' : '（對方斷線中）'}`, c === BLACK ? 'b' : 'w');
-  else say(`輪到你了！點你的${NAMES[c]}`, c === BLACK ? 'b' : 'w');
+  else say(`輪到你了！點或拖你的${NAMES[c]}`, c === BLACK ? 'b' : 'w');
 }
 
 async function startGame() {
@@ -116,7 +116,7 @@ async function next() {
   await doMove(m.from, m.to);
 }
 
-async function doMove(from, to, fromNet) {
+async function doMove(from, to, fromNet, dropAt = null) {
   const my = gen;
   if (ON() && !fromNet) online.move(from, to, g.history.length);
   busy = true; sel = null; targets = []; scene.select(null); scene.showTargets([]); scene.showHint(null);
@@ -125,7 +125,7 @@ async function doMove(from, to, fromNet) {
   hud();
   const fast = cfg.mode === 'watch' && cfg.fast;
   await scene.animateMove(rec, {
-    fast,
+    fast, dropAt,
     onStep: () => sfx.step(),
     onCapture: n => { sfx.dizzy(); say(n > 1 ? `一口氣圍吃 ${n} 顆！🍉` : '圍吃一顆！🍉', 'eat'); scene.nod(); },
     onCrack: () => { sfx.crack(); sfx.splash(); setTimeout(() => sfx.squeak(), 250); },
@@ -189,6 +189,25 @@ scene.onPoint = pt => {
   if (g.board[pt] && g.board[pt] !== g.turn) { say(`那是對方的${NAMES[g.board[pt]]}喔`, 'warn'); sfx.bad(); return; }
   if (sel != null) { say('只能沿著線走到相鄰的空點', 'warn'); sfx.bad(); }
 };
+
+// ===== 拖曳 =====
+const canAct = () => g && !g.over && !busy && !isAI(g.turn) && myTurn();
+scene.onDragStart = pt => {
+  if (!canAct() || g.board[pt] !== g.turn) return false;
+  sound.unlock();
+  sel = pt;
+  targets = legalMoves(g.board, g.turn).filter(m => m.from === pt).map(m => m.to);
+  if (!targets.length) { say('這顆被擋住了，換一顆吧', 'warn'); sfx.bad(); sel = null; return false; }
+  scene.select(pt); scene.showTargets(targets); sfx.select();
+  say('拖到綠圈放開 👆', '');
+  return true;
+};
+scene.onDrop = (from, to, at) => {
+  if (!canAct() || !targets.includes(to)) return false;
+  doMove(from, to, false, at);
+  return true;
+};
+scene.onDragCancel = () => { sfx.bad(); say('只能沿著線走到相鄰的空點（綠圈）', 'warn'); };
 
 // ===== 按鈕 =====
 $('undo').onclick = () => {
