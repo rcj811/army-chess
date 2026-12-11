@@ -52,7 +52,7 @@ const SCENE = `<svg class="room" viewBox="0 0 1600 900" preserveAspectRatio="xMi
 <g><rect x="40" y="90" width="250" height="300" rx="6" fill="#b88a55"/><rect x="54" y="104" width="222" height="272" fill="url(#sky)"/><path d="M165 104 V376 M54 240 H276" stroke="#b88a55" stroke-width="10"/><ellipse cx="110" cy="320" rx="80" ry="34" fill="#7fc36b"/><ellipse cx="230" cy="335" rx="70" ry="30" fill="#6ab35a"/><circle cx="230" cy="160" r="26" fill="#fff6b0" opacity=".8"/><path d="M80 170 q20 -14 40 0 q16 -12 32 0" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/></g>
 <g><rect x="1310" y="90" width="250" height="300" rx="6" fill="#b88a55"/><rect x="1324" y="104" width="222" height="272" fill="url(#sky)"/><path d="M1435 104 V376 M1324 240 H1546" stroke="#b88a55" stroke-width="10"/><ellipse cx="1400" cy="330" rx="90" ry="34" fill="#7fc36b"/><rect x="1470" y="250" width="14" height="80" fill="#7a5230"/><circle cx="1477" cy="236" r="40" fill="#5aa452"/><path d="M1350 160 q20 -14 40 0 q16 -12 32 0" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/></g>
 <rect x="400" y="60" width="800" height="330" rx="10" fill="#9a6a3a"/><rect x="416" y="76" width="768" height="298" fill="url(#bb)"/><rect x="420" y="374" width="760" height="12" fill="#c69a63"/>
-<g fill="#f6f2e4" font-family="'Klee One','Kaiti TC','BiauKai','DFKai-SB',cursive" opacity=".88"><text x="800" y="175" text-anchor="middle" font-size="86" font-weight="700">排 7 接龍大賽</text><text x="800" y="250" text-anchor="middle" font-size="40">誰是今天的大 7 王？</text><text x="470" y="345" font-size="30" opacity=".75">值日生：班長</text><text x="1130" y="345" text-anchor="end" font-size="30" opacity=".75">12 月 11 日</text></g>
+<g fill="#f6f2e4" font-family="'Klee One','Kaiti TC','BiauKai','DFKai-SB',cursive" opacity=".88"><text x="800" y="150" text-anchor="middle" font-size="80" font-weight="700">排 7 接龍大賽</text><text x="800" y="208" text-anchor="middle" font-size="36">誰是今天的大 7 王？</text><text x="470" y="345" font-size="30" opacity=".75">值日生：班長</text><text x="1130" y="345" text-anchor="end" font-size="30" opacity=".75">12 月 11 日</text></g>
 <g stroke="#f6f2e4" stroke-width="4" fill="none" opacity=".55"><path d="M500 110 l20 20 m0 -20 l-20 20"/><path d="M1080 110 q20 -16 40 0 t40 0"/></g>
 <rect x="430" y="380" width="40" height="8" rx="3" fill="#fff"/><rect x="480" y="381" width="30" height="7" rx="3" fill="#f7a4b6"/>
 <circle cx="1260" cy="50" r="0" fill="none"/>
@@ -72,6 +72,7 @@ export function mountSchool(root, crowd) {
     crowd.innerHTML = html;
   };
   draw(); let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 200); });
+  return draw;
 }
 // 王座旁邊歡呼的同學（每個人跳的節奏錯開）
 export function fans(n, from = 300) { seed = from; let h = ''; for (let i = 0; i < n; i++) h += student().replace('class="stu doll"', 'class="stu doll yay2"'); return h; }

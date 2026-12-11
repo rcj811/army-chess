@@ -46,7 +46,7 @@ if (!ZOD.some(x => x[0] === pref.z)) pref.z = 'phd'; const save = () => store.se
 // ---------- 牌 ----------
 const cardHTML = (k, cls = '', attr = '') => `<div class="cd s${suit(k)} ${red(k) ? 'r' : 'b'} ${cls}" ${attr}><b${rank(k) === 10 ? ' class="t"' : ''}>${RANKS[rank(k)]}</b><i>${SUITS[suit(k)]}</i><u>${SUITS[suit(k)]}</u></div>`;
 const backHTML = (cls = '') => `<div class="cd bk ${cls}"><em>7</em></div>`;
-mountSchool($('school'), $('crowd'));
+const schoolDraw = mountSchool($('school'), $('crowd'));
 function setFace(f) { document.body.dataset.face = FACES[f] ? f : 'classic'; }
 
 // ---------- 畫面尺寸 ----------
@@ -56,7 +56,8 @@ function layout() {
   const side = ls ? Math.min(150, Math.max(92, W * 0.15)) : 0;
   // 牌桌：13 欄 × 4 排；手牌：最多 13 張疊著排
   const handH = ls ? Math.min(H * 0.28, 160) : Math.min(H * 0.23, 200), topH = ls ? 66 : Math.min(126, H * 0.16);
-  const crowd = ls && H > 520 ? Math.min(H * 0.17, 150) : 0; // 大螢幕留空間給圍觀的同學
+  // 大螢幕：牌桌往下讓出空間，讓圍觀同學站在黑板字下方、牌桌上方（同學身高約 1.9 × 寬）
+  const crowd = ls && H > 520 ? Math.max(0, Math.min(H * 0.42, boardTextBottom() + 1.9 * Math.min(60, H / 13) - 20 - topH)) : 0;
   const bw = W - side * 2 - 20 - 36, bh = H - handH - topH - crowd - (ls ? 64 : 130);
   const cw = Math.max(16, Math.min(bw / 13.6, (bh - 3 * 8) / 4 / 1.4 / 1.03, 66));
   stage.style.setProperty('--cw', cw.toFixed(1) + 'px'); stage.style.setProperty('--side', side + 'px');
@@ -64,7 +65,18 @@ function layout() {
   if (view) { seats(); board(); hand(); }
   crowdAt();
 }
-function crowdAt() { const b = document.body.style; b.setProperty('--stw', Math.max(46, Math.min(86, innerWidth / 11, innerHeight / 6.2)) + 'px'); if (!inGame) { b.setProperty('--crowdY', '64%'); return; } const r = $('table').getBoundingClientRect(), bd = $('board').getBoundingClientRect(); b.setProperty('--crowdY', Math.max(60, (bd.height ? bd.top : r.top) + 26) + 'px'); }
+// 學生站在牌桌後面，頭頂不能擋到黑板上的字（黑板字底部約在場景 y=222）
+let lastStw = 0;
+function boardTextBottom() { const W = innerWidth, H = innerHeight, pt = W < H * 1.15; return 222 * (pt ? Math.min(W / 880, H / 600) : Math.max(W / 1600, H / 900)) + 6; }
+function crowdAt() {
+  const b = document.body.style, W = innerWidth, H = innerHeight, pt = W < H * 1.15;
+  const cy = !inGame ? H * 0.64 : Math.max(60, (($('board').getBoundingClientRect().height ? $('board') : $('table')).getBoundingClientRect().top) + 26);
+  const tb = boardTextBottom();
+  let stw = Math.max(46, Math.min(86, W / 11, H / 6.2));
+  stw = Math.max(30, Math.min(stw, (cy + 20 - tb) / 1.9, (cy - 22 - tb) / 1.56));
+  b.setProperty('--crowdY', cy + 'px'); b.setProperty('--stw', stw.toFixed(1) + 'px');
+  if (Math.abs(stw - lastStw) > 1.5) { lastStw = stw; schoolDraw(); }
+}
 addEventListener('resize', () => inGame && layout());
 const rel = s => (s - view.you + 4) % 4;
 const seatEl = s => document.querySelector(`.seat[data-s="${s}"]`);
