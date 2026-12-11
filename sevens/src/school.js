@@ -1,33 +1,43 @@
 // 學校教室背景＋圍觀的學生（程式繪製的 Q 版學生，會跟著牌局歡呼）
-const SKIN = ['#ffe3cf', '#ffdcc0', '#f6cfa8', '#ffe9d9'], HAIR = ['#3a2618', '#5b3a22', '#1c1410', '#8a5a2b', '#c98a3a'];
-// 俄羅斯娃娃：主色、深一點的邊、圍裙色、花色
-const DOLL = [['#e53935', '#a31515', '#fff3c4', '#1e88e5'], ['#1e88e5', '#0d47a1', '#fff8e1', '#e53935'], ['#43a047', '#1b5e20', '#fff3c4', '#e91e63'],
-  ['#8e24aa', '#4a148c', '#fce4ec', '#ff9800'], ['#fb8c00', '#bf360c', '#fffde7', '#3949ab'], ['#00897b', '#004d40', '#fff8e1', '#d81b60'], ['#d81b60', '#880e4f', '#fff3e0', '#43a047']];
-let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), pick = a => a[Math.floor(rnd() * a.length)];
+const SKIN = ['#ffe3cf', '#ffdcc0', '#f6cfa8', '#ffe9d9', '#eec09a'], HAIR = ['#3a2618', '#2b1d14', '#1c1410', '#141414', '#4a2f1d'];
+// 俄羅斯娃娃造型的學生：圓胖娃娃身形，穿學生制服或運動服（沒有頭巾、沒有腮紅）
+const UNI = [['#1f3b73', '#d2283d'], ['#1d5a3a', '#1d5a3a'], ['#24324d', '#c0392b'], ['#5a2a6e', '#5a2a6e'], ['#7a1f2b', '#1f3b73']];
+const PE = [['#1e64c8', '#0d3f87'], ['#c62828', '#8e1414'], ['#2e7d32', '#1b5e20'], ['#283593', '#141c5e'], ['#ef6c00', '#a84300']];
+let seed = 11, uid = 0; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), pick = a => a[Math.floor(rnd() * a.length)];
 
-function flower(x, y, r, c) {
-  let p = ''; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; p += `<circle cx="${(x + Math.cos(a) * r).toFixed(1)}" cy="${(y + Math.sin(a) * r).toFixed(1)}" r="${(r * 0.62).toFixed(1)}" fill="${c}"/>`; }
-  return p + `<circle cx="${x}" cy="${y}" r="${(r * 0.55).toFixed(1)}" fill="#ffd54f"/>`;
-}
 function student() {
-  const skin = pick(SKIN), hair = pick(HAIR), [main, dark, apron, fl] = pick(DOLL), dots = rnd() < 0.5;
+  const id = 'dl' + (++uid), skin = pick(SKIN), hair = pick(HAIR), girl = rnd() < 0.5, pe = rnd() < 0.4, style = Math.floor(rnd() * 3);
   const outline = 'M50 6 C27 6 20 30 23 54 C10 70 6 102 9 138 C11 160 28 168 50 168 C72 168 89 160 91 138 C94 102 90 70 77 54 C80 30 73 6 50 6 Z';
+  let body;
+  if (pe) {
+    const [c, d] = pick(PE);
+    body = `<rect x="0" y="62" width="100" height="110" fill="${c}"/>
+<path d="M18 70 L16 150 M82 70 L84 150" stroke="#fff" stroke-width="5"/><path d="M24 72 L22 150 M76 72 L78 150" stroke="#fff" stroke-width="2"/>
+<path d="M40 62 L50 76 L60 62" fill="#fff"/><path d="M50 76 V138" stroke="#fff" stroke-width="2"/><circle cx="50" cy="84" r="2" fill="#ddd"/>
+<rect x="56" y="88" width="14" height="9" rx="2" fill="#fff"/><path d="M58 92.5 h10" stroke="${c}" stroke-width="2"/>
+<rect x="0" y="138" width="100" height="34" fill="${d}"/><path d="M30 140 V170 M70 140 V170" stroke="#fff" stroke-width="3"/>`;
+  } else {
+    const [col, tie] = pick(UNI);
+    body = `<rect x="0" y="62" width="100" height="110" fill="#fbfbf7"/>
+<path d="M34 62 L50 84 L66 62 L60 62 L50 76 L40 62 Z" fill="${col}"/>
+${girl ? `<path d="M40 82 L50 88 L60 82 L60 94 L50 89 L40 94 Z" fill="${tie}"/><circle cx="50" cy="88" r="3" fill="${tie}"/>` : `<path d="M47 82 H53 L56 116 L50 124 L44 116 Z" fill="${tie}"/>`}
+<path d="M50 90 V136" stroke="#d8d8d0" stroke-width="1.5"/><circle cx="50" cy="104" r="1.6" fill="#ccc"/><circle cx="50" cy="118" r="1.6" fill="#ccc"/>
+<rect x="60" y="94" width="13" height="6" rx="1.5" fill="${col}"/><path d="M20 70 Q30 100 26 136 M80 70 Q70 100 74 136" stroke="#e6e6de" stroke-width="2" fill="none"/>
+<rect x="0" y="136" width="100" height="36" fill="${col}"/>${girl ? '<path d="M22 138 L18 170 M36 138 L34 170 M50 138 V170 M64 138 L66 170 M78 138 L82 170" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>' : '<path d="M50 138 V170" stroke="rgba(0,0,0,.3)" stroke-width="1.5"/>'}`;
+  }
+  const hairBack = girl ? (style === 2 ? `<path d="M24 34 Q20 64 28 74 H72 Q80 64 76 34 Z" fill="${hair}"/>` : `<ellipse cx="50" cy="40" rx="30" ry="32" fill="${hair}"/>${style === 1 ? `<circle cx="78" cy="22" r="8" fill="${hair}"/><circle cx="22" cy="22" r="8" fill="${hair}"/>` : ''}`) : `<ellipse cx="50" cy="38" rx="28" ry="30" fill="${hair}"/>`;
+  const bangs = girl ? `<path d="M29 44 Q30 20 50 20 Q70 20 71 44 Q64 30 56 33 Q50 27 44 33 Q36 30 29 44 Z" fill="${hair}"/>` : (style === 1 ? `<path d="M28 40 Q30 16 50 16 Q70 16 72 40 Q62 26 50 30 Q38 26 28 40 Z" fill="${hair}"/><path d="M44 18 L48 9 L52 18 L57 8 L60 19 Z" fill="${hair}"/>` : `<path d="M28 42 Q28 18 50 18 Q72 18 72 42 Q66 30 50 31 Q34 30 28 42 Z" fill="${hair}"/>`);
   return `<svg class="stu doll" viewBox="0 0 100 170" style="--d:${(rnd() * 1.2).toFixed(2)}s;--h:${(0.86 + rnd() * 0.22).toFixed(2)}">
-<path d="${outline}" fill="${main}" stroke="${dark}" stroke-width="3"/>
-${dots ? `<g fill="#fff" opacity=".55"><circle cx="30" cy="22" r="2.4"/><circle cx="70" cy="22" r="2.4"/><circle cx="50" cy="12" r="2.4"/><circle cx="24" cy="40" r="2"/><circle cx="76" cy="40" r="2"/></g>` : `<path d="M28 18 Q50 4 72 18" stroke="#ffd54f" stroke-width="3" fill="none" stroke-linecap="round"/>`}
-<ellipse cx="50" cy="44" rx="22" ry="22" fill="${dark}"/>
-<ellipse cx="50" cy="45" rx="18" ry="19" fill="${skin}"/>
-<path d="M32 40 Q34 24 50 25 Q66 24 68 40 Q60 31 50 32 Q40 31 32 40 Z" fill="${hair}"/>
-<g class="eye"><ellipse cx="43" cy="46" rx="2.6" ry="3.4" fill="#1d1d1d"/><ellipse cx="57" cy="46" rx="2.6" ry="3.4" fill="#1d1d1d"/><circle cx="43.9" cy="44.8" r=".9" fill="#fff"/><circle cx="57.9" cy="44.8" r=".9" fill="#fff"/>
-<path d="M39.5 41.5 l-2 -1.6 M60.5 41.5 l2 -1.6" stroke="#1d1d1d" stroke-width="1.2" stroke-linecap="round"/></g>
-<circle cx="37" cy="53" r="4.6" fill="#ff5a7a" opacity=".7"/><circle cx="63" cy="53" r="4.6" fill="#ff5a7a" opacity=".7"/>
-<path class="m1" d="M46 56 Q50 59.5 54 56" stroke="#c2185b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-<ellipse class="m2" cx="50" cy="58" rx="3.6" ry="4.4" fill="#b71c1c"/>
-<path d="M40 66 L50 72 L60 66 L56 78 L50 74 L44 78 Z" fill="${dark}"/>
-<path d="M30 80 C26 100 26 132 32 152 Q50 160 68 152 C74 132 74 100 70 80 Q50 72 30 80 Z" fill="${apron}" stroke="${dark}" stroke-width="2"/>
-${flower(50, 108, 8, fl)}${flower(38, 132, 5, main)}${flower(62, 132, 5, main)}
-<path d="M44 96 q-8 -6 -12 2 q8 4 12 -2 Z M56 96 q8 -6 12 2 q-8 4 -12 -2 Z" fill="#43a047"/>
-<path d="M14 150 Q50 160 86 150" stroke="#ffd54f" stroke-width="4" fill="none"/>
+<defs><clipPath id="${id}"><path d="${outline}"/></clipPath></defs>
+<g clip-path="url(#${id})">${body}<rect x="0" y="0" width="100" height="62" fill="${hair}"/>${hairBack}</g>
+<ellipse cx="50" cy="46" rx="19" ry="20" fill="${skin}"/>
+${bangs}
+<g class="eye"><ellipse cx="43" cy="48" rx="2.6" ry="3.4" fill="#1d1d1d"/><ellipse cx="57" cy="48" rx="2.6" ry="3.4" fill="#1d1d1d"/><circle cx="43.9" cy="46.8" r=".9" fill="#fff"/><circle cx="57.9" cy="46.8" r=".9" fill="#fff"/></g>
+${rnd() < 0.18 ? '<g fill="none" stroke="#333" stroke-width="1.6"><circle cx="43" cy="48" r="5.5"/><circle cx="57" cy="48" r="5.5"/><path d="M48.5 48 H51.5"/></g>' : ''}
+<path class="m1" d="M46 57 Q50 60 54 57" stroke="#8a3a2a" stroke-width="2" fill="none" stroke-linecap="round"/>
+<ellipse class="m2" cx="50" cy="58.5" rx="3.4" ry="4.2" fill="#8a2a2a"/>
+<path d="${outline}" fill="none" stroke="#3b2f22" stroke-width="2.5"/>
+<path d="M12 128 Q50 136 88 128" stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none"/>
 </svg>`;
 }
 
