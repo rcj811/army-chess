@@ -32,13 +32,6 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-09',
   },
   {
-    id: 'rampage', name: '怪獸拆樓', sub: 'Rampage', icon: '🦖',
-    desc: '3D 城市大破壞！選暴龍、巨蛛、巨蛙、巨狼或機甲爬上大樓，一拳一拳打碎窗戶、抓起街上亂跑的行人吃掉，把整座城市拆到倒塌！',
-    url: 'rampage/', img: 'img/rampage.webp', color: '#ff7a1a',
-    cat: ['party', 'family'], players: '1～2 人＋電腦怪獸', time: '5～30 分', modes: ['3D 立體', '電腦夥伴', '同鍵盤雙人', '六隻怪獸'],
-    badge: '新遊戲', added: '2026-12-11',
-  },
-  {
     id: 'sevens', name: '排7接龍', sub: '大 7 王座', icon: '7️⃣',
     desc: '教室裡一群同學圍著看！從 7 開始往上往下接，能出一定要出，最先出完 13 張的人坐上大 7 王座。',
     url: 'sevens/', img: 'img/sevens.webp', color: '#c0392b',
