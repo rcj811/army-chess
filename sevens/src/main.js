@@ -70,13 +70,15 @@ function layout() {
 }
 // 學生站在牌桌後面，頭頂不能擋到黑板上的字（黑板字底部約在場景 y=222）
 let lastStw = 0;
+function sceneScale() { const W = innerWidth, H = innerHeight; return W < H * 1.15 ? Math.min(W / 880, H / 600) : Math.max(W / 1600, H / 900); }
 function boardTextBottom() { const W = innerWidth, H = innerHeight, pt = W < H * 1.15; return 222 * (pt ? Math.min(W / 880, H / 600) : Math.max(W / 1600, H / 900)) + 6; }
 function crowdAt() {
   const b = document.body.style, W = innerWidth, H = innerHeight, pt = W < H * 1.15;
-  const cy = !inGame ? H * 0.64 : Math.max(60, (($('board').getBoundingClientRect().height ? $('board') : $('table')).getBoundingClientRect().top) + 26);
+  const cy = !inGame ? 392 * sceneScale() + Math.min(150, H * 0.18) : Math.max(60, (($('board').getBoundingClientRect().height ? $('board') : $('table')).getBoundingClientRect().top) + 26);
   const tb = boardTextBottom();
   let stw = Math.max(46, Math.min(86, W / 11, H / 6.2));
   stw = Math.max(30, Math.min(stw, (cy + 20 - tb) / 1.9, (cy - 22 - tb) / 1.56));
+  b.setProperty('--bbB', Math.round(392 * sceneScale()) + 'px');
   b.setProperty('--crowdY', cy + 'px'); b.setProperty('--stw', stw.toFixed(1) + 'px');
   if (Math.abs(stw - lastStw) > 1.5) { lastStw = stw; schoolDraw(); }
 }
@@ -354,12 +356,13 @@ const zodHTML = () => `<div class="zs">${ZOD.map(([k, n]) => `<button type="butt
 function bindZod(el) { all('[data-z]', el).forEach(b => { b.onclick = () => { pref.z = b.dataset.z; save(); all('[data-z]', el).forEach(x => x.classList.toggle('on', x === b)); if (room) room.setMe({ z: pref.z }); }; }); }
 function home() {
   inGame = false; crowdAt(); const m = $('menu'), s = store.get('solo', null), old = s && s.phase === 'play' && Array.isArray(s.covers), last = store.get('last', null), c = pref.solo; m.hidden = false; setFace(c.face);
-  m.innerHTML = `<div class="home"><header class="hero"><div class="logo"><span class="c7">7</span></div><h1>排<em>7</em>接龍</h1><p>4 人一桌，從 7 開始往上、往下接。能出一定要出，沒牌可接就要蓋一張。<br>最後蓋牌點數最少的人，坐上<b>大 7 王座</b>！</p><a class="back" href="../">← 回桌遊俱樂部</a></header>
+  m.innerHTML = `<div class="home"><a class="homeback" href="../">← 回桌遊俱樂部</a>
   <section class="play">${last ? `<button class="btn online" id="gBack" type="button">回到房間 ${esc(last.code)}</button>` : ''}
   <div class="panel"><h3>跟 3 位電腦玩</h3><div class="row"><label>電腦</label>${seg('level', LV, c.level)}</div><div class="row"><label>出牌秒數</label>${seg('timer', [[0, '不限'], ...TIMERS.slice(0, 4)], c.timer)}</div><span class="fl">牌形</span>${faceHTML(c.face)}<div class="bts"><button class="btn pri" id="gSolo" type="button">開始玩</button>${old ? '<button class="btn" id="gCont" type="button">繼續上次</button>' : ''}</div></div>
   <button class="btn room online" id="gOn" type="button">建立房間<small>跟朋友線上玩，4 人一桌，不夠的由電腦補上</small></button>
+</section><section class="play">
   <div class="panel"><h3>你的角色</h3>${zodHTML()}<span class="fl">暱稱</span><input type="text" id="hNick" maxlength="12" value="${esc(nick)}"></div>
-  <div class="links"><button id="gRule" type="button">怎麼玩</button><button id="gSet" type="button">設定</button><button id="gCred" type="button">素材來源</button></div></section><div class="ver">${esc(VERSION)}</div></div>`;
+  <div class="links"><button id="gRule" type="button">怎麼玩</button><button id="gSet" type="button">設定</button><button id="gCred" type="button">素材來源</button></div><p class="sum">4 人一桌，從 7 開始往上、往下接；能出一定要出，沒牌可接就蓋一張。最後蓋牌點數最少的人坐上<b>大 7 王座</b>！</p></section><div class="ver">${esc(VERSION)}</div></div>`;
   bindZod(m); bindSeg(m, (k, v) => { c[k] = v; save(); if (k === 'face') setFace(v); });
   $('hNick').onchange = () => { const v = $('hNick').value.trim().slice(0, 12); if (v) { nick = v; store.set('nick', v); } };
   $('gSolo').onclick = () => { landscape(); solo(c); }; if ($('gCont')) $('gCont').onclick = () => { landscape(); solo(null); }; $('gOn').onclick = () => online(); if ($('gBack')) $('gBack').onclick = () => doJoin(last.code, last.pw); $('gRule').onclick = rules; $('gSet').onclick = settings; $('gCred').onclick = credits;
