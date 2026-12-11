@@ -315,8 +315,9 @@ function bindZod(el) { all('[data-z]', el).forEach(b => { b.onclick = () => { pr
 function home() {
   inGame = false; crowdAt(); const m = $('menu'), s = store.get('solo', null), old = s && s.phase === 'play' && Array.isArray(s.covers), last = store.get('last', null), c = pref.solo; m.hidden = false; setFace(c.face);
   m.innerHTML = `<div class="home"><header class="hero"><div class="logo"><span class="c7">7</span></div><h1>排<em>7</em>接龍</h1><p>4 人一桌，從 7 開始往上、往下接。能出一定要出，沒牌可接就要蓋一張。<br>最後蓋牌點數最少的人，坐上<b>大 7 王座</b>！</p><a class="back" href="../">← 回桌遊俱樂部</a></header>
-  <section class="play"><button class="btn pri online" id="gOn" type="button">跟朋友線上開房<small>4 人一桌，不夠的由電腦補上</small></button>${last ? `<button class="btn online" id="gBack" type="button">回到房間 ${esc(last.code)}</button>` : ''}
+  <section class="play">${last ? `<button class="btn online" id="gBack" type="button">回到房間 ${esc(last.code)}</button>` : ''}
   <div class="panel"><h3>跟 3 位電腦玩</h3><div class="row"><label>電腦</label>${seg('level', LV, c.level)}</div><div class="row"><label>出牌秒數</label>${seg('timer', [[0, '不限'], ...TIMERS.slice(0, 4)], c.timer)}</div><span class="fl">牌形</span>${faceHTML(c.face)}<div class="bts"><button class="btn pri" id="gSolo" type="button">開始玩</button>${old ? '<button class="btn" id="gCont" type="button">繼續上次</button>' : ''}</div></div>
+  <button class="btn room online" id="gOn" type="button">建立房間<small>跟朋友線上玩，4 人一桌，不夠的由電腦補上</small></button>
   <div class="panel"><h3>你的角色</h3>${zodHTML()}<span class="fl">暱稱</span><input type="text" id="hNick" maxlength="12" value="${esc(nick)}"></div>
   <div class="links"><button id="gRule" type="button">怎麼玩</button><button id="gSet" type="button">設定</button><button id="gCred" type="button">素材來源</button></div></section><div class="ver">${esc(VERSION)}</div></div>`;
   bindZod(m); bindSeg(m, (k, v) => { c[k] = v; save(); if (k === 'face') setFace(v); });
