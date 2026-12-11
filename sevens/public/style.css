@@ -310,3 +310,12 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 .yt b{font:900 clamp(56px,16vw,130px)/1 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff3b0;white-space:nowrap;text-shadow:4px 0 0 #8a2a00,-4px 0 0 #8a2a00,0 4px 0 #8a2a00,0 -4px 0 #8a2a00,3px 3px 0 #8a2a00,-3px 3px 0 #8a2a00,3px -3px 0 #8a2a00,-3px -3px 0 #8a2a00,0 9px 0 #4a1500,0 0 30px rgba(255,180,40,.9)}
 .yt small{margin-top:8px;font-weight:900;font-size:clamp(16px,4.5vw,26px);color:#fff;background:#8e24aa;padding:4px 14px;border-radius:999px;box-shadow:0 3px 0 #4a0f63}
 @keyframes yt{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}14%{opacity:1;transform:translate(-50%,-50%) scale(.92)}22%{transform:translate(-50%,-50%) scale(1.04)}30%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-65%) scale(.9)}}
+/* 表情：平常眨眼微笑，大7王出爐時可愛大笑 */
+.stu .eye2{display:none}
+.stu.yay2 .eye{display:none}.stu.yay2 .eye2{display:block}
+.stu.yay .m2{display:none}.stu.yay .m1{display:block}
+/* 學生前後兩排交錯，排滿不留縫 */
+.crow{justify-content:center;padding:0;overflow:visible}
+.crow .stu.doll{margin:0 calc(var(--stw,70px) * -.19)}
+.crow.r0{padding:0;transform:translateX(calc(var(--stw,70px) * .31))}
+.crow.r0 .stu.doll{margin:0 calc(var(--stw,70px) * -.155)}

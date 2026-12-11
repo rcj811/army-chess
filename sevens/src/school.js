@@ -32,10 +32,13 @@ ${girl ? `<path d="M40 82 L50 88 L60 82 L60 94 L50 89 L40 94 Z" fill="${tie}"/><
 <g clip-path="url(#${id})">${body}<rect x="0" y="0" width="100" height="62" fill="${hair}"/>${hairBack}</g>
 <ellipse cx="50" cy="46" rx="19" ry="20" fill="${skin}"/>
 ${bangs}
-<g class="eye"><ellipse cx="43" cy="48" rx="2.6" ry="3.4" fill="#1d1d1d"/><ellipse cx="57" cy="48" rx="2.6" ry="3.4" fill="#1d1d1d"/><circle cx="43.9" cy="46.8" r=".9" fill="#fff"/><circle cx="57.9" cy="46.8" r=".9" fill="#fff"/></g>
+${rnd() < 0.5
+  ? '<g class="eye"><ellipse cx="43" cy="48" rx="2.6" ry="3.4" fill="#1d1d1d"/><circle cx="43.9" cy="46.8" r=".9" fill="#fff"/><path d="M53.5 48.5 Q57 44.5 60.5 48.5" stroke="#1d1d1d" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>'
+  : '<g class="eye"><path d="M39.5 48.5 Q43 44.5 46.5 48.5" stroke="#1d1d1d" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="57" cy="48" rx="2.6" ry="3.4" fill="#1d1d1d"/><circle cx="57.9" cy="46.8" r=".9" fill="#fff"/></g>'}
+<g class="eye2"><path d="M39 49.5 Q43 43.5 47 49.5 M53 49.5 Q57 43.5 61 49.5" stroke="#1d1d1d" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
 ${rnd() < 0.18 ? '<g fill="none" stroke="#333" stroke-width="1.6"><circle cx="43" cy="48" r="5.5"/><circle cx="57" cy="48" r="5.5"/><path d="M48.5 48 H51.5"/></g>' : ''}
-<path class="m1" d="M46 57 Q50 60 54 57" stroke="#8a3a2a" stroke-width="2" fill="none" stroke-linecap="round"/>
-<ellipse class="m2" cx="50" cy="58.5" rx="3.4" ry="4.2" fill="#8a2a2a"/>
+<path class="m1" d="M44.5 56 Q50 61.5 55.5 56" stroke="#8a3a2a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<g class="m2"><path d="M42.5 55 Q50 55.5 57.5 55 Q57 66 50 66.5 Q43 66 42.5 55 Z" fill="#8a2a2a"/><path d="M45.5 62.5 Q50 59.5 54.5 62.5 Q53 66 50 66 Q47 66 45.5 62.5 Z" fill="#ff7b8a"/><path d="M43.5 55.4 H56.5" stroke="#fff" stroke-width="1.6"/></g>
 <path d="${outline}" fill="none" stroke="#3b2f22" stroke-width="2.5"/>
 <path d="M12 128 Q50 136 88 128" stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none"/>
 </svg>`;
@@ -63,7 +66,7 @@ export function mountSchool(root, crowd) {
   const room = root.querySelector('.room');
   const draw = () => {
     room.setAttribute('viewBox', innerWidth < innerHeight * 1.15 ? '360 0 880 600' : '0 0 1600 900'); room.setAttribute('preserveAspectRatio', innerWidth < innerHeight * 1.15 ? 'xMidYMin meet' : 'xMidYMin slice');
-    const W = innerWidth, n = Math.max(6, Math.min(18, Math.round(W / 74)));
+    const W = innerWidth, sw = parseFloat(getComputedStyle(document.body).getPropertyValue('--stw')) || 70, n = Math.max(7, Math.min(34, Math.ceil(W / (sw * 0.62)) + 1));
     seed = 11; let html = '';
     for (let r = 0; r < 2; r++) { html += `<div class="crow r${r}">`; for (let i = 0; i < n - r; i++) html += student(); html += '</div>'; }
     crowd.innerHTML = html;
