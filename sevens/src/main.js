@@ -59,8 +59,10 @@ function layout() {
   // 大螢幕：牌桌往下讓出空間，讓圍觀同學站在黑板字下方、牌桌上方（同學身高約 1.9 × 寬）
   const crowd = ls && H > 520 ? Math.max(0, Math.min(H * 0.42, boardTextBottom() + 1.9 * Math.min(60, H / 13) - 20 - topH)) : 0;
   const bw = W - side * 2 - 20 - 36, bh = H - handH - topH - crowd - (ls ? 64 : 130);
-  const cw = Math.max(16, Math.min(bw / 13.6, (bh - 3 * 8) / 4 / 1.4 / 1.03, 66));
-  stage.style.setProperty('--cw', cw.toFixed(1) + 'px'); stage.style.setProperty('--side', side + 'px');
+  // 牌桌依螢幕拉長：格子高度由可用高度決定，寬度盡量填滿畫面（最寬到高的 1.8 倍），直式螢幕維持正常牌形
+  const ch0 = Math.max(22, Math.min((bh - 3 * 8) / 4 / 1.03, 96));
+  const cw = Math.max(16, Math.min(bw / 13.6, ch0 / 0.56, 140)), ch = Math.min(ch0, cw * 1.4), cf = Math.min(cw, ch / 1.4);
+  stage.style.setProperty('--cw', cw.toFixed(1) + 'px'); stage.style.setProperty('--ch', ch.toFixed(1) + 'px'); stage.style.setProperty('--cf', cf.toFixed(1) + 'px'); stage.style.setProperty('--side', side + 'px');
   const hw = Math.min((handH - 20) / 1.4, ls ? 100 : (W - 16) / 4.6, 116); stage.style.setProperty('--hw', hw.toFixed(1) + 'px'); stage.style.setProperty('--hh', handH + 'px'); stage.style.setProperty('--top', topH + 'px');
   if (view) { seats(); board(); hand(); }
   crowdAt();
@@ -82,6 +84,25 @@ const rel = s => (s - view.you + 4) % 4;
 const seatEl = s => document.querySelector(`.seat[data-s="${s}"]`);
 const mid = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 
+// ---------- 手機：玩的時候轉橫向，結束恢復直向 ----------
+const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
+let wantLand = false, portraitOk = false;
+async function landscape() {
+  if (!PHONE) return; wantLand = true;
+  try { const el = document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' }); } catch { /* 不支援全螢幕 */ }
+  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch { /* 不支援鎖方向（例如 iPhone），改提示手動轉 */ }
+  rotHint();
+}
+function portrait() {
+  wantLand = false;
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch { /* 沒鎖 */ }
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  rotHint();
+}
+function rotHint() { const show = PHONE && inGame && wantLand && !portraitOk && innerHeight > innerWidth && !!view && view.phase === 'play'; $('rot').hidden = !show; }
+addEventListener('resize', rotHint); if (screen.orientation) screen.orientation.addEventListener('change', rotHint);
+$('rotGo').onclick = () => landscape(); $('rotNo').onclick = () => { portraitOk = true; rotHint(); };
+
 // ---------- 開局 ----------
 let host = null, room = null, pw = '', lastEv = 0, sel = null, sent = '', deadline = 0, total = 1, shownEnd = '', ticked = -1, autoT = 0;
 const timers = new Set();
@@ -98,7 +119,7 @@ function solo(cfg) {
 }
 function stopAll() { if (host) { host.stop(); host = null; } timers.forEach(clearTimeout); timers.clear(); clearTimeout(autoT); view = null; lastEv = 0; shownEnd = ''; sent = ''; sel = null; $('fly').innerHTML = ''; $('ask').hidden = true; $('throne').hidden = true; $('throne').innerHTML = ''; calm($('crowd')); $('hand').innerHTML = ''; $('board').innerHTML = ''; tip(); }
 function enter() { inGame = true; $('menu').hidden = true; closeDlg(); stage.hidden = false; $('conn').hidden = true; A.init(); layout(); if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); }
-function exit() { stopAll(); A.mood(false); inGame = false; stage.hidden = true; home(); }
+function exit() { portrait(); stopAll(); A.mood(false); inGame = false; stage.hidden = true; home(); }
 function quit() { const r = room; room = null; store.del('last'); exit(); if (r) r.leave(); }
 const send = a => { if (room) room.act(a); else if (host) host.action(0, a); };
 const stepKey = () => view.gid + ':' + view.step;
@@ -117,7 +138,7 @@ function onView(v) {
   for (const e of evs) if (e.t === 'play') { const h = e.s === v.you && document.querySelector(`#hand .cd[data-k="${e.k}"]`); const se = seatEl(e.s); from[e.k] = h ? mid(h) : se ? mid(se) : { x: W / 2, y: 0 }; }
   seats(); board(gap ? null : evs, from); hand(fresh && !gap ? 'deal' : ''); if (first) crowdAt();
   if (!gap) events(evs, fresh);
-  status(); A.mood(v.phase === 'play' && v.cnt.some(c => c > 0 && c <= 2));
+  rotHint(); status(); A.mood(v.phase === 'play' && v.cnt.some(c => c > 0 && c <= 2));
   if (v.phase === 'play' && v.turn === v.you && (!was || was.turn !== v.you || first)) { later(fresh ? 1400 : 300, () => yourTurn()); A.play('turn', fresh ? 1.2 : 0.25); if (navigator.vibrate && document.hasFocus()) navigator.vibrate(30); }
   myCov(); if (!$('ask').hidden && $('ask').dataset.key !== stepKey()) $('ask').hidden = true;
   if (v.phase === 'over') { const key = v.gid; if (shownEnd !== key) { shownEnd = key; later(gap ? 100 : 1000, throne); } }
@@ -295,7 +316,7 @@ const KING = `<svg class="king" viewBox="0 0 640 210" role="img" aria-label="大
 <g font-weight="900" text-anchor="middle" stroke="#4a1500" stroke-width="16" stroke-linejoin="round" paint-order="stroke">
 <text x="522" y="178" font-size="176" fill="url(#kg)" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei','Heiti TC',sans-serif">王</text></g></svg>`;
 function throne() {
-  const v = view; if (!v || v.phase !== 'over') return; const w = v.winner, ks = v.kings && v.kings.length ? v.kings : [w], me = ks.includes(v.you), ws = v.seats[w], el = $('throne'); tip();
+  const v = view; if (!v || v.phase !== 'over') return; portrait(); const w = v.winner, ks = v.kings && v.kings.length ? v.kings : [w], me = ks.includes(v.you), ws = v.seats[w], el = $('throne'); tip();
   try { club.end({ mode: room ? 'online' : 'ai', np: 4, humans: v.seats.filter(s => !s.ai).length, won: me, level: v.cfg.level, result: me ? 'win' : 'lose', pts: v.pts[v.you] }, v.gid); } catch (e) { console.warn(e); }
   const isHost = !room || room.isHost, names = ks.map(i => v.seats[i].name), wp = v.pts[w];
   const rows = v.order.map((i, n) => `<div class="${ks.includes(i) ? 'w' : ''}"><span class="no">${ks.includes(i) ? '👑' : n + 1}</span><img src="${pic(v.seats[i].z)}" alt=""><span class="nm">${esc(v.seats[i].name)}${i === v.you ? '（你）' : ''}</span><span class="cs">${v.covers[i].length ? v.covers[i].map(k => cardHTML(k, 'mini')).join('') : '<b>一張都沒蓋！</b>'}</span><span class="sc">${v.pts[i]} 點</span></div>`).join('');
@@ -304,7 +325,7 @@ function throne() {
   <div class="th">${KING}<div class="who ${ks.length > 1 || names.join('').length > 6 ? 'long' : ''}">${names.map(esc).join('、')}</div>${ks.length > 1 ? `<div class="sub">${ks.length} 人並列大 7 王！</div>` : ''}<div class="thrones" style="--k:${ks.length}">${ks.map((i, n) => `<div class="seatwrap">${n === 0 ? `<div class="fans l">${fans(3, 301)}</div>` : ''}${n === ks.length - 1 ? `<div class="fans r">${fans(3, 777)}</div>` : ''}${THRONE}<div class="hero"><img src="${pic(v.seats[i].z, true)}" alt=""></div>${CROWN}<div class="tag">${esc(v.seats[i].name)}</div></div>`).join('')}</div><div class="sub">${me ? '恭喜你！' : ''}${sub}</div></div>
   <div class="res"><h3>蓋牌點數</h3><div class="rk">${rows}</div><div class="bts">${isHost ? '<button class="btn pri" id="rA" type="button">再來一局</button>' : '<b class="wait">等房主開下一局…</b>'}${room && isHost ? '<button class="btn" id="rL" type="button">回房間改設定</button>' : ''}<button class="btn" id="rQ" type="button">${room ? '離開房間' : '回首頁'}</button></div></div>`;
   el.hidden = false; cheer($('crowd'), true); A.play('win'); if (!me) A.play('lose', 2.4); confetti($('conf'));
-  if ($('rA')) $('rA').onclick = () => { if (room) { $('rA').disabled = true; room.start(fillSeats).catch(e => toast(errMsg(e))); } else solo(v.cfg); };
+  if ($('rA')) $('rA').onclick = () => { landscape(); if (room) { $('rA').disabled = true; room.start(fillSeats).catch(e => toast(errMsg(e))); } else solo(v.cfg); };
   if ($('rL')) $('rL').onclick = () => room.backToLobby(); $('rQ').onclick = () => { if (!room) store.del('solo'); quit(); };
 }
 function confetti(cv) {
@@ -340,7 +361,7 @@ function home() {
   <div class="links"><button id="gRule" type="button">怎麼玩</button><button id="gSet" type="button">設定</button><button id="gCred" type="button">素材來源</button></div></section><div class="ver">${esc(VERSION)}</div></div>`;
   bindZod(m); bindSeg(m, (k, v) => { c[k] = v; save(); if (k === 'face') setFace(v); });
   $('hNick').onchange = () => { const v = $('hNick').value.trim().slice(0, 12); if (v) { nick = v; store.set('nick', v); } };
-  $('gSolo').onclick = () => solo(c); if ($('gCont')) $('gCont').onclick = () => solo(null); $('gOn').onclick = () => online(); if ($('gBack')) $('gBack').onclick = () => doJoin(last.code, last.pw); $('gRule').onclick = rules; $('gSet').onclick = settings; $('gCred').onclick = credits;
+  $('gSolo').onclick = () => { landscape(); solo(c); }; if ($('gCont')) $('gCont').onclick = () => { landscape(); solo(null); }; $('gOn').onclick = () => online(); if ($('gBack')) $('gBack').onclick = () => doJoin(last.code, last.pw); $('gRule').onclick = rules; $('gSet').onclick = settings; $('gCred').onclick = credits;
 }
 
 // ---------- 對話框 ----------
@@ -392,7 +413,7 @@ async function doJoin(code, pass, quiet) {
 }
 function bindRoom(r) {
   stopAll(); room = r; store.set('last', { code: r.code, pw }); const prevOn = {}; screenNow = ''; lobby.html = '';
-  const show = () => { if (!inGame) enter(); onView(r.view); };
+  const show = () => { if (!inGame) { enter(); if (PHONE && r.view && r.view.phase === 'play') { wantLand = true; landscape(); } } onView(r.view); };
   r.on((w) => {
     if (room !== r) return;
     if (w === 'closed') { toast('房間已經關閉'); room = null; store.del('last'); closeDlg(); exit(); return; }
@@ -415,7 +436,7 @@ function lobby() {
   if (lobby.html === html && screenNow === 'lobby') return; const open = screenNow === 'lobby' && $('dlg').querySelector('details[open]'), top = $('dlg').scrollTop; dlg(html, true); lobby.html = html; screenNow = 'lobby'; if (open) $('dlg').querySelector('details').open = true; $('dlg').scrollTop = top;
   bindZod($('dlg')); $('lC').onclick = () => copyInvite(); if ($('lS')) $('lS').onclick = () => copyInvite(true); $('lL').onclick = () => { const r = room; room = null; closeDlg(); room = r; quit(); };
   bindSeg($('dlg'), (k, v) => { room.setCfg({ ...c, [k]: v }); });
-  if ($('lG')) $('lG').onclick = () => { $('lG').disabled = true; A.init(); room.start(fillSeats).catch(e => { toast(errMsg(e)); lobby.html = ''; lobby(); }); };
+  if ($('lG')) $('lG').onclick = () => { landscape(); $('lG').disabled = true; A.init(); room.start(fillSeats).catch(e => { toast(errMsg(e)); lobby.html = ''; lobby(); }); };
 }
 addEventListener('pagehide', () => { if (room) room.bye(); });
 
