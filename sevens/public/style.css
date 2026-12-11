@@ -305,3 +305,8 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 .thrones[style*="--k:2"] .seatwrap .tag,.thrones[style*="--k:3"] .seatwrap .tag,.thrones[style*="--k:4"] .seatwrap .tag{display:block;position:absolute;left:50%;bottom:-2%;transform:translateX(-50%);z-index:2;background:#a0142a;color:#fff8d6;font-weight:900;font-size:13px;padding:2px 10px;border-radius:999px;white-space:nowrap;max-width:110%;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 0 #4a0a14}
 .thrones[style*="--k:3"] .fans,.thrones[style*="--k:4"] .fans{width:70%}
 @media (min-aspect-ratio:6/5){.th .thrones .seatwrap{width:calc(min(24vw,38vh) * (1 - (var(--k) - 1) * .28))}}
+/* 該你打！ */
+.yt{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;animation:yt 1.6s ease-out both}
+.yt b{font:900 clamp(56px,16vw,130px)/1 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff3b0;white-space:nowrap;text-shadow:4px 0 0 #8a2a00,-4px 0 0 #8a2a00,0 4px 0 #8a2a00,0 -4px 0 #8a2a00,3px 3px 0 #8a2a00,-3px 3px 0 #8a2a00,3px -3px 0 #8a2a00,-3px -3px 0 #8a2a00,0 9px 0 #4a1500,0 0 30px rgba(255,180,40,.9)}
+.yt small{margin-top:8px;font-weight:900;font-size:clamp(16px,4.5vw,26px);color:#fff;background:#8e24aa;padding:4px 14px;border-radius:999px;box-shadow:0 3px 0 #4a0f63}
+@keyframes yt{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}14%{opacity:1;transform:translate(-50%,-50%) scale(.92)}22%{transform:translate(-50%,-50%) scale(1.04)}30%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-65%) scale(.9)}}

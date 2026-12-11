@@ -106,15 +106,21 @@ function onView(v) {
   seats(); board(gap ? null : evs, from); hand(fresh && !gap ? 'deal' : ''); if (first) crowdAt();
   if (!gap) events(evs, fresh);
   status(); A.mood(v.phase === 'play' && v.cnt.some(c => c > 0 && c <= 2));
-  if (v.phase === 'play' && v.turn === v.you && (!was || was.turn !== v.you || first)) { A.play('turn', fresh ? 1.2 : 0.25); if (navigator.vibrate && document.hasFocus()) navigator.vibrate(30); }
+  if (v.phase === 'play' && v.turn === v.you && (!was || was.turn !== v.you || first)) { later(fresh ? 1400 : 300, () => yourTurn()); A.play('turn', fresh ? 1.2 : 0.25); if (navigator.vibrate && document.hasFocus()) navigator.vibrate(30); }
   myCov(); if (!$('ask').hidden && $('ask').dataset.key !== stepKey()) $('ask').hidden = true;
   if (v.phase === 'over') { const key = v.gid; if (shownEnd !== key) { shownEnd = key; later(gap ? 100 : 1000, throne); } }
+}
+// 輪到你：畫面中間大大的「該你打！」，一下就消失
+function yourTurn() {
+  const v = view; if (!v || v.phase !== 'play' || v.turn !== v.you) return;
+  const d = document.createElement('div'); d.className = 'yt'; d.innerHTML = `<b>該你打！</b>${v.opt && v.opt.cover ? '<small>沒牌可接，要蓋一張</small>' : ''}`;
+  $('fly').querySelectorAll('.yt').forEach(e => e.remove()); $('fly').append(d); setTimeout(() => d.remove(), 1600);
 }
 function myCov() { const v = view, el = $('mycov'); if (!v.mycov.length) { el.innerHTML = '<span>還沒蓋牌</span>'; el.classList.remove('has'); return; } el.classList.add('has'); el.innerHTML = `<span>我蓋的牌</span><span class="mc">${v.mycov.map(k => cardHTML(k, 'mini')).join('')}</span><b>${v.mycov.reduce((a, k) => a + rank(k), 0)} 點</b>`; }
 function events(evs, fresh) {
   let d = 0;
   for (const e of evs) {
-    if (e.t === 'deal') { A.play('deal', 0.05); later(400, () => { if (view.turn === view.you) toast('你拿到黑桃 7，由你先出！'); else if (view.seats[view.first]) toast(`${view.seats[view.first].name} 拿到黑桃 7，先出`); }); }
+    if (e.t === 'deal') { A.play('deal', 0.05); later(400, () => { if (view.turn === view.you) return; else if (view.seats[view.first]) toast(`${view.seats[view.first].name} 拿到黑桃 7，先出`); }); }
     if (e.t === 'play') {
       A.play(rank(e.k) === 7 ? 'seven' : 'play', d);
       if (rank(e.k) === 7 && !fresh) later(d * 1000 + 200, () => cheer($('crowd')));
