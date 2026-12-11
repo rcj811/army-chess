@@ -44,7 +44,8 @@ pref.solo = { ...DEFAULT_CFG, ...pref.solo }; pref.room = { ...DEFAULT_CFG, ...p
 if (!ZOD.some(x => x[0] === pref.z)) pref.z = 'phd'; const save = () => store.set('pref', pref); Object.assign(A.set, pref.snd); save();
 
 // ---------- 牌 ----------
-const cardHTML = (k, cls = '', attr = '') => `<div class="cd s${suit(k)} ${red(k) ? 'r' : 'b'} ${cls}" ${attr}><b${rank(k) === 10 ? ' class="t"' : ''}>${RANKS[rank(k)]}</b><i>${SUITS[suit(k)]}</i><u>${SUITS[suit(k)]}</u></div>`;
+// 撲克牌：左上、右下（倒過來）是數字＋小花色，中間是大大的花色
+const cardHTML = (k, cls = '', attr = '') => { const R = `<b${rank(k) === 10 ? ' class="t"' : ''}>${RANKS[rank(k)]}</b><i>${SUITS[suit(k)]}</i>`; return `<div class="cd s${suit(k)} ${red(k) ? 'r' : 'b'} ${cls}" ${attr}><span class="ix tl">${R}</span><u>${SUITS[suit(k)]}</u><span class="ix br">${R}</span></div>`; };
 const backHTML = (cls = '') => `<div class="cd bk ${cls}"><em>7</em></div>`;
 const schoolDraw = mountSchool($('school'), $('crowd'));
 function setFace(f) { document.body.dataset.face = FACES[f] ? f : 'classic'; }
