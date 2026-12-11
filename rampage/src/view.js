@@ -173,31 +173,34 @@ const FUR = {
 function furMat(c) { return new THREE.MeshStandardMaterial({ color: c, roughness: .88, metalness: 0 }); }
 function ball(g, r, c, x, y, z, sx = 1, sy = 1, sz = 1) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), typeof c === 'string' ? furMat(c) : c); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; g.add(m); return m; }
 function animalHead(kind) {
-  const g = new THREE.Group(), eye = (x, y, z, r = .055) => { ball(g, r, '#ffffff', x, y, z); ball(g, r * .6, '#111111', x, y, z + r * .55); };
+  const g = new THREE.Group(), eye = (x, y, z, r = .055) => { ball(g, r, '#ffffff', x, y, z); ball(g, r * .6, '#111111', x, y, z + r * .55); ball(g, r * .22, '#ffffff', x + r * .25, y + r * .25, z + r * .95); };
+  // 圓滾滾的鼻頭＋亮點，左右兩個小鼻孔做成愛心形狀
+  const nose = (x, y, z, r, c) => { ball(g, r, c, x, y, z, 1.35, .9, .85); ball(g, r * .55, c, x - r * .45, y - r * .25, z + r * .1); ball(g, r * .55, c, x + r * .45, y - r * .25, z + r * .1); ball(g, r * .28, '#ffffff', x - r * .35, y + r * .35, z + r * .75); };
+  const blush = (x, y, z) => { ball(g, .085, '#ff9fb2', -x, y, z, 1.3, .7, .35); ball(g, .085, '#ff9fb2', x, y, z, 1.3, .7, .35); };
   if (kind === 'gorilla') {
     ball(g, .5, '#2a2a30', 0, 0, 0, 1, .95, .95); ball(g, .4, '#2a2a30', 0, .18, -.08, .9, .9, .9);
     ball(g, .36, '#5b4c42', 0, -.08, .25, 1, .85, .62);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(.66, .13, .22), furMat('#1d1d22')); brow.position.set(0, .14, .34); g.add(brow);
-    eye(-.14, .05, .4); eye(.14, .05, .4); ball(g, .045, '#111', -.06, -.12, .5); ball(g, .045, '#111', .06, -.12, .5);
-    const mouth = new THREE.Mesh(new THREE.BoxGeometry(.3, .04, .05), furMat('#1a1010')); mouth.position.set(0, -.27, .45); g.add(mouth);
+    ball(g, .3, '#1d1d22', 0, .15, .3, 1.15, .3, .5);
+    eye(-.14, .05, .4); eye(.14, .05, .4); nose(0, -.1, .5, .075, '#2a1c18'); blush(.27, -.12, .38);
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(.07, .015, 6, 12, Math.PI), furMat('#1a1010')); mouth.rotation.z = Math.PI; mouth.position.set(0, -.22, .46); g.add(mouth);
     ball(g, .11, '#5b4c42', -.48, .02, 0); ball(g, .11, '#5b4c42', .48, .02, 0);
   } else if (kind === 'baboon') {
     ball(g, .44, '#8d7a48', 0, .05, -.05);
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; ball(g, .22, '#c2ad72', Math.cos(a) * .42, Math.sin(a) * .42 + .02, -.18); }
-    ball(g, .32, '#d6706a', 0, -.12, .38, .55, .5, 1.05); ball(g, .05, '#2a1010', -.06, -.08, .72); ball(g, .05, '#2a1010', .06, -.08, .72);
+    ball(g, .26, '#e8a09a', 0, -.12, .36, .8, .62, .85); nose(0, -.06, .58, .07, '#e0607a'); blush(.24, -.06, .36);
     eye(-.13, .13, .36); eye(.13, .13, .36);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(.46, .08, .14), furMat('#6b5a30')); brow.position.set(0, .22, .36); g.add(brow);
+    ball(g, .2, '#6b5a30', 0, .23, .33, 1.2, .25, .45);
     ball(g, .09, '#d6706a', -.42, .12, 0); ball(g, .09, '#d6706a', .42, .12, 0);
   } else if (kind === 'squirrel') {
     ball(g, .45, '#c96e2e', 0, 0, 0, 1, .95, 1); ball(g, .2, '#f6efe2', -.2, -.14, .3); ball(g, .2, '#f6efe2', .2, -.14, .3); ball(g, .16, '#f6efe2', 0, -.1, .38);
-    ball(g, .065, '#2a1a10', 0, -.02, .49);
+    nose(0, -.01, .49, .05, '#ff7f9a'); blush(.3, -.08, .33);
     for (const x of [-.2, .2]) { ball(g, .1, '#111', x, .1, .36); ball(g, .03, '#fff', x + .03, .14, .45); }
     for (const x of [-.24, .24]) { const ear = new THREE.Mesh(new THREE.ConeGeometry(.11, .38, 10), furMat('#b45a22')); ear.position.set(x, .5, 0); ear.rotation.z = -x * .8; g.add(ear); const tuft = new THREE.Mesh(new THREE.ConeGeometry(.05, .18, 6), furMat('#7a3a14')); tuft.position.set(x * 1.12, .72, 0); tuft.rotation.z = -x * .8; g.add(tuft); }
     for (const x of [-.035, .035]) { const t = new THREE.Mesh(new THREE.BoxGeometry(.06, .1, .03), furMat('#ffffff')); t.position.set(x, -.27, .42); g.add(t); }
   } else if (kind === 'panda') {
     ball(g, .5, '#f6f5f0', 0, 0, 0, 1.05, .95, .95); ball(g, .24, '#f6f5f0', 0, -.13, .34, 1, .8, .8);
     for (const x of [-.18, .18]) { const p = ball(g, .14, '#1d1d22', x, .04, .38, .8, 1.1, .45); p.rotation.z = x > 0 ? -.5 : .5; ball(g, .05, '#ffffff', x, .07, .45); ball(g, .028, '#111', x, .07, .49); }
-    ball(g, .07, '#1d1d22', 0, -.07, .55); ball(g, .17, '#1d1d22', -.38, .38, -.02); ball(g, .17, '#1d1d22', .38, .38, -.02);
+    nose(0, -.07, .55, .065, '#1d1d22'); blush(.3, -.12, .38); ball(g, .17, '#1d1d22', -.38, .38, -.02); ball(g, .17, '#1d1d22', .38, .38, -.02);
   }
   return g;
 }
