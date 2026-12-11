@@ -10,6 +10,10 @@ export const TYPES = [
   { id: 'frog', model: 'frog', name: '呱呱', kind: '巨蛙', color: '#3fae4a', desc: '跳得最高，打直升機最順手', spd: 1.05, clb: 1, pow: .95, arm: 1, jmp: 1.35, quad: true },
   { id: 'wolf', model: 'wolf', name: '嘯月', kind: '巨狼', color: '#7a7f8c', desc: '跑最快，抓人最俐落', spd: 1.22, clb: 1, pow: 1, arm: 1.05, jmp: 1.1, quad: true },
   { id: 'mech2', model: 'mech2', name: '疾風', kind: '機甲戰士', color: '#d98a3a', desc: '拳頭最重，常常一拳打穿', spd: 1.05, clb: 1.05, pow: 1.4, arm: 1.1, jmp: 1.05 },
+  { id: 'gorilla', model: 'gorilla', kit: 1, name: '金剛', kind: '巨猩猩', color: '#4a4a55', desc: '雙臂粗壯，拳力強又耐打', spd: .95, clb: 1.1, pow: 1.25, arm: .85, jmp: .95 },
+  { id: 'baboon', model: 'baboon', kit: 1, name: '紅屁', kind: '巨狒狒', color: '#a08850', desc: '手腳靈活，爬樓又快又穩', spd: 1.1, clb: 1.3, pow: 1, arm: 1, jmp: 1.1 },
+  { id: 'squirrel', model: 'squirrel', kit: 1, name: '蓬蓬', kind: '巨松鼠', color: '#c8702e', desc: '跳得超高，爬樓飛快', spd: 1.15, clb: 1.4, pow: .88, arm: 1.12, jmp: 1.35 },
+  { id: 'panda', model: 'panda', kit: 1, name: '圓仔', kind: '巨熊貓', color: '#e8e8e8', desc: '肉厚耐打，吃東西回血多', spd: .92, clb: .95, pow: 1.1, arm: .8, jmp: .95 },
 ];
 export const CITIES = ['台北', '新北', '基隆', '桃園', '新竹', '苗栗', '台中', '彰化', '南投', '雲林', '嘉義', '台南', '高雄', '屏東', '台東', '花蓮', '宜蘭', '澎湖'];
 export const SIGNS = ['牛肉麵', '當舖', '補習班', 'KTV', '診所', '珍珠奶茶', '鹹酥雞', '五金行', '旅社', '銀行', '鞋店', '照相館', '電器行', '書局', '便利商店', '火鍋'];
@@ -471,7 +475,7 @@ function aiInput(S, m, dt) {
     for (let c = 0; c < B.cols; c++) if (cellAt(B, c, f).d < 2) { tc = c; break; }
     if (tc == null) { go(m.x < B.x + bw(B) / 2 ? B.x - 20 : B.x + bw(B) + 20); return inp; }
     const tx = B.x + tc * CW + CW / 2 - m.face * 4;
-    if (Math.abs(m.x - tx) > 5) go(tx); else { inp.d = 1; inp.p = 1; A.stuck = 0; }
+    if (Math.abs(m.x - tx) > 7) go(tx); else { inp.d = 1; inp.p = 1; A.stuck = 0; }
   }
   return inp;
 }

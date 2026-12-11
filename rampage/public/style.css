@@ -80,3 +80,13 @@ kbd{background:#2a1f40;border:1px solid #6b5a8a;border-radius:4px;padding:0 5px;
 #loading .lb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff7a1a,#ffd23a);transition:width .2s}
 #loading p{opacity:.8;font-size:14px}
 .credit{font-size:11px;opacity:.55;margin-top:6px}
+
+#keys{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);display:none;gap:8px;z-index:3;pointer-events:none;flex-wrap:nowrap;justify-content:center;width:max-content}
+#keys.on{display:flex}
+#keys .kg{display:flex;align-items:center;gap:6px;background:rgba(15,8,30,.62);border-radius:10px;padding:5px 10px;font-size:13px;font-weight:700;border-bottom:3px solid var(--c);white-space:nowrap}
+#keys .kg b{color:var(--c);margin-right:2px}
+#keys kbd{display:inline-block;min-width:22px;text-align:center;font:800 12px/1.5 ui-monospace,Consolas,monospace;padding:0 5px;border-radius:5px;background:#f3f0ff;color:#1a1030;border:0;box-shadow:0 2px 0 #8a7fb0;margin-right:2px}
+#keys .sep{opacity:.35}
+kbd.kh{display:inline-block;font:700 11px/1.3 ui-monospace,Consolas,monospace;padding:0 .35em;margin-top:2px;border-radius:4px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);color:#fde68a}
+#touch .pad kbd.kh{position:absolute;bottom:2px;right:4px;font-size:9px;margin:0}
+@media (max-width:900px){#keys .kg{font-size:11px;padding:4px 7px;gap:4px}#keys kbd{min-width:18px;font-size:10px}}

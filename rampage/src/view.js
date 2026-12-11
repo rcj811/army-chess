@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { W, GROUND, FH, CW, TYPES, ITEMS, ACTIVE, bw, btop, cellAt } from './logic.js';
 
 const U = 1 / 36;
@@ -153,12 +154,93 @@ class Debris {
 }
 
 // ---------- 模型載入 ----------
-const MODEL_FILES = ['trex', 'spider', 'frog', 'wolf', 'mech1', 'mech2', 'person', 'anim_move', 'anim_gen', 'tank', 'streetlight', 'trafficlight', 'stop', 'tree1', 'tree2', 'trash', 'bg_Building1_Large', 'bg_Building2_Large', 'bg_Building3_Big', 'bg_Building4', 'bg_Building1_Small', 'bg_Building2_Small'];
-const MON_SIZE = { trex: [3.1, 4.4], spider: [1.7, 3.5], frog: [2.1, 3.3], wolf: [2.5, 4.0], mech1: [3.2, 9], mech2: [3.2, 9] };
+const MODEL_FILES = ['trex', 'spider', 'frog', 'wolf', 'mech1', 'mech2', 'person', 'anim_move', 'anim_gen', 'anim_melee', 'anim_adv', 'tank', 'streetlight', 'trafficlight', 'stop', 'tree1', 'tree2', 'trash', 'bg_Building1_Large', 'bg_Building2_Large', 'bg_Building3_Big', 'bg_Building4', 'bg_Building1_Small', 'bg_Building2_Small'];
+const MON_SIZE = { trex: [3.1, 4.4], spider: [1.7, 3.5], frog: [2.1, 3.3], wolf: [2.5, 4.0], mech1: [3.2, 9], mech2: [3.2, 9], gorilla: [3.1, 9], baboon: [2.9, 9], squirrel: [2.7, 9], panda: [3.0, 9] };
 const MON_ANIM = {
   idle: ['Idle', 'Idle_A'], walk: ['Walk'], run: ['Run', 'Gallop', 'Walk'], jump: ['Jump', 'Gallop_Jump'], punch: ['Punch', 'Attack'],
   eat: ['Pickup', 'Eating', 'Attack'], hurt: ['HitRecieve_1', 'HitReact_Left', 'HitReact'], death: ['Death'],
 };
+// 有手有腳的動物（KayKit 人形骨架）用的動作
+const KIT_ANIM = {
+  idle: ['Melee_Unarmed_Idle', 'Idle_A'], walk: ['Walking_A'], run: ['Running_A'], jump: ['Jump_Full_Short', 'Jump_Idle'], punch: ['Melee_Unarmed_Attack_Punch_A'],
+  eat: ['PickUp'], hurt: ['Hit_A'], death: ['Death_A'], climb: ['Crawling'],
+};
+// ---------- 動物外觀：毛色、頭、耳朵、尾巴（套在 CC0 人偶骨架上） ----------
+const FUR = {
+  gorilla: { body: '#3a3a42', limb: '#2c2c33' }, baboon: { body: '#a08a55', limb: '#8a7546' },
+  squirrel: { body: '#c96e2e', limb: '#a8561f' }, panda: { body: '#f3f2ee', limb: '#1f1f25' },
+};
+function furMat(c) { return new THREE.MeshStandardMaterial({ color: c, roughness: .88, metalness: 0 }); }
+function ball(g, r, c, x, y, z, sx = 1, sy = 1, sz = 1) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), typeof c === 'string' ? furMat(c) : c); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; g.add(m); return m; }
+function animalHead(kind) {
+  const g = new THREE.Group(), eye = (x, y, z, r = .055) => { ball(g, r, '#ffffff', x, y, z); ball(g, r * .6, '#111111', x, y, z + r * .55); };
+  if (kind === 'gorilla') {
+    ball(g, .5, '#2a2a30', 0, 0, 0, 1, .95, .95); ball(g, .4, '#2a2a30', 0, .18, -.08, .9, .9, .9);
+    ball(g, .36, '#5b4c42', 0, -.08, .25, 1, .85, .62);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(.66, .13, .22), furMat('#1d1d22')); brow.position.set(0, .14, .34); g.add(brow);
+    eye(-.14, .05, .4); eye(.14, .05, .4); ball(g, .045, '#111', -.06, -.12, .5); ball(g, .045, '#111', .06, -.12, .5);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(.3, .04, .05), furMat('#1a1010')); mouth.position.set(0, -.27, .45); g.add(mouth);
+    ball(g, .11, '#5b4c42', -.48, .02, 0); ball(g, .11, '#5b4c42', .48, .02, 0);
+  } else if (kind === 'baboon') {
+    ball(g, .44, '#8d7a48', 0, .05, -.05);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; ball(g, .22, '#c2ad72', Math.cos(a) * .42, Math.sin(a) * .42 + .02, -.18); }
+    ball(g, .32, '#d6706a', 0, -.12, .38, .55, .5, 1.05); ball(g, .05, '#2a1010', -.06, -.08, .72); ball(g, .05, '#2a1010', .06, -.08, .72);
+    eye(-.13, .13, .36); eye(.13, .13, .36);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(.46, .08, .14), furMat('#6b5a30')); brow.position.set(0, .22, .36); g.add(brow);
+    ball(g, .09, '#d6706a', -.42, .12, 0); ball(g, .09, '#d6706a', .42, .12, 0);
+  } else if (kind === 'squirrel') {
+    ball(g, .45, '#c96e2e', 0, 0, 0, 1, .95, 1); ball(g, .2, '#f6efe2', -.2, -.14, .3); ball(g, .2, '#f6efe2', .2, -.14, .3); ball(g, .16, '#f6efe2', 0, -.1, .38);
+    ball(g, .065, '#2a1a10', 0, -.02, .49);
+    for (const x of [-.2, .2]) { ball(g, .1, '#111', x, .1, .36); ball(g, .03, '#fff', x + .03, .14, .45); }
+    for (const x of [-.24, .24]) { const ear = new THREE.Mesh(new THREE.ConeGeometry(.11, .38, 10), furMat('#b45a22')); ear.position.set(x, .5, 0); ear.rotation.z = -x * .8; g.add(ear); const tuft = new THREE.Mesh(new THREE.ConeGeometry(.05, .18, 6), furMat('#7a3a14')); tuft.position.set(x * 1.12, .72, 0); tuft.rotation.z = -x * .8; g.add(tuft); }
+    for (const x of [-.035, .035]) { const t = new THREE.Mesh(new THREE.BoxGeometry(.06, .1, .03), furMat('#ffffff')); t.position.set(x, -.27, .42); g.add(t); }
+  } else if (kind === 'panda') {
+    ball(g, .5, '#f6f5f0', 0, 0, 0, 1.05, .95, .95); ball(g, .24, '#f6f5f0', 0, -.13, .34, 1, .8, .8);
+    for (const x of [-.18, .18]) { const p = ball(g, .14, '#1d1d22', x, .04, .38, .8, 1.1, .45); p.rotation.z = x > 0 ? -.5 : .5; ball(g, .05, '#ffffff', x, .07, .45); ball(g, .028, '#111', x, .07, .49); }
+    ball(g, .07, '#1d1d22', 0, -.07, .55); ball(g, .17, '#1d1d22', -.38, .38, -.02); ball(g, .17, '#1d1d22', .38, .38, -.02);
+  }
+  return g;
+}
+function animalTail(kind) {
+  const g = new THREE.Group();
+  if (kind === 'squirrel') { const n = 8; for (let i = 0; i < n; i++) { const t = i / (n - 1), r = .2 + Math.sin(t * Math.PI) * .22; ball(g, r, i % 2 ? '#c96e2e' : '#d98240', 0, .05 + t * 1.55, -.35 - Math.sin(t * Math.PI * .9) * .55 + t * .2); } }
+  else if (kind === 'baboon') { for (let i = 0; i < 6; i++) { const t = i / 5; ball(g, .07, '#8d7a48', 0, -.05 + Math.sin(t * 2.2) * .35, -.25 - t * .6); } }
+  else if (kind === 'panda') ball(g, .12, '#f6f5f0', 0, 0, -.28);
+  return g;
+}
+// 同顏色的小零件合併成一個網格，減少繪圖次數（手機比較順）
+function mergeParts(g) {
+  g.updateMatrixWorld(true); const by = new Map();
+  g.traverse(c => { if (c.isMesh) { const k = '#' + c.material.color.getHexString(); const geo = c.geometry.clone().applyMatrix4(c.matrixWorld); for (const a of Object.keys(geo.attributes)) if (!['position', 'normal'].includes(a)) geo.deleteAttribute(a); (by.get(k) || by.set(k, []).get(k)).push(geo); } });
+  const out = new THREE.Group();
+  for (const [k, geos] of by) { const m = new THREE.Mesh(mergeGeometries(geos.map(x => x.index ? x.toNonIndexed() : x)), furMat(k)); m.castShadow = true; out.add(m); }
+  return out;
+}
+function attachFacing(bone, obj, root) {
+  // 掛在骨頭上，但方向跟整隻角色一致（建立時角色朝 +z）
+  bone.add(obj); root.updateMatrixWorld(true);
+  const bq = bone.getWorldQuaternion(new THREE.Quaternion()), rq = root.getWorldQuaternion(new THREE.Quaternion());
+  obj.quaternion.copy(bq.invert().multiply(rq));
+  const bs = bone.getWorldScale(new THREE.Vector3()), rs = root.getWorldScale(new THREE.Vector3()); obj.scale.setScalar(rs.y / bs.y);
+}
+export function buildKit(o, kind) {
+  const F = FUR[kind] || FUR.gorilla; let headMesh = null, headBone = null, hips = null;
+  o.traverse(c => {
+    if (c.isMesh) { c.castShadow = true; const n = c.name.toLowerCase(); if (n.includes('head')) headMesh = c; c.material = furMat(n.includes('body') ? F.body : F.limb); }
+    if (c.isBone && c.name === 'head') headBone = c; if (c.isBone && c.name === 'hips') hips = c;
+  });
+  o.updateMatrixWorld(true);
+  if (headMesh && headBone) {
+    const box = new THREE.Box3().setFromObject(headMesh, true), size = box.getSize(new THREE.Vector3()), cen = box.getCenter(new THREE.Vector3());
+    headMesh.visible = false;
+    const h = mergeParts(animalHead(kind)); const holder = new THREE.Group(); holder.add(h);
+    attachFacing(headBone, holder, o);
+    const k = Math.max(size.x, size.y) * ({ gorilla: 1.08, baboon: 1.02, squirrel: 1.1, panda: 1.12 }[kind] || 1.05);
+    h.scale.setScalar(k); const local = headBone.worldToLocal(cen.clone()); holder.position.copy(local);
+  }
+  if (hips) { const t = mergeParts(animalTail(kind)); const holder = new THREE.Group(); holder.add(t); attachFacing(hips, holder, o); }
+  return o;
+}
 export async function loadModels(base, onProgress) {
   const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
   const out = { raw: {}, loader: L }; let done = 0;
@@ -262,7 +344,8 @@ export class View {
     const sg = new THREE.BufferGeometry(), sp = []; for (let i = 0; i < 300; i++) sp.push(rnd(-120, 120), rnd(8, 70), -110); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
     this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: '#fff', size: .35, transparent: true, opacity: 0, fog: false })); sc.add(this.stars);
     // 怪獸、行人的動畫片段
-    this.personClips = [...(M.anim_move?.animations || []), ...(M.anim_gen?.animations || [])];
+    this.personClips = [...(M.anim_move?.animations || []), ...(M.anim_gen?.animations || []), ...(M.anim_melee?.animations || []), ...(M.anim_adv?.animations || [])]
+      .map(c => { c.tracks = c.tracks.filter(t => !/handslot/.test(t.name)); return c; });
     // 共用材質
     this.glassMat = new THREE.MeshBasicMaterial({ map: glassTex, clippingPlanes: this.clip });
     this.crackMat = new THREE.MeshBasicMaterial({ map: crackTex, clippingPlanes: this.clip });
@@ -423,7 +506,8 @@ export class View {
       const key = m.i + ':' + m.type; if (this.monv.get(m.i)?.key === key) continue;
       const old = this.monv.get(m.i); if (old) { this.scene.remove(old.root); this.monv.delete(m.i); }
       const raw = this.M.raw[m.t.model]; let g = null;
-      try { g = raw ? await this.M.loader.parseAsync(raw.slice(0), '') : null; } catch (e) { console.warn(e); }
+      if (m.t.kit && this.M.person) g = { scene: buildKit(skClone(this.M.person.scene), m.t.model), animations: this.personClips };
+      else try { g = raw ? await this.M.loader.parseAsync(raw.slice(0), '') : null; } catch (e) { console.warn(e); }
       const v = this.makeMonster(m, g); v.key = key;
     }
     for (const [i, v] of this.monv) if (!S.mons[i]) { this.scene.remove(v.root); this.monv.delete(i); }
@@ -432,14 +516,14 @@ export class View {
     const T = m.t, src = gltf; const root = new THREE.Group();
     let inner, mixer = null, acts = {};
     if (src) {
-      inner = prepModel(src.scene);
-      mixer = new THREE.AnimationMixer(inner);
-      const idle = findClip(src.animations, MON_ANIM.idle); if (idle) { mixer.clipAction(idle).play(); mixer.update(.01); } inner.updateMatrixWorld(true);
+      inner = T.kit ? src.scene : prepModel(src.scene);
+      mixer = new THREE.AnimationMixer(inner); const AN = T.kit ? KIT_ANIM : MON_ANIM;
+      const idle = findClip(src.animations, AN.idle); if (idle) { mixer.clipAction(idle).play(); mixer.update(.01); } inner.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(inner, true), s = box.getSize(new THREE.Vector3()), [H, Lmax] = MON_SIZE[T.model] || [2.6, 4];
       const k = Math.min(H / s.y, Lmax / Math.max(s.z, s.x)); inner.scale.setScalar(k);
       inner.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(inner, true); inner.position.y = -b2.min.y; inner.position.z -= (b2.min.z + b2.max.z) / 2; inner.position.x -= (b2.min.x + b2.max.x) / 2;
       mixer.stopAllAction();
-      for (const [key, names] of Object.entries(MON_ANIM)) { const clip = findClip(src.animations, names); if (clip) acts[key] = mixer.clipAction(clip); }
+      for (const [key, names] of Object.entries(AN)) { const clip = findClip(src.animations, names); if (clip) acts[key] = mixer.clipAction(clip); }
       if (!acts.run) acts.run = acts.walk; if (!acts.walk) acts.walk = acts.jump || acts.idle; if (!acts.eat) acts.eat = acts.punch;
       for (const k2 of ['punch', 'eat', 'jump', 'hurt', 'death']) if (acts[k2]) { acts[k2].setLoop(THREE.LoopOnce); acts[k2].clampWhenFinished = true; }
       var height = b2.max.y - b2.min.y;
@@ -455,7 +539,7 @@ export class View {
     const head = (() => { let h = null; inner.traverse(o => { if (!h && o.isBone && /head/i.test(o.name)) h = o; }); return h; })();
     const mats = []; inner.traverse(o => { if (o.isMesh) mats.push(o.material); });
     this.scene.add(root);
-    const v = { m, root, pivot, inner, mixer, acts, cur: null, sh, tag, human, head, mats, lastPunch: 0, grabV: null, quad: !!T.quad, model: T.model, height: height || 2.6 };
+    const v = { m, root, pivot, inner, mixer, acts, cur: null, sh, tag, human, head, mats, lastPunch: 0, grabV: null, quad: !!(T.quad || T.kit), model: T.model, height: height || 2.6 };
     this.play(v, 'idle');
     this.monv.set(m.i, v); return v;
   }
@@ -504,7 +588,7 @@ export class View {
         else if (m.pT > 0) { const d = v.acts.punch?.getClip().duration || .6; this.play(v, 'punch', { speed: d / .3, restart: m.punchN !== v.lastPunch, fade: .05 }); v.lastPunch = m.punchN; }
         else if (m.hurt > .15 && v.acts.hurt) this.play(v, 'hurt', { speed: 1.4, fade: .05 });
         else if (m.st === 'air' || m.st === 'enter') this.play(v, 'jump', { speed: 1.1 });
-        else if (m.st === 'climb') { this.play(v, 'walk', { speed: m.moving ? 1.3 : 0 }); }
+        else if (m.st === 'climb') { this.play(v, v.acts.climb ? 'climb' : 'walk', { speed: m.moving ? 1.3 : 0 }); }
         else if (m.moving) this.play(v, m.t.spd > 1.15 ? 'run' : 'walk', { speed: m.t.spd * (m.t.model === 'frog' ? 1.1 : 1) });
         else this.play(v, 'idle');
         v.mixer.update(dt);
@@ -741,11 +825,13 @@ export class View {
   toScreen(x, y, z = 1.2) { const v = new THREE.Vector3(wx(x), wy(y), z).project(this.cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; }
   // 選角卡片的小圖
   snapshot(type, w = 220, h = 200) {
-    const T = TYPES[type], src = this.M[T.model]; if (!src) return '';
+    const T = TYPES[type]; let src = this.M[T.model];
+    if (T.kit && this.M.person) src = { scene: buildKit(skClone(this.M.person.scene), T.model), animations: this.personClips };
+    if (!src) return '';
     const r = this.snapR || (this.snapR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }));
     r.setSize(w, h); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
     const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff', '#556', 1.6)); const dl = new THREE.DirectionalLight('#fff', 2.4); dl.position.set(3, 5, 6); sc.add(dl);
-    const o = src.scene; const mixer = new THREE.AnimationMixer(o); const c = findClip(src.animations, ['Idle', 'Idle_A']); if (c) { mixer.clipAction(c).play(); mixer.update(.4); }
+    const o = src.scene; const mixer = new THREE.AnimationMixer(o); const c = findClip(src.animations, ['Melee_Unarmed_Idle', 'Idle', 'Idle_A']); if (c) { mixer.clipAction(c).play(); mixer.update(.4); }
     const box = new THREE.Box3().setFromObject(o), s = box.getSize(new THREE.Vector3()), cen = box.getCenter(new THREE.Vector3());
     const cam = new THREE.PerspectiveCamera(30, w / h, .01, 1000), R = Math.max(s.x, s.y, s.z);
     o.rotation.y = .7; const b2 = new THREE.Box3().setFromObject(o); b2.getCenter(cen);

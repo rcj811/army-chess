@@ -69,7 +69,16 @@ function newRun(cfg) {
   $('pops').innerHTML = ''; buildHud();
 }
 async function startDemo() { A.setQuiet(true); newRun({ demo: true, np: 0, ai: 0, diff: 0, picks: [0, 1, 2, 3] }); setHud(false); paused = true; await V.prepare(S); paused = false; last = performance.now(); }
-function setHud(on) { $('top').style.display = on ? 'flex' : 'none'; $('touch').classList.toggle('on', on && isTouch); $('hud').classList.toggle('on', on); $('city').classList.toggle('on', on); }
+function setHud(on) { showKeys(on); $('top').style.display = on ? 'flex' : 'none'; $('touch').classList.toggle('on', on && isTouch); $('hud').classList.toggle('on', on); $('city').classList.toggle('on', on); }
+// 鍵盤按鍵提示（電腦上顯示在畫面下方）
+function showKeys(on) {
+  const el = $('keys'); el.classList.toggle('on', !!on && !isTouch && S && !S.demo); if (!on || !S) return;
+  const K = k => `<kbd>${k}</kbd>`, sep = '<span class="sep">｜</span>';
+  const row = (lab, c, mv, up, dn, p, j) => `<div class="kg" style="--c:${c}"><b>${lab}</b>${mv} 走${sep}${up} 爬${sep}${dn} 下${sep}${p} 拳${sep}${j} 跳</div>`;
+  const hum = S.mons.filter(m => m.ctrl !== 'ai');
+  if (S.np === 1) el.innerHTML = row(hum[0]?.t.name || '1P', '#ff9a3c', K('←') + K('→') + ' / ' + K('A') + K('D'), K('↑') + '/' + K('W'), K('↓') + '/' + K('S'), K('F') + '/' + K('J'), K('G') + '/' + K('空白')) + `<div class="kg" style="--c:#9aa3b5">${K('P')} 暫停</div>`;
+  else el.innerHTML = row('1P ' + hum[0].t.name, '#ff9a3c', K('A') + K('D'), K('W'), K('S'), K('F'), K('G')) + row('2P ' + hum[1].t.name, '#5aa2ff', K('←') + K('→'), K('↑'), K('↓'), K('K'), K('L')) + `<div class="kg" style="--c:#9aa3b5">${K('P')} 暫停</div>`;
+}
 function buildHud() {
   $('hud').innerHTML = S.mons.map(m => `<div class="hp" id="hp${m.i}" style="--c:${m.t.color}"><div class="n">${m.t.name}・${m.ctrl === 'ai' ? '電腦' : S.np === 1 || m.slot === 0 ? (NICK || '1P') : '2P'}</div><div class="s">0</div><div class="bar"><i></i></div><div class="l"></div></div>`).join('');
 }
