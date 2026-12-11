@@ -52,6 +52,9 @@ writeFileSync('dist-portal/watermelon/index.html', wmHtml);
 // 飛狼突擊隊（單一 HTML，不需打包）
 cpSync('armor', 'dist-portal/armor', { recursive: true });
 writeFileSync('dist-portal/armor/index.html', readFileSync('dist-portal/armor/index.html', 'utf8').replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
+// 怪獸拆樓（單一 HTML，不需打包）
+cpSync('rampage', 'dist-portal/rampage', { recursive: true });
+writeFileSync('dist-portal/rampage/index.html', readFileSync('dist-portal/rampage/index.html', 'utf8').replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
 // 山水象棋 /xiangqi/
 cpSync('xiangqi/public', 'dist-portal/xiangqi', { recursive: true });
 const xw = await esbuild.build({
