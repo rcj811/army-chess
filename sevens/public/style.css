@@ -283,7 +283,7 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 #ask p{margin:10px 0 0;line-height:1.5}
 #ask p b{color:#8e24aa;font-size:18px}
 /* 王座旁歡呼的同學 */
-.seatwrap .fans{-webkit-mask-image:linear-gradient(#000 62%,transparent 92%);mask-image:linear-gradient(#000 62%,transparent 92%);position:absolute;bottom:-4%;display:flex;align-items:flex-end;width:95%;pointer-events:none;z-index:-1}
+.seatwrap .fans{-webkit-mask-image:linear-gradient(#000 62%,transparent 92%);mask-image:linear-gradient(#000 62%,transparent 92%);position:absolute;bottom:-4%;display:flex;align-items:flex-end;width:95%;padding-top:70%;pointer-events:none;z-index:-1}
 .seatwrap .fans.l{right:72%;flex-direction:row-reverse}
 .seatwrap .fans.r{left:72%}
 .seatwrap .fans .stu{width:44%;flex:0 0 auto;margin:0 -9%;--stw:auto}
@@ -292,3 +292,9 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 .seatwrap .fans .stu.yay2{animation:hop .55s ease-out calc(var(--d)*.5) infinite}
 .seatwrap .chair,.seatwrap .hero,.seatwrap .crown{z-index:1}
 .seatwrap .chair{position:relative}
+/* 俄羅斯娃娃同學：沒有手，歡呼時跳起來左右搖擺 */
+.stu.doll{transform-origin:50% 100%}
+.stu.doll.yay{animation:wob .5s ease-out var(--d) 3}
+.stu.doll.yay2,.seatwrap .fans .stu.doll.yay2{animation:wob .6s ease-in-out calc(var(--d)*.5) infinite}
+@keyframes wob{0%,100%{transform:scale(var(--h)) translateY(0) rotate(0)}25%{transform:scale(var(--h)) translateY(-18%) rotate(-9deg)}50%{transform:scale(var(--h)) translateY(-4%) rotate(0)}75%{transform:scale(var(--h)) translateY(-14%) rotate(9deg)}}
+.crow.r1 .stu.doll{margin-bottom:-20px}
