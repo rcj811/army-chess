@@ -65,8 +65,20 @@ async function boot() {
   me = r.user; $('who').textContent = me.email || me.name;
   io = await clubIO();
   if (!io) { $('main').innerHTML = '<div class="card err">這個專案還沒有資料庫。</div>'; return; }
-  const admin = await io.get('config/admin').catch(() => null);
-  if (!admin || admin !== me.uid) { $('main').innerHTML = `<div class="card"><h2>沒有權限</h2><p>後台只有管理員可以進入。${admin ? '' : '目前還沒有管理員：請先到陸軍棋的「🛠 後台」認領管理員。'}</p></div>`; return; }
+  let admin;
+  try { admin = await io.get('config/admin'); }
+  catch (e) { console.error(e); $('main').innerHTML = `<div class="card err">讀不到管理員設定：${esc(e.message || e)}<br><span class="small">請重新整理；如果一直這樣，請先登出大廳再登入一次。</span></div>`; return; }
+  if (!admin) {
+    // 還沒有人認領：第一個按下去的 Google 帳號成為唯一管理員（之後誰都不能再改）
+    $('main').innerHTML = `<div class="card"><h2>設定管理員</h2><p>這個桌遊俱樂部還沒有管理員。按下面的按鈕，你現在登入的帳號（<b>${esc(me.email || me.name)}</b>）就會成為<b>唯一</b>的管理員，之後其他人都不能再認領，也看不到後台。</p><button class="btn" id="claim" type="button">我是管理員，認領後台</button><p class="err" id="claimErr"></p></div>`;
+    $('claim').onclick = async () => {
+      $('claim').disabled = true; $('claim').textContent = '認領中…';
+      try { await io.set('config/admin', me.uid); boot(); }
+      catch (e) { $('claimErr').textContent = '認領失敗：' + (e.message || e) + '（可能已經有人先認領了，請重新整理）'; $('claim').disabled = false; $('claim').textContent = '我是管理員，認領後台'; }
+    };
+    return;
+  }
+  if (admin !== me.uid) { $('main').innerHTML = `<div class="card"><h2>沒有權限</h2><p>後台只有管理員可以進入。你現在登入的是 ${esc(me.email || '')}，不是管理員帳號；如果你是管理員，請回大廳登出後，改用當初認領的 Google 帳號登入。</p></div>`; return; }
   $('reload').onclick = load;
   await load();
 }
