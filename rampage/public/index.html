@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a1030">
+<title>怪獸拆樓｜桌遊俱樂部</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"></div>
+<div id="hud"></div>
+<div id="city"></div>
+<div id="banner"><b></b><span></span></div>
+<div id="pops"></div>
+<div id="top"><button id="bPause" title="暫停 (P)">⏸</button><button id="bMute" title="音效">🔊</button></div>
+<div id="touch">
+  <button class="pad" data-k="u" style="left:62px;bottom:116px">▲</button>
+  <button class="pad" data-k="l" style="left:6px;bottom:60px">◀</button>
+  <button class="pad" data-k="r" style="left:118px;bottom:60px">▶</button>
+  <button class="pad" data-k="d" style="left:62px;bottom:4px">▼</button>
+  <button class="act jump" data-k="j" style="right:96px;bottom:6px">跳<small>JUMP</small></button>
+  <button class="act punch" data-k="p" style="right:6px;bottom:62px">拳<small>PUNCH</small></button>
+</div>
+
+<div id="loading"><h1>怪獸拆樓</h1><div class="lb"><i id="lbar"></i></div><p id="ltxt">載入 3D 模型中…</p></div>
+
+<div id="menu" class="ov"><div class="card">
+  <h1>怪獸拆樓</h1>
+  <div class="sub">RAMPAGE · 爬上大樓、一拳一拳把城市拆光</div>
+  <div class="who" id="who"></div>
+  <button class="big" id="bStart">👊 開始拆樓</button>
+  <button class="big gray" id="bHelp">操作說明 / 規則</button>
+  <a class="big club" href="../">🎲 回桌遊俱樂部</a>
+  <div class="credit">3D 模型：Quaternius、KayKit（CC0 免費授權）</div>
+  <div class="sub" id="ver" style="margin-top:4px;font-size:11px"></div>
+</div></div>
+
+<div id="select" class="ov"><div class="card wide">
+  <h2>選擇你的怪獸</h2>
+  <div class="row"><span>玩家</span><button class="seg npseg on" data-n="1">1 人</button><button class="seg npseg" data-n="2" id="np2">2 人（同一台鍵盤）</button></div>
+  <div class="row"><span>電腦怪獸夥伴</span><button class="seg aiseg" data-a="0">不要</button><button class="seg aiseg on" data-a="1">1 隻</button><button class="seg aiseg" data-a="2">2 隻</button><button class="seg aiseg" data-a="3">3 隻</button></div>
+  <div class="row"><span>難度</span><button class="seg dseg" data-d="0">簡單</button><button class="seg dseg on" data-d="1">普通</button><button class="seg dseg" data-d="2">困難</button></div>
+  <div class="pl" id="pl1">1P 選怪獸</div>
+  <div class="mons" id="mons1"></div>
+  <div id="p2box" style="display:none"><div class="pl">2P 選怪獸</div><div class="mons" id="mons2"></div></div>
+  <div class="gobar"><button class="big" id="bGo">🏙️ 出發，拆了這座城！</button>
+  <button class="big gray" id="bBack">返回</button></div>
+</div></div>
+
+<div id="help" class="ov"><div class="card help">
+  <h2 style="text-align:center">操作說明</h2>
+  <h3>玩法（和原版 Rampage 一樣）</h3>
+  <div>・走到大樓旁邊按 <b>上</b> 就會抓住大樓往上爬，爬到頂可以站上屋頂。<br>
+  ・對著大樓出拳：第一拳玻璃裂開，第二拳打穿，碎石和灰塵會往下掉。整棟大樓破洞夠多就會<b>倒塌</b>！把一座城的大樓全拆光就換下一座城。<br>
+  ・打穿的窗戶裡可能有<b>人、雞腿、珍奶、便當</b>（再打一拳抓來吃、回血）、<b>錢袋</b>（加分）；也有<b>電視、炸彈、仙人掌</b>，碰到會扣血。<br>
+  ・街上的行人看到怪獸會尖叫亂跑，走過去出拳就能<b>抓起來吃掉</b>；軍人也能抓。<br>
+  ・軍人、警車、坦克、直升機、窗口狙擊手都會攻擊你。直升機要跳起來或往上打。<br>
+  ・大樓倒塌時人還在上面會摔下來受傷。血打光會變回人類跑掉，用掉一條命（每隻三條命）。<br>
+  ・怪獸之間也能互毆；變回人類的怪獸被吃掉會加很多血。</div>
+  <h3>按鍵</h3>
+  <table>
+  <tr><td>1 人玩</td><td>方向鍵 或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動／爬樓，<kbd>F</kbd> / <kbd>J</kbd> / <kbd>Z</kbd> 出拳，<kbd>G</kbd> / <kbd>K</kbd> / <kbd>X</kbd> / 空白鍵 跳</td></tr>
+  <tr><td>2 人玩</td><td>1P：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動、<kbd>F</kbd> 拳、<kbd>G</kbd> 跳<br>2P：方向鍵移動、<kbd>K</kbd> 拳、<kbd>L</kbd> 跳</td></tr>
+  <tr><td>出拳方向</td><td>按住 <b>上</b>＋拳 往上打（直升機、上面的窗）；在地上或屋頂按住 <b>下</b>＋拳 往下打（抓人、打屋頂）；爬樓時按住「離開大樓的方向」＋拳 往外打</td></tr>
+  <tr><td>離開大樓</td><td>爬樓時按 <b>跳</b> 往外跳，或按住離開的方向一下就鬆手</td></tr>
+  <tr><td>手機平板</td><td>左下方向鍵、右下「拳」「跳」。按住「拳」會連續出拳</td></tr>
+  <tr><td>暫停</td><td><kbd>P</kbd> 或 <kbd>Esc</kbd></td></tr>
+  </table>
+  <button class="big" id="bHelpOk" style="margin-top:12px">知道了</button>
+</div></div>
+
+<div id="pause" class="ov"><div class="card">
+  <div class="res">暫停</div>
+  <button class="big" id="bResume">繼續拆樓</button>
+  <button class="big gray" id="bRestart">重新開始</button>
+  <button class="big gray" id="bQuit">回主選單</button>
+</div></div>
+
+<div id="over" class="ov"><div class="card">
+  <div class="res" id="overT">遊戲結束</div>
+  <div id="overSub" class="sub"></div>
+  <div class="scores" id="overS"></div>
+  <button class="big" id="bAgain">再拆一次</button>
+  <button class="big gray" id="bMenu">回主選單</button>
+  <a class="big club" href="../">🎲 回桌遊俱樂部</a>
+</div></div>
+<div id="rotate">📱 把手機轉成橫向玩比較順手</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -52,9 +52,18 @@ writeFileSync('dist-portal/watermelon/index.html', wmHtml);
 // 飛狼突擊隊（單一 HTML，不需打包）
 cpSync('armor', 'dist-portal/armor', { recursive: true });
 writeFileSync('dist-portal/armor/index.html', readFileSync('dist-portal/armor/index.html', 'utf8').replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
-// 怪獸拆樓（單一 HTML，不需打包）
-cpSync('rampage', 'dist-portal/rampage', { recursive: true });
-writeFileSync('dist-portal/rampage/index.html', readFileSync('dist-portal/rampage/index.html', 'utf8').replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
+// 怪獸拆樓 /rampage/（3D）
+cpSync('rampage/public', 'dist-portal/rampage', { recursive: true });
+const rp = await esbuild.build({
+  define: { __VERSION__: JSON.stringify(VERSION) },
+  entryPoints: { app: 'rampage/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/rampage',
+  minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const rpApp = Object.keys(rp.metafile.outputs).find(f => /rampage\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/rampage/', '');
+let rpHtml = readFileSync('dist-portal/rampage/index.html', 'utf8');
+rpHtml = rpHtml.replace('src="app.js"', `src="${rpApp}"`).replace('href="style.css"', `href="style.css?v=${sh('git hash-object rampage/public/style.css').slice(0, 8) || rpApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
+writeFileSync('dist-portal/rampage/index.html', rpHtml);
+console.log('怪獸拆樓', rpApp);
 // 山水象棋 /xiangqi/
 cpSync('xiangqi/public', 'dist-portal/xiangqi', { recursive: true });
 const xw = await esbuild.build({

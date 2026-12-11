@@ -33,9 +33,9 @@ export const GAMES = [
   },
   {
     id: 'rampage', name: '怪獸拆樓', sub: 'Rampage', icon: '🦖',
-    desc: '選一隻巨大怪獸爬上大樓，一拳一拳打破窗戶、抓人吃回血，把整座城市拆光！軍隊、坦克、直升機都擋不住你。',
+    desc: '3D 城市大破壞！選暴龍、巨蛛、巨蛙、巨狼或機甲爬上大樓，一拳一拳打碎窗戶、抓起街上亂跑的行人吃掉，把整座城市拆到倒塌！',
     url: 'rampage/', img: 'img/rampage.webp', color: '#ff7a1a',
-    cat: ['party', 'family'], players: '1～2 人＋電腦怪獸', time: '5～30 分', modes: ['電腦夥伴', '同鍵盤雙人', '五隻怪獸'],
+    cat: ['party', 'family'], players: '1～2 人＋電腦怪獸', time: '5～30 分', modes: ['3D 立體', '電腦夥伴', '同鍵盤雙人', '六隻怪獸'],
     badge: '新遊戲', added: '2026-12-11',
   },
   {
