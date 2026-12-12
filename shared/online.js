@@ -2,6 +2,8 @@
 // 房號＋密碼，或直接點分享連結進房。房主的裝置負責驗證每一步，雙方畫面同步。
 // 底層沿用陸軍棋的房間程式（src/net.js），資料庫規則相同。
 import { firebaseTransport, broadcastTransport, Room, currentUser, googleSignIn } from '../src/net.js';
+import { checkEntry } from '../portal/club-entry.js';
+const ENTRY = checkEntry();   // 先確認是從大廳進來的（要在清掉網址裡的密碼之前）
 
 const params = new URLSearchParams(location.search);
 const LOCAL = params.get('net') === 'local';
@@ -13,7 +15,7 @@ let invite = null;
   const code = params.get('room');
   const pm = location.hash.match(/(?:^#|&)pw=([^&]*)/);
   if (code) invite = { code, pw: pm ? decodeURIComponent(pm[1]) : '' };
-  if (pm) history.replaceState(null, '', location.pathname + location.search);
+  if (pm && ENTRY) history.replaceState(null, '', location.pathname + location.search);
   if (!invite) { try { const v = JSON.parse(sessionStorage.getItem('ol_invite') || 'null'); if (v) invite = v; } catch { /* 無法存取 */ } }
   try { sessionStorage.removeItem('ol_invite'); } catch { /* 無法存取 */ }
 }

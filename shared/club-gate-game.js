@@ -4,8 +4,11 @@
 import { getFirebase, currentUser } from '../src/net.js';
 import { clubGate } from '../portal/club-gate.js';
 import { clubTrack, feedbackTab, GAME_NAMES } from '../portal/club-track.js';
+import { checkEntry, toLobby, sameSite } from '../portal/club-entry.js';
 
 const LOCAL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('net') === 'local';
+// 一載入就檢查：不是從大廳進來的，直接送回大廳
+const ENTRY_OK = typeof location === 'undefined' ? true : checkEntry();
 
 export function firebaseGateIO(db, d) {
   let off = 0;
@@ -25,9 +28,10 @@ export function firebaseGateIO(db, d) {
 let ctx = null;
 function connect() {
   if (!ctx) ctx = (async () => {
-    if (LOCAL) return null;
+    if (LOCAL || !ENTRY_OK) return null;
     const u = await currentUser();
-    if (!u || u.isAnonymous) return null;
+    // 沒登入（或只有訪客身分）：回大廳登入。陸軍棋在別的網站，登入是在遊戲裡自己按，不在這裡擋
+    if (!u || u.isAnonymous) { if (sameSite() && location.hash !== '#auto') toLobby(); return null; }
     const { db, d } = await getFirebase();
     return { u, io: firebaseGateIO(db, d) };
   })().catch(e => { console.warn('桌遊俱樂部連線略過', e); return null; });

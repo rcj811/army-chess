@@ -74,7 +74,7 @@ const inApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAg
 function drawPlayer(err = '') {
   const el = $('player');
   if (!user) {
-    el.innerHTML = `<div class="pl-hi"><b>🎟️ 會員登入</b><span>在這裡用 Google 登入一次，進每一款遊戲都會自動登入，不用再登入。</span></div>
+    el.innerHTML = `<div class="gate-logo"><span>🎲</span>桌遊俱樂部<small>${NEXT ? '登入後就會帶你進入遊戲' : '請先登入，才能進入大廳'}</small></div><div class="pl-hi"><b>🎟️ 會員登入</b><span>在這裡用 Google 登入一次，進每一款遊戲都會自動登入，不用再登入。</span></div>
       <p class="pl-note">登入只用來記錄你玩過幾局和留言，不會公開你的 Email。</p>
       <button class="btn gbtn" id="glogin" type="button"><span class="g">G</span> 使用 Google 帳號登入</button>
       ${inApp ? '<div class="pl-err">你現在是在 LINE／Facebook 等 App 裡面開啟，Google 不允許在這裡登入。請點右上角選單，選「用預設瀏覽器開啟」再登入。</div>' : ''}
@@ -85,7 +85,8 @@ function drawPlayer(err = '') {
         const u = await signIn(); if (!u) return;
         user = u; enterClub();
         if (!getNick()) store.set('nick', (u.name || '').slice(0, 12) || NICK_A[Math.floor(Math.random() * 10)] + NICK_B[Math.floor(Math.random() * 10)]);
-        fanfare(); drawPlayer(); toast(`歡迎，${getNick() || user.name}！`);
+        lockScreen(false); fanfare(); drawPlayer(); toast(`歡迎，${getNick() || user.name}！`);
+        if (goNext()) return;
         const r = $('player').getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + 30);
       } catch (e) {
         console.error(e); b.disabled = false;
@@ -105,7 +106,7 @@ function drawPlayer(err = '') {
       <div class="pl-hi">${hi}<span>${esc(user.email)}・進遊戲會自動登入</span></div>
       <button class="btn ghost" id="logout" type="button">登出</button></div>`;
   drawAdmin();
-  $('logout').onclick = async () => { if (!confirm('確定要登出嗎？')) return; await signOut(); user = null; nickEditing = false; drawPlayer(); location.reload(); };
+  $('logout').onclick = async () => { if (!confirm('確定要登出嗎？')) return; await signOut(); user = null; nickEditing = false; lockScreen(true); drawPlayer(); location.reload(); };
   if (!editing) { $('nickedit').onclick = () => { nickEditing = true; blip(700); drawPlayer(); const i = $('nick'); i.focus(); i.select(); }; return; }
   const save = () => { const v = $('nick').value.trim(); if (!v) { toast('暱稱不能空白'); return; } store.set('nick', v); nickEditing = false; blip(880); toast('暱稱已儲存，進遊戲會自動帶入'); drawPlayer(); };
   $('nicksave').onclick = save;
@@ -266,16 +267,45 @@ function tick() {
   raf = bits.length ? requestAnimationFrame(tick) : 0;
 }
 
+// ===== 從遊戲被送回來登入：登入後自動帶回原本要去的遊戲（房間邀請也會保留） =====
+const NEXT = (() => {
+  const n = new URLSearchParams(location.search).get('next');
+  if (!n) return null;
+  if (n.startsWith('/') && !n.startsWith('//')) return n;
+  try {   // 別的網站的遊戲（大富翁、陸軍棋）：只接受遊戲清單裡的網址
+    const u = new URL(n);
+    if (u.protocol === 'https:' && GAMES.some(g => /^https:/.test(g.url) && new URL(g.url).origin === u.origin)) return n;
+  } catch { /* 格式不對 */ }
+  return null;
+})();
+function goNext() {
+  if (!NEXT || !user) return false;
+  // 保險：短時間內同一個地方來回超過 2 次就停下來，不要一直彈來彈去
+  let hop = { n: NEXT, c: 0, t: 0 };
+  try { const h = JSON.parse(sessionStorage.getItem('club_hop') || 'null'); if (h && h.n === NEXT && Date.now() - h.t < 20000) hop = h; } catch { /* 無法存取 */ }
+  hop.c++; hop.t = Date.now();
+  try { sessionStorage.setItem('club_hop', JSON.stringify(hop)); } catch { /* 無法存取 */ }
+  if (hop.c > 2) { history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).get('net') ? '?net=local' : '')); toast('進入遊戲時出了問題，請直接點下面的遊戲'); return false; }
+  const g = GAMES.find(x => (/^https?:/.test(x.url) ? NEXT.startsWith(new URL(x.url).origin) : NEXT.startsWith('/' + x.url.replace(/\/$/, ''))));
+  if (g) remember(g.id);
+  toast('正在帶你回到遊戲…'); fanfare();
+  setTimeout(() => { location.replace(gameUrl(NEXT, { n: getNick() || user.name })); }, 500);
+  return true;
+}
+// 沒登入時整個畫面只顯示登入（網頁、App 都一樣）
+function lockScreen(on) { document.body.classList.toggle('locked', !!on); }
+
 // ===== 開始 =====
 drawCats(); drawGrid(); drawRecent();
 // 舊版遊戲按「從桌遊俱樂部登入」會帶 ?relink= 回來
 const relink = new URLSearchParams(location.search).get('relink');
 initAuth().then(r => {
-  user = r.user; drawPlayer(); enterClub();
+  user = r.user; lockScreen(!user); drawPlayer(); enterClub();
+  if (user) goNext();
   if (relink) {   // 舊版遊戲會帶 ?relink= 回來，現在只要清掉網址就好
     history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).get('net') ? '?net=local' : ''));
   }
-}).catch(e => { console.error(e); user = null; drawPlayer('無法連線到登入伺服器：' + (e.message || e)); });
+}).catch(e => { console.error(e); user = null; lockScreen(true); drawPlayer('無法連線到登入伺服器：' + (e.message || e)); });
 requestAnimationFrame(() => { bulbs(); props(); });
 // 手機、平板捲動時網址列會縮起來，瀏覽器會當成「視窗變高」：
 // 只有寬度真的改變（轉向、拉視窗）才重排，而且遊戲卡片只有欄數變了才重畫，避免看起來像整頁重新整理

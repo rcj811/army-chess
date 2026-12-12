@@ -51,7 +51,8 @@ export function gameUrl(url, data) {
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const u = new URL(url, location.href);
   if (LOCAL) u.searchParams.set('net', 'local');
-  u.hash = 'club=' + b64;
+  const extra = u.hash.replace(/^#/, '').split('&').filter(x => x && !x.startsWith('club=')).join('&');   // 例如房間邀請的 #pw=
+  u.hash = 'club=' + b64 + (extra ? '&' + extra : '');
   return u.toString();
 }
 export const isLocal = LOCAL;

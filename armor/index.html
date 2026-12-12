@@ -146,7 +146,7 @@ function compact(arr,keep){let j=0;for(let i=0;i<arr.length;i++){const o=arr[i];
 let NICK='';
 (function(){
   const m=location.hash.match(/club=([\w-]+)/);
-  if(m){try{let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const d=JSON.parse(decodeURIComponent(escape(atob(b))));if(d.n){NICK=String(d.n).slice(0,12);localStorage.setItem('armor_nick',NICK)}}catch(e){}
+  if(m){try{sessionStorage.setItem('club_entry:'+location.pathname,'1')}catch(e){}try{let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const d=JSON.parse(decodeURIComponent(escape(atob(b))));if(d.n){NICK=String(d.n).slice(0,12);localStorage.setItem('armor_nick',NICK)}}catch(e){}
     history.replaceState(null,'',location.pathname+location.search);}
   else{try{NICK=localStorage.getItem('armor_nick')||''}catch(e){}}
 })();

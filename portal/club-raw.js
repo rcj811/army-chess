@@ -3,9 +3,13 @@
 import { initAuth, clubIO } from './auth.js';
 import { clubGate } from './club-gate.js';
 import { clubTrack, feedbackTab, GAME_NAMES } from './club-track.js';
+import { checkEntry, toLobby } from './club-entry.js';
 
 export function joinClubRaw(g, ver, { back = '../', tab = true } = {}) {
-  const c = initAuth().then(async r => (r.user ? { u: r.user, io: await clubIO() } : null)).catch(e => { console.warn(e); return null; });
+  const ok = checkEntry();   // 不是從大廳進來的：送回大廳
+  const c = (ok ? initAuth() : Promise.resolve({ user: null }))
+    .then(async r => { if (!r.user) { if (ok && location.hash !== '#auto') toLobby(); return null; } return { u: r.user, io: await clubIO() }; })
+    .catch(e => { console.warn(e); return null; });
   const T = clubTrack({
     ready: c.then(x => (x && x.io ? { uid: x.u.uid, name: x.u.name } : null)),
     push: async (p, v) => (await c).io.push(p, v), update: async (p, v) => (await c).io.update(p, v), now: () => Date.now(),

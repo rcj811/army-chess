@@ -176,3 +176,13 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px calc(28px + env(safe-are
 .lucky.appdl{background:linear-gradient(#2fb35a,#1c7c3c);margin-top:8px}
 .lucky[hidden],.applink[hidden]{display:none}
 .applink{color:var(--gold);font-weight:700;text-decoration:none;margin-left:auto;margin-right:12px}
+
+/* ===== 沒登入：整個畫面只顯示登入 ===== */
+.gate-logo{display:none}
+body.locked{overflow:hidden}
+body.locked::before{content:"";position:fixed;inset:0;z-index:900;background:radial-gradient(ellipse at 50% 28%,#1d7a52,#0a3424 72%)}
+body.locked #player{position:fixed;z-index:901;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);margin:0;overflow:visible}
+body.locked .gate-logo{display:block;text-align:center;font-weight:900;font-size:30px;letter-spacing:.08em;color:#b8261f;margin:6px 0 12px;text-shadow:0 2px 0 #ffd76a}
+.gate-logo span{display:block;font-size:54px;line-height:1.1}
+.gate-logo small{display:block;font-size:14px;letter-spacing:0;color:#6b4a22;font-weight:700;margin-top:6px;text-shadow:none}
+body.locked .toasts,body.locked #confetti{z-index:950}
