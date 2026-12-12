@@ -145,6 +145,7 @@
       "$code": {
         ".write": "auth != null && !newData.exists() && (!root.child('mjlobby').child($code).exists() || root.child('mjlobby').child($code).child('t').val() < now - 1800000)",
         "$key": {
+          ".write": "auth != null && !newData.exists() && data.child('meta').child('hostUid').val() === auth.uid",
           "meta": {
             ".read": "auth != null",
             ".write": "auth != null && newData.exists() && (!data.exists() ? newData.child('hostUid').val() === auth.uid : (data.child('hostUid').val() === auth.uid || (newData.child('hostUid').val() === auth.uid && newData.child('epoch').val() === data.child('epoch').val() + 1 && root.child('mj').child($code).child($key).child('members').child(auth.uid).exists() && (root.child('mj').child($code).child($key).child('members').child(data.child('hostUid').val()).child('online').val() !== true || root.child('mj').child($code).child($key).child('members').child(data.child('hostUid').val()).child('hb').val() < now - 14000))))",

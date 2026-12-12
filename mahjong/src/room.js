@@ -190,8 +190,13 @@ export class MjRoom {
     const t = this.t;
     await t.update(`${this.base}/members/${t.uid}`, { online: false }).catch(() => {});
     if (host && meta) {
+      // 牌局中：一分鐘內還有其他真人在（可能只是暫時斷線）就留著房間等他回來；都沒有就關房
+      const now = Date.now(), others = Object.entries(this.members || {}).some(([u, m]) => u !== this.uid && m && (m.online || (m.hb || 0) > now - 60000));
       if (next) await t.update(this.base + '/meta', { hostUid: next.uid, epoch: meta.epoch + 1 }).catch(() => {});
-      else if (meta.status === 'lobby' || (st && st.phase === 'over')) { await t.remove(`mjlobby/${this.code}`).catch(() => {}); await t.remove(`mj/${this.code}`).catch(() => {}); }
+      else if (meta.status === 'lobby' || (st && st.phase === 'over') || !others) {
+        // 先刪自己的房間（房主可刪），大廳的房號才刪得掉——換過房主的新房主也關得了
+        await t.remove(this.base).catch(() => {}); await t.remove(`mjlobby/${this.code}`).catch(() => {}); await t.remove(`mj/${this.code}`).catch(() => {});
+      }
     }
   }
   // 關閉分頁時馬上標成離線，別人不用等
