@@ -37,4 +37,16 @@ N.a.down(A); await until(() => B.isHost || C.isHost, 9000, '接手'); await unti
 await N.a.up(); await until(() => !A.isHost && A.view.gid === gid && A.view.step >= C.view.step - 3, 8000, 'A 回來'); assert.equal([A, B, C].filter(r => r.isHost).length, 1); console.log('  ✓ 原房主回來變一般玩家，只有一個主持人');
 await until(() => [A, B, C].every(r => r.view.phase === 'over'), 120000, '整局結束'); assert.equal(new Set([A, B, C].map(r => r.view.winner)).size, 1); assert(A.view.pts[A.view.winner] === Math.min(...A.view.pts)); console.log('  ✓ 有延遲、15% 動作遺失，仍打完一局，大家看到同一個大7王：', A.view.seats[A.view.winner].name);
 const g = [A, B, C].find(r => !r.isHost), no = (op, p, v) => assert.throws(() => gate(g.uid, op, p, v), e => e.denied); no('read', g.base + '/hostState'); no('read', `${g.base}/views/${[A, B, C].find(r => r !== g).uid}`); no('write', `${g.base}/views/${g.uid}`, { json: '{}' });
+// 房間關閉：換過房主的新房主最後離開也要關；牌局中最後一位真人離開也要關；滿 4 人第 5 人擋下
+{
+  const gone = code => !(hub.data.mj && hub.data.mj[code]) && !(hub.data.mjlobby && hub.data.mjlobby[code]);
+  const P = await Room.create(net('p'), { name: 'p', z: 'phd' }, '5678', { ...DEFAULT_CFG }); const Q = await join('q', P.code, '5678');
+  await until(() => P.roster().length === 2, 3000, 'q 進房'); await P.leave(); await until(() => Q.isHost, 9000, 'q 變房主');
+  await Q.leave(); await until(() => gone(Q.code), 5000, '換過房主的房間關掉'); console.log('  ✓ 換過房主的新房主最後離開，房間會關掉');
+  const S = await Room.create(net('s'), { name: 's', z: 'phd' }, '5678', { ...DEFAULT_CFG });
+  await until(() => S.roster().length === 1, 3000, 's 入座'); await S.start((hs, cfg) => { const x = hs.slice(); while (x.length < cfg.n) x.push({ ai: true, name: 'ai' + x.length, z: 'prof', level: 'normal' }); return x; });
+  await until(() => S.view && S.view.gid, 6000, '單人開局').catch(e => { console.log('debug', S.isHost, S.meta && S.meta.status, S.view && S.view.phase, !!S.host); throw e; }); await S.leave(); await until(() => gone(S.code), 5000, '牌局中最後一人離開關房'); console.log('  ✓ 牌局進行中最後一位真人離開，房間會關掉');
+  const F = await Room.create(net('f1'), { name: 'f1', z: 'phd' }, '5678', { ...DEFAULT_CFG }); for (const u of ['f2', 'f3', 'f4']) await join(u, F.code, '5678');
+  await until(() => F.roster().length === 4, 4000, '滿房'); await assert.rejects(join('f5', F.code, '5678'), /滿/); console.log('  ✓ 4 人滿房後第 5 人被擋下');
+}
 console.log(`  ✓ 資料庫規則：${okN} 次讀寫通過，偷看手牌、竄改都被擋下\n排7接龍連線測試通過`); process.exit(0);

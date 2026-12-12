@@ -48,7 +48,7 @@ const SCENE = `<svg class="room" viewBox="0 0 1600 900" preserveAspectRatio="xMi
 <defs><linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ead2"/><stop offset=".62" stop-color="#e9dcbb"/><stop offset=".62" stop-color="#8bb58f"/><stop offset="1" stop-color="#6f9c74"/></linearGradient>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4ff"/><stop offset="1" stop-color="#d6f0ff"/></linearGradient>
 <linearGradient id="bb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f5a3f"/><stop offset="1" stop-color="#21412d"/></linearGradient></defs>
-<rect width="1600" height="900" fill="url(#wall)"/>
+<rect x="-800" width="3200" height="900" fill="url(#wall)"/>
 <g><rect x="40" y="90" width="250" height="300" rx="6" fill="#b88a55"/><rect x="54" y="104" width="222" height="272" fill="url(#sky)"/><path d="M165 104 V376 M54 240 H276" stroke="#b88a55" stroke-width="10"/><ellipse cx="110" cy="320" rx="80" ry="34" fill="#7fc36b"/><ellipse cx="230" cy="335" rx="70" ry="30" fill="#6ab35a"/><circle cx="230" cy="160" r="26" fill="#fff6b0" opacity=".8"/><path d="M80 170 q20 -14 40 0 q16 -12 32 0" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/></g>
 <g><rect x="1310" y="90" width="250" height="300" rx="6" fill="#b88a55"/><rect x="1324" y="104" width="222" height="272" fill="url(#sky)"/><path d="M1435 104 V376 M1324 240 H1546" stroke="#b88a55" stroke-width="10"/><ellipse cx="1400" cy="330" rx="90" ry="34" fill="#7fc36b"/><rect x="1470" y="250" width="14" height="80" fill="#7a5230"/><circle cx="1477" cy="236" r="40" fill="#5aa452"/><path d="M1350 160 q20 -14 40 0 q16 -12 32 0" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/></g>
 <rect x="400" y="60" width="800" height="330" rx="10" fill="#9a6a3a"/><rect x="416" y="76" width="768" height="298" fill="url(#bb)"/><rect x="420" y="374" width="760" height="12" fill="#c69a63"/>
@@ -58,14 +58,15 @@ const SCENE = `<svg class="room" viewBox="0 0 1600 900" preserveAspectRatio="xMi
 <circle cx="1260" cy="50" r="0" fill="none"/>
 <g transform="translate(800 30)"><circle r="26" fill="#fff" stroke="#6c4a2a" stroke-width="5"/><path d="M0 0 V-16 M0 0 L11 6" stroke="#222" stroke-width="3.5" stroke-linecap="round"/></g>
 <g><rect x="320" y="150" width="56" height="74" fill="#ffe08a" transform="rotate(-4 348 187)"/><rect x="1226" y="160" width="58" height="70" fill="#a8e0ff" transform="rotate(5 1255 195)"/><text x="348" y="196" text-anchor="middle" font-size="34" font-weight="900" fill="#c0392b" transform="rotate(-4 348 187)">7</text><text x="1255" y="205" text-anchor="middle" font-size="30" fill="#1d4f91" transform="rotate(5 1255 195)">♠</text></g>
-<rect y="556" width="1600" height="10" fill="#5b7f60"/>
+<rect x="-800" y="556" width="3200" height="10" fill="#5b7f60"/>
 </svg>`;
 
 export function mountSchool(root, crowd) {
   root.insertAdjacentHTML('afterbegin', SCENE);
   const room = root.querySelector('.room');
   const draw = () => {
-    room.setAttribute('viewBox', innerWidth < innerHeight * 1.15 ? '360 0 880 600' : '0 0 1600 900'); room.setAttribute('preserveAspectRatio', innerWidth < innerHeight * 1.15 ? 'xMidYMin meet' : 'xMidYMin slice');
+    const pt = innerWidth < innerHeight * 1.15, wide = innerWidth > innerHeight * 2; // 超寬螢幕：依高度縮放，黑板不會大到把設定擠出畫面
+    room.setAttribute('viewBox', pt ? '360 0 880 600' : wide ? '-400 0 2400 900' : '0 0 1600 900'); room.setAttribute('preserveAspectRatio', pt ? 'xMidYMin meet' : wide ? 'xMidYMin meet' : 'xMidYMin slice');
     const W = innerWidth, sw = parseFloat(getComputedStyle(document.body).getPropertyValue('--stw')) || 70, n = Math.max(7, Math.min(34, Math.ceil(W / (sw * 0.62)) + 1));
     seed = 11; let html = '';
     for (let r = 0; r < 2; r++) { html += `<div class="crow r${r}">`; for (let i = 0; i < n - r; i++) html += student(); html += '</div>'; }

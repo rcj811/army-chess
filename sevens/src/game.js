@@ -50,7 +50,7 @@ export function options(st, s) {
 /** 執行動作，不合法就回傳 false（牌局不變） */
 export function act(st, s, a) {
   if (!a || st.phase !== 'play' || s !== st.turn) return false;
-  if (a.step != null && a.step !== st.step) return false;
+  if (a.step !== st.step) return false; // 一定要帶目前步數：重送、過期的動作一律忽略
   const o = options(st, s);
   const h = st.hands[s];
   if (a.a === 'cover') {

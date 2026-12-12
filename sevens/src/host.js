@@ -6,13 +6,14 @@ import { aiAct } from './ai.js';
 export class Host {
   constructor({ send, isOn = () => true, speed = 1, now = () => Date.now() }) { Object.assign(this, { send, isOn, speed, now, st: null, paused: false, miss: {} }); }
   start(cfg, seats) { this.miss = {}; this.load(newMatch(cfg, seats)); }
-  load(st) { this.st = st; this.mark(true); this.flush(); if (!this.iv) this.iv = setInterval(() => this.tick(), Math.max(10, 100 * Math.min(1, this.speed))); }
+  load(st) { this.st = st; this.mark(true); if (st.el > 0 && st.elStep === st.step) this.since = this.now() - st.el; // 換房主：倒數接著算，不重來
+    this.flush(); if (!this.iv) this.iv = setInterval(() => this.tick(), Math.max(10, 100 * Math.min(1, this.speed))); }
   stop() { clearInterval(this.iv); this.iv = null; this.st = null; }
   mark(fresh) { if (fresh || this.st.step !== this.mstep) { this.mstep = this.st.step; this.since = this.now(); this.rand = Math.random(); } }
   isAuto(i) { const s = this.st.seats[i]; return !!(s.ai || s.off || s.auto); }
   limit() { const t = this.st.cfg.timer; return t ? t * 1000 : 0; }
   // 開局發牌動畫多留一點時間
-  grace() { return this.st.ev.length === 1 && this.st.ev[0].t === 'deal' ? 2200 : 450; }
+  grace() { return this.st.ev.length === 1 && this.st.ev[0].t === 'deal' ? 900 : 450; }
   wait(i) {
     const g = this.grace() * this.speed;
     if (this.isAuto(i)) return g + (550 + 650 * this.rand) * this.speed;
@@ -20,7 +21,7 @@ export class Host {
   }
   tick() {
     const st = this.st; if (!st || this.paused) return; let ch = false;
-    st.seats.forEach((s, i) => { if (s.ai) return; const off = !this.isOn(s.uid); if (!!s.off !== off) { s.off = off; ch = true; if (!off) { if (s.auto !== 1) s.auto = 0; this.miss[i] = 0; } } });
+    st.seats.forEach((s, i) => { if (s.ai) return; const off = !this.isOn(s.uid); if (!!s.off !== off) { s.off = off; ch = true; if (!off) this.miss[i] = 0; /* 回來只清超時次數；託管要自己按「取消託管」 */ } });
     if (st.phase === 'play') {
       const t = this.now() - this.since;
       for (const i of waiting(st)) {
@@ -48,5 +49,5 @@ export class Host {
     st.seats.forEach((s, i) => { if (s.ai) return; const v = viewFor(st, i); if (l && st.phase === 'play') v.ms = ms; out[s.uid] = v; });
     return out;
   }
-  flush() { if (this.st) { this.st.rev = (this.st.rev || 0) + 1; const vs = this.views(); for (const v of Object.values(vs)) v.rev = this.st.rev; this.send(this.st, vs); } }
+  flush() { if (this.st) { this.st.rev = (this.st.rev || 0) + 1; this.st.el = Math.max(0, this.now() - this.since); this.st.elStep = this.st.step; const vs = this.views(); for (const v of Object.values(vs)) v.rev = this.st.rev; this.send(this.st, vs); } }
 }

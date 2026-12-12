@@ -7,7 +7,7 @@
     "test": "test"
   },
   "scripts": {
-    "test": "node test/rules.test.mjs && node test/audit.mjs 25 && node test/sim.mjs 4 both normal easy && node watermelon/test/rules.test.mjs && node xiangqi/test/rules.test.mjs && node blocks/test/rules.test.mjs && node portal/test/gate.test.mjs && node mahjong/test/rules.test.mjs && node mahjong/test/ids.test.mjs && node mahjong/test/net.test.mjs rules sync && node wild/test/rules.test.mjs && node wild/test/net.test.mjs && node bingo/test/rules.test.mjs && node bingo/test/net.test.mjs && node sevens/test/rules.test.mjs && node sevens/test/net.test.mjs",
+    "test": "node test/rules.test.mjs && node test/audit.mjs 25 && node test/sim.mjs 4 both normal easy && node watermelon/test/rules.test.mjs && node xiangqi/test/rules.test.mjs && node blocks/test/rules.test.mjs && node portal/test/gate.test.mjs && node mahjong/test/rules.test.mjs && node mahjong/test/ids.test.mjs && node mahjong/test/net.test.mjs rules sync && node wild/test/rules.test.mjs && node wild/test/net.test.mjs && node bingo/test/rules.test.mjs && node bingo/test/net.test.mjs && node sevens/test/rules.test.mjs && node sevens/test/net.test.mjs && node sevens/test/screens.test.mjs",
     "build": "node build.mjs"
   },
   "keywords": [],
@@ -16,6 +16,7 @@
   "devDependencies": {
     "esbuild": "^0.24.2",
     "firebase": "^11.10.0",
+    "playwright-core": "^1.66.0",
     "targaryen": "^3.1.0",
     "three": "^0.170.0"
   },

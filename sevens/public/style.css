@@ -46,7 +46,7 @@ body,[data-face=classic]{--cbg:#fff;--cbd:#cfcfcf;--cr:#d6232f;--cb:#1b1b22;--cs
 .cd.bk em{font-style:normal;font-weight:900;color:var(--bk7);font-size:calc(var(--w,60px)*.5);font-family:Georgia,serif}
 
 /* ---------- 牌局 ---------- */
-#stage{position:fixed;inset:0;z-index:1;display:grid;grid-template-columns:1fr;grid-template-rows:auto var(--top) 1fr auto var(--hh);grid-template-areas:"bar" "seats" "table" "mid" "hand";padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{position:fixed;inset:0;z-index:1;display:grid;grid-template-columns:1fr;grid-template-rows:auto var(--top) 1fr auto var(--hh);grid-template-areas:"bar" "seats" "table" "mid" "hand";--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);padding:env(safe-area-inset-top) var(--sar) env(safe-area-inset-bottom) var(--sal)}
 #bar{grid-area:bar;display:flex;gap:6px;align-items:center;padding:6px 8px;z-index:3}
 #bar .sp{flex:1}
 #bar button{border:0;border-radius:999px;padding:7px 13px;background:rgba(40,30,20,.78);color:#fff;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
@@ -83,7 +83,7 @@ body,[data-face=classic]{--cbg:#fff;--cbd:#cfcfcf;--cr:#d6232f;--cb:#1b1b22;--cs
 #stage.pt .seat.r1{justify-self:end;margin-right:2%}
 /* 橫式：左右兩側＋上方 */
 #stage.ls{grid-template-columns:var(--side) 1fr var(--side);grid-template-rows:var(--top) 1fr auto var(--hh);grid-template-areas:"l t r" "l table r" "mid mid mid" "hand hand hand"}
-#stage.ls #bar{position:absolute;left:0;right:0;top:env(safe-area-inset-top);pointer-events:none}#stage.ls #bar>*{pointer-events:auto}
+#stage.ls #bar{position:absolute;left:var(--sal);right:var(--sar);top:env(safe-area-inset-top);pointer-events:none}#stage.ls #bar>*{pointer-events:auto}
 #stage.ls #mid{flex-direction:row;justify-content:center;gap:12px;min-height:0;padding:4px 8px}
 #stage.ls #say{font-size:14px;padding:4px 12px}
 #stage.ls .seat.r2 .av{width:40px;height:40px}#stage.ls .seat.r2 .tm{width:50px;height:50px}
@@ -189,15 +189,6 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 #menu{position:fixed;inset:0;z-index:2;overflow:auto;-webkit-overflow-scrolling:touch}
 .home{max-width:1120px;margin:0 auto;padding:calc(var(--bbB,200px) + 10px) 14px 40px;display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
 @media (max-width:760px){.home{grid-template-columns:1fr}}
-.hero{background:rgba(33,65,45,.93);color:#f6f2e4;border-radius:22px;padding:20px 20px 22px;border:8px solid #9a6a3a;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center;position:relative}
-.hero h1{font-size:clamp(44px,10vw,72px);margin:4px 0 6px;font-family:"Kaiti TC","BiauKai","DFKai-SB",serif;letter-spacing:.08em;text-shadow:0 3px 0 rgba(0,0,0,.25)}
-.hero h1 em{font-style:normal;color:#ffd23f;font-family:Georgia,serif;font-size:1.25em;display:inline-block;transform:rotate(-6deg)}
-.hero p{line-height:1.7;margin:0 0 12px;font-size:15px}
-.hero p b{color:#ffd23f}
-.logo{width:84px;height:84px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5b8,#f2b52e 55%,#b9750f);display:grid;place-items:center;box-shadow:0 6px 0 #8a5208,0 10px 20px rgba(0,0,0,.3);animation:bob 2.4s ease-in-out infinite alternate}
-.logo .c7{font:900 58px Georgia,serif;color:#b30f2e;text-shadow:0 2px 0 #fff3}
-@keyframes bob{to{transform:translateY(-6px) rotate(4deg)}}
-.back{color:#ffe9a8;font-weight:700;text-decoration:none}
 .play{display:grid;gap:12px}
 .panel{background:rgba(255,250,240,.95);border-radius:18px;padding:14px 16px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
 .panel h3{margin:0 0 8px}
@@ -210,7 +201,7 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 .ver{grid-column:1/-1;text-align:center;font-size:11px;color:#7a6a55}
 
 /* ---------- 大 7 王座 ---------- */
-#throne{position:fixed;inset:0;z-index:70;overflow-y:auto;overflow-x:hidden;background:radial-gradient(ellipse at 50% 30%,rgba(90,20,60,.55),rgba(10,5,20,.82));display:flex;flex-direction:column;align-items:center;padding:10px 10px 24px;animation:fade .5s both}
+#throne{position:fixed;inset:0;z-index:70;overflow-y:auto;overflow-x:hidden;background:radial-gradient(ellipse at 50% 30%,rgba(70,15,50,.72),rgba(10,5,20,.88));display:flex;flex-direction:column;align-items:center;padding:10px 10px 24px;animation:fade .5s both}
 @keyframes fade{from{opacity:0}}
 #throne .rays{position:fixed;left:50%;top:32%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;background:repeating-conic-gradient(rgba(255,215,80,.17) 0 7deg,transparent 7deg 18deg);animation:spin 26s linear infinite;pointer-events:none}
 #throne .spot{position:fixed;left:50%;top:0;width:70vmin;height:80vh;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 100%,rgba(255,250,200,.35),transparent 65%);pointer-events:none}
@@ -227,7 +218,7 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 .seatwrap .crown{position:absolute;left:50%;top:12%;width:30%;transform:translateX(-50%);animation:crown 1s .9s cubic-bezier(.3,1.5,.5,1) both;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
 @keyframes crown{from{transform:translate(-50%,-260%) rotate(-20deg);opacity:0}to{transform:translateX(-50%) rotate(-6deg)}}
 .who{font:900 clamp(36px,11vw,68px)/1.15 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff8d6;text-align:center;margin-top:2px;padding:2px 22px 6px;border-radius:18px;background:linear-gradient(90deg,transparent,rgba(160,20,40,.85) 15%,rgba(160,20,40,.85) 85%,transparent);text-shadow:3px 0 0 #6a2600,-3px 0 0 #6a2600,0 3px 0 #6a2600,0 -3px 0 #6a2600,2px 2px 0 #6a2600,-2px 2px 0 #6a2600,2px -2px 0 #6a2600,-2px -2px 0 #6a2600,0 6px 0 #3a1000,0 0 24px rgba(255,210,80,.9);animation:slam .6s .5s cubic-bezier(.2,1.6,.4,1) both;max-width:94vw;word-break:break-all}
-.who.long{font-size:clamp(22px,6.4vw,46px);white-space:nowrap;word-break:keep-all}
+.who.long{font-size:clamp(24px,8vw,52px)}
 #throne .res h3{margin:0 0 4px;text-align:center}
 .sub{color:#ffe9a8;font-weight:700;margin-top:6px;text-align:center;animation:fade .5s 1.6s both}
 #throne .res{position:relative;z-index:2;margin-top:16px;background:rgba(255,250,240,.96);border-radius:18px;padding:12px 14px;width:min(560px,100%);animation:fade .5s 2.2s both}
@@ -251,7 +242,7 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
   .th .seatwrap{width:min(24vw,38vh)}
   .who{font-size:min(9vh,52px);margin-top:0}
   .sub{font-size:13px}
-  #throne .res{margin:0;width:min(48vw,520px);max-height:94vh;overflow:auto}
+  #throne .res{margin:0;width:min(calc(48vw / var(--ui,1)),520px);max-height:calc(94vh / var(--ui,1));overflow:auto}
   .rk>div{padding:4px}
 }
 
@@ -299,11 +290,11 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 .crow.r1 .stu.doll{margin-bottom:-20px}
 /* 並列大 7 王：幾個人就幾張王座 */
 .thrones{display:flex;justify-content:center;align-items:flex-end;gap:2px}
-.thrones .seatwrap{width:calc(min(52vw,260px,32vh) * (1 - (var(--k) - 1) * .3))}
+.thrones .seatwrap{width:calc(min(52vw,260px,32vh) * min(1, 1.9 / var(--k)))}
 .thrones .seatwrap .tag{display:none}
 .thrones[style*="--k:2"] .seatwrap .tag,.thrones[style*="--k:3"] .seatwrap .tag,.thrones[style*="--k:4"] .seatwrap .tag{display:block;position:absolute;left:50%;bottom:-2%;transform:translateX(-50%);z-index:2;background:#a0142a;color:#fff8d6;font-weight:900;font-size:13px;padding:2px 10px;border-radius:999px;white-space:nowrap;max-width:110%;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 0 #4a0a14}
 .thrones[style*="--k:3"] .fans,.thrones[style*="--k:4"] .fans{width:70%}
-@media (min-aspect-ratio:6/5){.th .thrones .seatwrap{width:calc(min(24vw,38vh) * (1 - (var(--k) - 1) * .28))}}
+@media (min-aspect-ratio:6/5){.th .thrones .seatwrap{width:calc(min(24vw,38vh) * min(1, 1.9 / var(--k)))}}
 /* 該你打！ */
 .yt{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;animation:yt 1.6s ease-out both}
 .yt b{font:900 clamp(56px,16vw,130px)/1 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff3b0;white-space:nowrap;text-shadow:4px 0 0 #8a2a00,-4px 0 0 #8a2a00,0 4px 0 #8a2a00,0 -4px 0 #8a2a00,3px 3px 0 #8a2a00,-3px 3px 0 #8a2a00,3px -3px 0 #8a2a00,-3px -3px 0 #8a2a00,0 9px 0 #4a1500,0 0 30px rgba(255,180,40,.9)}
@@ -331,8 +322,8 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 /* 小牌（結算、我蓋的牌）：只留左上數字和中間花色 */
 .cd.mini .br{display:none}.cd.mini .ix i{display:none}.cd.mini .ix b{font-size:9px}.cd.mini u{font-size:12px;top:62%}
 /* 桌上的牌：角落數字放大、中間花色 */
-#board .cd .ix b{font-size:calc(var(--cf)*.46)}
-#board .cd .ix i{font-size:calc(var(--cf)*.3)}
+#board .cd .ix b{font-size:max(9.5px,calc(var(--cf)*.46))}
+#board .cd .ix i{font-size:max(7px,calc(var(--cf)*.3))}
 #board .cd u{font-size:calc(var(--cf)*.8)}
 /* 首頁：不擋黑板，設定在黑板下方左右兩欄 */
 .homeback{position:fixed;left:10px;top:10px;z-index:3;background:rgba(40,30,20,.82);color:#fff;font-weight:800;text-decoration:none;padding:8px 14px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
@@ -345,3 +336,70 @@ details summary{cursor:pointer;font-weight:700;margin:8px 0}
 .sum{margin:0;padding:10px 14px;background:rgba(33,65,45,.9);color:#f6f2e4;border-radius:14px;line-height:1.6;font-size:14px;text-align:center}
 .sum b{color:#ffd23f}
 @media (max-width:760px){.home .faces{grid-template-columns:repeat(3,1fr)}.home .zs{grid-template-columns:repeat(4,1fr)}}
+
+/* ---- 審查修正 ---- */
+html,body,#stage,#throne,#dlg,#menu{touch-action:manipulation} /* 觸控點兩下不放大畫面 */
+/* 首頁：窄螢幕（手機、直式平板）單欄；欄寬不被內容撐爆 */
+.home{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+@media (max-width:900px){.home{grid-template-columns:minmax(0,1fr);max-width:620px}}
+.home .faces{grid-template-columns:repeat(5,minmax(0,1fr))}
+.home .zs{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media (max-width:900px){.home .faces{grid-template-columns:repeat(3,minmax(0,1fr))}.home .zs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.seg button{min-width:0;flex:1 1 0}
+.panel .row label,#dlg .row label{width:4.6em}
+/* 橫式：左右對手座位從第二列開始，不會和上方按鈕重疊 */
+#stage.ls{grid-template-areas:"tl t tr" "l table r" "mid mid mid" "hand hand hand"}
+#stage.ls .seat.r1,#stage.ls .seat.r3{align-self:center;max-height:100%}
+/* 減少動態效果 */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}
+  .stu,.stu.yay,.stu.yay2{animation:none!important}
+  #throne .rays{animation:none!important}
+  .yt,.bub{animation:none!important} /* 不動，但照樣出現一下再消失 */
+}
+#stage.ls #say{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}
+@media (max-height:420px){#stage.ls #mycov{max-width:34vw;overflow:hidden}#stage.ls #mycov>span:first-child{display:none}}
+/* 很矮的橫式螢幕 */
+#stage.short #mid{padding:2px 8px;min-height:0;gap:8px}
+#stage.short #say{font-size:12px;padding:2px 10px}
+#stage.short #timer{height:4px}
+#stage.short #hand .cd{bottom:calc(var(--hw) * -0.42)}
+#stage.short .seat.r2{margin-top:4px;padding:3px 8px 3px 4px}
+#stage.short .seat.r2 .av{width:34px;height:34px}
+#stage.short .seat.r1,#stage.short .seat.r3{padding:5px 4px 14px}
+#stage.short .seat .av{width:38px;height:38px}
+#stage.short #acts{bottom:calc(var(--hh) + 30px)}
+#stage.short .btn.big{font-size:18px;padding:8px 24px}
+
+/* ---- 視覺審查修正 ---- */
+#stage,#menu,#dlg,#rot,#toasts,#throne .res{zoom:var(--ui,1)} /* 4K 等大螢幕整體放大（王座畫面本身用 vw/vh，不再放大） */
+@media (max-width:520px){.homeback span{display:none}.homeback{padding:6px 12px;font-size:18px}}
+/* 大7王名字：每個名字不從中間斷開，並列時縮小，太長用…省略 */
+.who span{display:inline-block;white-space:nowrap;max-width:10em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.who i{font-style:normal}
+.who.k2{font-size:min(6vw,7vh,calc(44px * var(--ui,1)))}
+.who.k2 span{max-width:7em}
+.who.k3,.who.k4{font-size:min(4.2vw,5.5vh,calc(30px * var(--ui,1)));padding:2px 14px 4px}
+.who.k3 span,.who.k4 span{max-width:5.5em}
+.thrones{margin-top:14px}
+.thrones+.sub{margin-top:14px}
+/* 結算名次表：一行一人，按鈕固定在底部看得到 */
+.rk .cs{flex-wrap:nowrap;overflow:hidden}
+.rk .cs b{white-space:nowrap;font-size:13px}
+.rk .sc{flex-shrink:0}
+.rk .nm{max-width:7em}
+#throne .res .bts{position:sticky;bottom:0;background:rgba(255,250,240,.97);padding:8px 0 2px;margin-top:8px}
+/* 王座畫面在矮螢幕上不會被切掉頂端：不用置中對齊，改用自動邊距 */
+@media (min-aspect-ratio:6/5){
+  #throne{align-items:flex-start}
+  .th,#throne .res{margin-top:auto;margin-bottom:auto}
+  .who.k1{font-size:min(9vh,6vw,calc(52px * var(--ui,1)))}
+  .who.k1.long{font-size:min(7vh,5vw,calc(44px * var(--ui,1)))}
+}
+/* 手機直式 3～4 人並列：兩張一排 */
+@media (max-aspect-ratio:6/5){
+  .thrones[style*="--k:3"],.thrones[style*="--k:4"]{flex-wrap:wrap;max-width:86vw;row-gap:26px;column-gap:6vw}
+  .thrones[style*="--k:3"] .seatwrap,.thrones[style*="--k:4"] .seatwrap{width:min(36vw,180px,24vh)}
+}
+.king{max-width:calc(460px * var(--ui,1))}
+#throne .sub{font-size:calc(16px * var(--ui,1))}
