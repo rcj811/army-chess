@@ -78,9 +78,9 @@ function solo(cfg) {
   if (cfg) host.start({ ...DEFAULT_CFG, ...cfg, timer: 0 }, fillSeats([{ uid: 'me', name: nick, z: pref.z }], cfg)); else { const st = store.get('solo', null); const s = st.seats.find(x => x.uid === 'me'); s.off = false; if (s.auto !== 1) s.auto = 0; s.z = pref.z; s.name = nick; host.load(st); }
 }
 function stopAll() { stopPeek(); if (host) { host.stop(); host = null; } view = null; lastEv = 0; shownEnd = ''; predicted = null; sel = null; }
-function enter() { inGame = true; $('menu').hidden = true; $('dlg').hidden = true; $('hud').hidden = false; $('sheet').hidden = true; tb.hideHand = false; layout(); A.init(); goFull(); }
+function enter() { inGame = true; tb.live = true; $('menu').hidden = true; $('dlg').hidden = true; $('hud').hidden = false; $('sheet').hidden = true; tb.hideHand = false; layout(); A.init(); goFull(); }
 function goFull() { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen && matchMedia('(pointer:coarse)').matches) d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); }
-function exit() { stopPeek(); afterCine = null; cine.stop(); A.setMood('festive'); inGame = false; view = null; $('hud').hidden = true; $('sheet').hidden = true; $('shout').innerHTML = ''; layout(); home(); }
+function exit() { stopPeek(); afterCine = null; cine.stop(); A.setMood('festive'); inGame = false; tb.live = false; view = null; $('hud').hidden = true; $('sheet').hidden = true; $('shout').innerHTML = ''; layout(); home(); }
 
 // ---------- 收到新畫面 ----------
 function onView(v) {
@@ -88,7 +88,7 @@ function onView(v) {
   const evs = v.ev.filter(e => e.i > (first ? 0 : lastEv)), gap = first || (evs.length && v.ev[0].i > lastEv + 1 && !newHand) || document.hidden;
   const fresh = newHand && evs.some(e => e.t === 'deal') && !v.river.some(r => r.length);
   view = v; lastEv = v.evn ?? (v.ev.length ? v.ev.at(-1).i : lastEv); tingMode = false; hints = null;
-  if (newHand) { afterCine = null; cine.stop(); sel = null; predicted = null; $('sheet').hidden = true; v.seats.forEach(s => A.loadVoice(s.z)); }
+  if (newHand) { afterCine = null; cine.stop(); sel = null; predicted = null; $('sheet').hidden = true; A.keepVoices(v.seats.map(s => s.z)); v.seats.forEach(s => A.loadVoice(s.z)); }
   if (predicted && v.step > predicted.step) predicted = { ...predicted, done: true };
   const now = performance.now(); deadline = v.ms ? now + v.ms : 0; turnEnd = v.tms ? now + v.tms : 0;
   tb.hiK = null; tb.show(v, gap && !fresh, { deal: fresh });
@@ -141,7 +141,7 @@ function myTiles() {
 function hand(mode = '') {
   if (!view) return; if (tb.fitHand(17 - view.melds[view.you].length * 3)) sizeHand(); const l = myTiles(), can = canPlay(), o = view.opt, decl = view.ting[view.you]; if (sel && !l.some(t => t.key === sel)) sel = null;
   l.forEach((t, i) => { t.up = t.key === sel; t.hov = i === hov && can; t.dim = can && ((tingMode && !o.ting.includes(t.k)) || (decl && !t.drawn)); if (hints && hints.a === 'discard' && can && t.k === hints.k && !l.slice(0, i).some(q => q.k === t.k)) t.gold = true; if (mode === 'deal') { t.from = 'deal'; t.delay = t.drawn ? 1.5 : Math.floor(i / 4) * 0.22 + 0.3; } else if (mode === 'draw' && t.drawn) t.from = 'draw'; if (view.claim && view.opt && !view.claim.mine && chiUse && chiUse.includes(t.k)) t.gold = true; });
-  tb.showHand(l, mode === 'snap'); const s = l.find(t => t.key === sel), hk = s ? s.k : null; if (tb.hiK !== hk) { tb.hiK = hk; tb.show(view, false); } tip(s);
+  tb.showHand(l, mode === 'snap'); const s = l.find(t => t.key === sel), hk = s ? s.k : null; if (tb.hiK !== hk) tb.hilite(hk); tip(s);
 }
 let chiUse = null;
 // ---------- 咪牌：聽牌後每次摸牌先蓋著，慢慢推開 ----------

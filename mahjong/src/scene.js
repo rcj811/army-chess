@@ -23,6 +23,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), Q = (x, y, z, o = 'YXZ') => n
 const ease = t => 1 - (1 - t) ** 3;
 
 // 一群牌只用兩次繪圖呼叫（牌身、牌面），手機也順
+const BP = new THREE.Vector3(), BQ = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), C = new THREE.Color(), EU = new THREE.Euler();
 class Pool {
   constructor(scene, max, sets) {
     this.max = max; this.m = new Map(); this.sets = sets;
@@ -55,7 +56,7 @@ class Pool {
   // 整桌牌炸飛再落回原位
   blast(now, f) { for (const t of this.m.values()) t.bm = { t0: now + Math.hypot(t.p.x, t.p.z) * 0.012, d: 1.15 + Math.random() * 0.5, y: (5 + Math.random() * 9) * f, x: t.p.x * (0.2 + Math.random() * 0.5) * f, z: t.p.z * (0.2 + Math.random() * 0.5) * f, a: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), n: 1 + Math.floor(Math.random() * 3) }; }
   update(now) {
-    const BP = new THREE.Vector3(), BQ = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), C = new THREE.Color(); let act = this.dirty;
+    let act = this.dirty;
     for (const t of this.m.values()) if (t.mv || t.bm) { act = true; break; }
     if (!act) return false; this.dirty = false; let i = 0, j = 0;
     for (const t of this.m.values()) {
@@ -63,7 +64,7 @@ class Pool {
       if (t.mv) { const v = t.mv, x = (now - v.t0) / v.d; hide = x < 0 && v.wait; if (x >= 1) { t.p.copy(t.tp); t.q.copy(t.tq); t.s = t.ts; t.mv = null; } else if (x > 0) { const e = ease(x); t.p.lerpVectors(v.p, t.tp, e); t.p.y += Math.sin(Math.PI * e) * v.hop; t.q.slerpQuaternions(v.q, t.tq, e); t.s = v.s + (t.ts - v.s) * e; } }
       if (hide || i >= this.max) continue;
       let P = t.p, K = t.q; if (t.bm) { const b = t.bm, x = (now - b.t0) / b.d; if (x >= 1) t.bm = null; else if (x > 0) { const s = Math.sin(Math.PI * x); P = BP.set(t.p.x + b.x * s, t.p.y + b.y * 4 * x * (1 - x), t.p.z + b.z * s); K = BQ.setFromAxisAngle(b.a, x * b.n * Math.PI * 2).multiply(t.q); } }
-      M.compose(P, K, S.setScalar(t.s)); this.body.setMatrixAt(i, M); C.set(TINT[t.tint]); this.body.setColorAt(i++, C);
+      M.compose(P, K, S.setScalar(t.s)); this.body.setMatrixAt(i, M); C.copy(TINTC[t.tint] || TINTC[0]); this.body.setColorAt(i++, C);
       if (t.k >= 0) { this.face.setMatrixAt(j, M); this.uv.setXY(j, t.k % COLS, ROWS - 1 - Math.floor(t.k / COLS)); this.face.setColorAt(j++, C); }
     }
     this.body.count = i; this.face.count = j; this.body.instanceMatrix.needsUpdate = this.face.instanceMatrix.needsUpdate = this.uv.needsUpdate = true; this.body.instanceColor.needsUpdate = this.face.instanceColor.needsUpdate = true;
@@ -73,6 +74,7 @@ class Pool {
 // 花胡（八仙過海、七搶一）沒有胡牌張
 export const isFl = w => !!w.list[0] && ['八仙過海', '七搶一'].includes(w.list[0][0]);
 const TINT = ['#ffffff', '#ffe27a', '#8c8c94', '#9fe8ff', '#b8b8bd']; // 0 一般 1 同張提示 2 不能打 3 最後一張 4 摸打
+const TINTC = TINT.map(c => new THREE.Color(c));
 
 function canvas(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 function feltTex([a, b]) {
@@ -136,12 +138,12 @@ export class Table {
     this.ch = []; this.now = 0; this.shake = 0; this.tex = {}; this.sel = null; this.v = null; this.clock = new THREE.Clock(); this.slow = 0;
   }
   async skin(name) {
-    this.want = name; if (!this.tex[name]) { const t = await new THREE.TextureLoader().loadAsync(tileUrl(name)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tex[name] = t; }
-    if (this.want !== name) return; this.pool.skin(this.tex[name], TILES[name]); this.hand.skin(this.tex[name], TILES[name]);
+    this.want = name; for (const k in this.tex) if (k !== name && k !== this.cur) { this.tex[k].dispose(); delete this.tex[k]; } if (!this.tex[name]) { const t = await new THREE.TextureLoader().loadAsync(tileUrl(name)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tex[name] = t; }
+    if (this.want !== name) return; const old = this.cur; this.cur = name; if (old && old !== name && this.tex[old]) { this.tex[old].dispose(); delete this.tex[old]; } this.pool.skin(this.tex[name], TILES[name]); this.hand.skin(this.tex[name], TILES[name]);
   }
-  cloth(name) { const m = this.felt.material; if (m.map) m.map.dispose(); m.map = feltTex(CLOTH[name]); m.needsUpdate = true; }
+  cloth(name) { if (this.clothN === name) return; this.clothN = name; const m = this.felt.material; if (m.map) m.map.dispose(); m.map = feltTex(CLOTH[name]); m.needsUpdate = true; }
   size(w, h) {
-    this.w = w; this.h = h; this.pr = Math.min(window.devicePixelRatio || 1, this.maxPR); this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false);
+    const pr = Math.min(window.devicePixelRatio || 1, this.maxPR, this.prCap || 9); if (w !== this.w || h !== this.h || pr !== this.pr) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false); } this.w = w; this.h = h; this.pr = pr;
     const a = w / h; this.cam.aspect = a; this.hcam.aspect = a;
     // 坐在桌邊的視角：看得到對面的臉，也看得到自己面前的牌；螢幕較方時加大視野，左右牌才不會被切掉
     this.base = V(0, 15.6, 27); this.cam.fov = 2 * Math.atan(Math.max(Math.tan(20 * Math.PI / 180), 0.64 / a)) * 180 / Math.PI; this.cam.updateProjectionMatrix();
@@ -166,6 +168,8 @@ export class Table {
     this.ch.forEach((c, i) => { if (c && (i >= v.n || this.rel(i) === 0)) { this.s.remove(c.o); this.ch[i] = null; } });
     this.r.shadowMap.needsUpdate = true;
   }
+  // 只改河裡同張牌的顏色，不重排整桌
+  hilite(k) { this.hiK = k; for (const [key, t] of this.pool.m) if (key[0] === 'r') t.tint = k != null && t.k === k ? 1 : 0; this.pool.dirty = true; }
   show(v, snap = false, opt = {}) {
     this.v = v; this.seatChars(v); const want = {}, now = this.now, end = v.phase === 'end' || v.phase === 'over', ev = opt.ev || {};
     const hi = this.hiK;
@@ -234,14 +238,14 @@ export class Table {
   frame() {
     const dt = Math.min(0.05, this.clock.getDelta()), raw = dt; this.now += dt; const now = this.now;
     // 太慢就自動降解析度，維持順暢
-    this.slow += raw > 0.034 ? 1 : -0.5; if (this.slow < 0) this.slow = 0; if (this.slow > 50 && this.pr > 0.9) { this.pr = Math.max(0.85, this.pr * 0.82); this.r.setPixelRatio(this.pr); this.slow = 0; }
+    if (this.live) { this.slow += raw > 0.029 ? 1 : -0.6; if (this.slow < 0) this.slow = 0; this.fast = raw < 0.02 ? (this.fast || 0) + 1 : 0; const top = Math.min(window.devicePixelRatio || 1, this.maxPR); if (this.slow > 50 && this.pr > 0.9) { this.prCap = Math.max(0.85, this.pr * 0.82); this.slow = 0; this.fast = 0; this.size(this.w, this.h); } else if (this.fast > 900 && this.pr < top) { this.prCap = Math.min(top, this.pr * 1.12); this.fast = 0; this.size(this.w, this.h); } }
     if (this.pool.update(now)) this.r.shadowMap.needsUpdate = true; this.hand.update(now);
-    this.fc = (this.fc || 0) + 1; if (this.fc % 3 === 0) this.r.shadowMap.needsUpdate = true;
+    this.fc = (this.fc || 0) + 1; if (now < (this.shadowUntil || 0) || this.fc % 12 === 0) this.r.shadowMap.needsUpdate = true;
     for (const a of this.aura) a.update(dt); this.mine.update(dt);
     for (const c of this.ch) if (c) c.update(dt);
     if (this.mark.visible && this.markP) { this.mark.position.set(this.markP.x, 2 + Math.sin(now * 5) * 0.18, this.markP.z); this.mark.rotation.y = now * 2; }
-    if (this.dr) { const t = now - this.dr.t; this.dice.forEach((o, i) => { const q = Math.min(1, t / 0.9), e = ease(q); o.position.set((i - 1) * 1.1 * e, 0.8 + Math.abs(Math.sin(q * 9)) * 2.6 * (1 - q), 0.2 * (i - 1) * e); const f = FACE[this.dr.d[i]]; o.quaternion.setFromEuler(new THREE.Euler(f[0] + (1 - e) * 14, (1 - e) * 9 + i, f[2] + (1 - e) * 11)); if (q >= 1) o.quaternion.copy(Q(0, i * 0.7, 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...f))); if (t > 2.4) o.visible = false; }); if (t > 2.4) this.dr = null; }
-    if (this.ps.length || this.pAlive) { this.pAlive = this.ps.length > 0; this.ps = this.ps.filter(p => (p.t += dt) < p.l); for (let i = 0; i < this.pn; i++) { const p = this.ps[i]; if (!p) { this.pp[i * 3 + 1] = -99; continue; } p.v.y -= p.g * dt; p.p.addScaledVector(p.v, dt); if (p.w) p.p.x += Math.sin(p.t * 9 + i) * dt * p.w; if (p.p.y < 0.1) { p.p.y = 0.1; p.v.y *= -0.3; } const f = 1 - p.t / p.l; this.pp.set([p.p.x, p.p.y, p.p.z], i * 3); this.pc.set([p.c.r * f, p.c.g * f, p.c.b * f], i * 3); } this.pts.geometry.attributes.position.needsUpdate = this.pts.geometry.attributes.color.needsUpdate = true; }
+    if (this.dr) { const t = now - this.dr.t; this.dice.forEach((o, i) => { const q = Math.min(1, t / 0.9), e = ease(q); o.position.set((i - 1) * 1.1 * e, 0.8 + Math.abs(Math.sin(q * 9)) * 2.6 * (1 - q), 0.2 * (i - 1) * e); const f = FACE[this.dr.d[i]]; o.quaternion.setFromEuler(EU.set(f[0] + (1 - e) * 14, (1 - e) * 9 + i, f[2] + (1 - e) * 11)); if (q >= 1) o.quaternion.copy(Q(0, i * 0.7, 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...f))); if (t > 2.4) o.visible = false; }); if (t > 2.4) this.dr = null; }
+    if (this.ps.length || this.pAlive) { this.pAlive = this.ps.length > 0; this.ps = this.ps.filter(p => (p.t += dt) < p.l); for (let i = 0; i < this.pn; i++) { const p = this.ps[i]; if (!p) { this.pp[i * 3 + 1] = -99; continue; } p.v.y -= p.g * dt; p.p.addScaledVector(p.v, dt); if (p.w) p.p.x += Math.sin(p.t * 9 + i) * dt * p.w; if (p.p.y < 0.1) { p.p.y = 0.1; p.v.y *= -0.3; } const f = 1 - p.t / p.l; const pp = this.pp; pp[i * 3] = p.p.x; pp[i * 3 + 1] = p.p.y; pp[i * 3 + 2] = p.p.z; const pc = this.pc; pc[i * 3] = p.c.r * f; pc[i * 3 + 1] = p.c.g * f; pc[i * 3 + 2] = p.c.b * f; } this.pts.geometry.attributes.position.needsUpdate = this.pts.geometry.attributes.color.needsUpdate = true; }
     if (this.rt) { const t = (now - this.rt.t) / 0.7; if (t >= 1) { this.ring.visible = false; this.rt = null; } else { this.ring.scale.setScalar(1 + ease(t) * this.rt.b); this.ring.material.opacity = (1 - t) * 0.5; } }
     this.shake *= Math.exp(-dt * 7); const k = this.shake; if (this.base) { this.cam.position.set(this.base.x + Math.sin(now * 0.25) * 0.25 + Math.sin(now * 61) * k * 0.5, this.base.y + Math.sin(now * 53) * k * 0.5, this.base.z); this.cam.lookAt(this.at); }
     this.r.clear(); this.r.render(this.s, this.cam); this.r.clearDepth(); if (!this.hideHand) this.r.render(this.hs, this.hcam);

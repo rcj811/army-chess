@@ -73,4 +73,25 @@ if (gate) { // 不該給的權限
   no(() => gate.read(r.uid, b + '/hostState'), '非主持人讀完整牌局'); no(() => gate.read(r.uid, b + '/views/' + all.find(x => x !== r).uid), '偷看別人的手牌'); no(() => gate.write(r.uid, b + '/meta', { ...r.meta, hostUid: r.uid, epoch: r.meta.epoch + 1 }), '主持人在線時搶主持'); no(() => gate.write(r.uid, b + '/views/' + r.uid, { json: '{}' }), '自己改畫面'); no(() => gate.write('stranger', b + '/meta', { ...r.meta, hostUid: 'stranger', epoch: r.meta.epoch + 1 }), '外人搶主持'); no(() => gate.write(r.uid, 'mj/' + r.code, null), '刪掉進行中的房間');
   console.log(`  ✓ 資料庫規則：${gate.cnt.ok} 次讀寫通過，偷看手牌／搶主持／竄改都被擋下`);
 }
+// 審查找到的問題（2026-12）
+{ // 主持人斷線期間不計時：連回來不會馬上替還在想的人出牌
+  let t = 0; const { Host } = await import('../src/host.js'); const H = new Host({ send: () => {}, now: () => t });
+  H.start({ n: 2, base: 100, tai: 20, rounds: 1, timer: 10 }, [{ uid: 'p', name: 'p', z: 'rat' }, { uid: 'q', name: 'q', z: 'ox' }]); clearInterval(H.iv); H.iv = null;
+  t = 5000; H.tick(); const st0 = H.st.step; H.paused = true; t = 5001; H.tick(); t = 60000; H.tick(); H.paused = false; t = 60100; H.tick();
+  assert.equal(H.st.step, st0, '剛連回來就被代打'); t = 60000 + 5000 + 4300 + 1000; H.tick(); assert.notEqual(H.st.step, st0, '時間到還是要代打'); H.stop();
+  console.log('  ✓ 主持人斷線的時間不算進倒數，連回來不會搶走別人的出牌');
+}
+{ // 主持人斷線時自己的動作先記著，不在本機先算
+  const h2 = all.find(x => x.isHost), st = h2.host.st.step; h2.connected = false; h2.act({ a: 'noop', step: -5 });
+  assert(h2.pend && h2.pend.a.a === 'noop', '沒有記下'); assert.equal(h2.host.st.step, st, '斷線時不該先算'); h2.pend = null; h2.connected = true;
+  console.log('  ✓ 主持人斷線時的動作會排隊，連上後才送出');
+}
+{ // 房間被刪掉：停止心跳、不再寫回資料庫
+  const F = await mk('f'); await until(() => F.meta, 2000, 'F 開房'); let closed = 0; F.on(w => { if (w === 'closed') closed++; });
+ const o = memTransport(hub, 'f'); await o.remove(F.base + '/meta'); await until(() => closed, 2000, '收到關房');
+  await o.remove(`mj/${F.code}`); await sleep(1500);
+  assert(F.closed, '沒有收掉'); assert(!(hub.data.mj && hub.data.mj[F.code]), '關掉的房間又被寫回來');
+  console.log('  ✓ 房間被關掉後不再寫入，不會留下殘骸');
+}
+assert(all.every(r => r.seatedOk), '坐下的人沒有標記 seated'); console.log('  ✓ 開局後每位真人都標記為已入座（滿房判斷正確）');
 console.log('麻將連線測試通過'); process.exit(0);

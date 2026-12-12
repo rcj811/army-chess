@@ -42,6 +42,8 @@ function cut(buf, [o, d], out, { vol = 1, rate = 1, delay = 0, pan = 0 } = {}) {
   s.start(t, Math.max(0, o - 0.012), d + 0.05); return d / rate;
 }
 export function play(n, o) { if (!set.sfx || !sfx || !sfxMap[n] || ac.state !== 'running') return 0; return cut(sfx, sfxMap[n], sfxGain, o); }
+// 只留這一桌用得到的生肖語音，其他的放掉省記憶體
+export function keepVoices(zs) { for (const k of Object.keys(voices)) if (!zs.includes(k)) delete voices[k]; }
 export async function loadVoice(z) { if (!ac) return; if (!voices[z]) voices[z] = load(`voice/${z}.mp3`).then(r => r.arrayBuffer()).then(decode).catch(() => { delete voices[z]; return null; }); return voices[z]; }
 let busyUntil = 0;
 // 語音：重要的（吃碰槓胡）馬上播，報牌名在忙的時候就略過

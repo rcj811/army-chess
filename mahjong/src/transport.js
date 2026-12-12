@@ -12,6 +12,7 @@ export async function fbTransport() {
     onLast: (p, n, cb) => db.onChildAdded(db.query(r(p), db.limitToLast(n)), s => cb(s.key, s.val()), () => {}),
     txn: async (p, fn) => { const x = await db.runTransaction(r(p), fn, { applyLocally: false }); return { committed: x.committed, value: x.snapshot.val() }; },
     onDisconnectSet: (p, v) => db.onDisconnect(r(p)).set(v).catch(() => {}),
+    onDisconnectCancel: p => db.onDisconnect(r(p)).cancel().catch(() => {}),
     onConnected: cb => db.onValue(r('.info/connected'), s => cb(!!s.val())),
     reconnect: () => { db.goOffline(d); setTimeout(() => db.goOnline(d), 60); },
   };

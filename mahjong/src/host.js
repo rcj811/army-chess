@@ -22,7 +22,7 @@ export class Host {
     const l = this.limit(); return l ? l + g : 0;
   }
   tick() {
-    const st = this.st; if (!st || this.paused) return;
+    const st = this.st; if (!st) return; if (this.paused) { this.pz = this.pz || this.now(); return; } if (this.pz) { this.since += this.now() - this.pz; this.pz = 0; }
     let ch = false;
     st.seats.forEach((s, i) => { if (s.ai) return; const off = !this.isOn(s.uid); if (!!s.off !== off) { s.off = off; ch = true; if (!off) { if (s.auto !== 1) s.auto = 0; this.miss[i] = 0; } } });
     if (st.phase !== 'over') {

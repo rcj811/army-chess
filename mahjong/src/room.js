@@ -113,13 +113,15 @@ export class MjRoom {
   async onMeta(v) {
     if (this.closed) return;
     const was = this.isHost, gone = this.meta && !v; this.meta = v;
-    if (gone) { this.emit('closed'); return; }
+    if (gone) { this.shut(); this.emit('closed'); return; }
     if (!v) return;
     if (this.isHost && this.hostEpoch !== v.epoch) { this.hostEpoch = v.epoch; await this.beHost(v.epoch); }
     if (!this.isHost && (was || this.host)) this.dropHost();
     this.emit('meta');
   }
-  dropHost() { if (this.host) { this.host.stop(); this.host = null; } if (this.unAct) { this.unAct(); this.unAct = null; } this.hostEpoch = 0; this.wq = null; }
+  // 房間已被刪除：停掉計時器、監聽、斷線寫入，不再碰資料庫
+  shut() { this.closed = true; clearInterval(this.iv); if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake); } this.dropHost(); this.subs.forEach(u => u && u()); this.subs = []; if (this.t.onDisconnectCancel) this.t.onDisconnectCancel(`${this.base}/members/${this.uid}/online`); }
+  dropHost() { if (this.host) { this.host.stop(); this.host = null; } if (this.unAct) { this.unAct(); this.unAct = null; } this.hostEpoch = 0; this.wq = null; if (this.view) this.view.rev = -1; }
   async beHost(epoch) {
     if (this.meta.status === 'playing' && !this.host) {
       let s = null; for (let i = 0; i < 4 && !s; i++) { try { s = await this.t.get(this.base + '/hostState'); } catch { await new Promise(r => setTimeout(r, 400)); } }
@@ -155,7 +157,7 @@ export class MjRoom {
   }
   gotView(v) {
     if (this.view && v.gid === this.view.gid && v.rev <= this.view.rev) return;
-    this.view = v; const p = this.pend;
+    this.view = v; const p = this.pend; if (!this.seatedOk && this.seat() >= 0 && this.hello) { this.seatedOk = true; this.hello().catch(() => {}); }
     if (p && (v.step !== p.a.step || (v.phase === 'claim' && v.claim.mine) || (v.phase === 'end' && v.ready[v.you]))) this.pend = null;
     this.emit('view');
   }
@@ -172,12 +174,12 @@ export class MjRoom {
   }
   async backToLobby() { if (!this.isHost) return; if (this.host) { this.host.stop(); this.host = null; } await this.t.update(this.base + '/meta', { status: 'lobby' }); }
   act(a) {
-    if (this.isHost && this.host) { this.host.action(this.seat(), a); return; }
+    if (this.isHost && this.host) { if (this.connected) { this.host.action(this.seat(), a); return; } this.pend = { a, at: Date.now() }; return; } // 主持人斷線中：先記著，連上後還是主持人就自己處理，不是就送給新主持人
     if (a.step != null) this.pend = { a, at: Date.now() };
     this.push(a);
   }
   push(a) { this.t.push(this.base + '/actions', { uid: this.uid, a, t: Date.now() }).catch(() => {}); }
-  resend() { if (!this.pend) return; this.pend.at = Date.now(); if (this.isHost && this.host) { const a = this.pend.a; this.pend = null; this.host.action(this.seat(), a); } else if (this.connected) this.push(this.pend.a); }
+  resend() { if (!this.pend) return; this.pend.at = Date.now(); if (this.isHost && this.host && this.connected) { const a = this.pend.a; this.pend = null; this.host.action(this.seat(), a); } else if (this.connected) this.push(this.pend.a); }
   say(text) { this.t.push(this.base + '/chat', { uid: this.uid, text: String(text).slice(0, 60), t: Date.now() }).catch(() => {}); }
   async leave() {
     if (this.closed) return; this.closed = true; clearInterval(this.iv);
