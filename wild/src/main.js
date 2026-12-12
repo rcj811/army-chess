@@ -275,15 +275,22 @@ function acts() {
   }
   if (el.innerHTML !== h && el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; all('button', el).forEach(x => { x.onclick = () => { A.init(); simple(JSON.parse(x.dataset.a)); }; }); }
   $('deck').classList.toggle('go', myTurn() && !!o && !o.play.length && !o.pass);
+  place();
 }
+// 提示文字和按鈕排在手牌正上方中間，按鈕在下、提示在上
+function place() { const a = $('acts'), low = stage.classList.contains('low'), h = a.children.length && !low ? a.offsetHeight + 12 : 0; $('say').style.bottom = `calc(var(--hh) + ${12 + h}px)`; }
 let lastSec = -1;
 function status() {
   const v = view, s = $('say'); let t = ''; if (!v) return; const me = myTurn();
-  if (v.phase !== 'play') t = ''; else if (me) {
+  let warn = false; const o0 = v.opt, solo1 = v.seats[v.you].auto !== 1;
+  if (v.phase !== 'play') t = '';
+  else if (o0 && o0.call && v.risk === v.you && solo1) { t = '你只剩 1 張！快按「最後一張！」，不然會被抓、罰 2 張'; warn = true; }
+  else if (o0 && o0.call && me && solo1) { t = '你剩 2 張：先按「最後一張！」，再出牌'; warn = true; }
+  else if (me) {
     const o = v.opt, c = COLORS[v.color] + '色'; if (o.take) t = o.play.length ? `被加 ${o.take} 張：疊上去，或摸起來` : o.chal ? `被加 ${o.take} 張：摸起來，或質疑他` : `被加 ${o.take} 張，摸起來吧`;
     else if (o.pass) t = `摸到${cardName(v.drawn)}，可以直接出`; else if (!o.play.length) t = '沒有能出的牌，摸一張'; else t = `輪到你：出${c}${isWild(v.top) ? '' : val(v.top) === SKIP ? '、跳過' : val(v.top) === REV ? '、迴轉' : val(v.top) === D2 ? '、加二' : `、${val(v.top)}`}或變色牌`;
   } else if (v.opt && v.opt.jump && sent !== stepKey()) t = `可以搶出${cardName(v.opt.jump[0])}！`; else if (v.turn !== v.you) t = `${v.seats[v.turn].name} 出牌中`; else if (v.seats[v.you].auto === 1) t = '電腦正在幫你打';
-  s.className = me ? 'me' : ''; s.dataset.t = t; s.innerHTML = t ? esc(t) + '<b id="sec"></b>' : ''; lastSec = -1; plus(v.phase === 'play' && tl < performance.now() ? v.pend : $('plus').hidden ? 0 : v.pend);
+  s.className = warn ? 'me warn' : me ? 'me' : ''; s.dataset.t = t; s.innerHTML = t ? esc(t) + '<b id="sec"></b>' : ''; lastSec = -1; place(); plus(v.phase === 'play' && tl < performance.now() ? v.pend : $('plus').hidden ? 0 : v.pend);
 }
 setInterval(() => {
   if (!view || !inGame || view.phase !== 'play') return; const ms = deadline ? Math.max(0, deadline - performance.now()) : 0, c = document.querySelector('.seat .tm circle'); if (c) c.style.strokeDashoffset = deadline ? 100 - Math.min(1, ms / total) * 100 : 0;
