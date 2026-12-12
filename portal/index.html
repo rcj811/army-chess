@@ -13,6 +13,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/app-icon-192.png">
 </head>
 <body>
 <div class="felt" aria-hidden="true"></div>
@@ -34,6 +36,7 @@
   <section class="player" id="player" aria-live="polite"><div class="pl-loading">🎟️ 讀取會員資料中…</div></section>
   <div class="stats" id="stats"></div>
   <a class="lucky" href="#" id="lucky">🎰 今天玩什麼？隨機挑一款！</a>
+  <a class="lucky appdl" id="appdl" hidden href="https://github.com/rcj811/army-chess/releases/latest/download/boardgame-club.apk">📱 下載 Android App（桌面一點就開）</a>
 </header>
 
 <main>
@@ -54,6 +57,7 @@
 <footer>
   <div class="foot-row">
     <span>🎲 更多遊戲陸續上架中</span>
+    <a class="applink" id="applink" href="https://github.com/rcj811/army-chess/releases/latest/download/boardgame-club.apk">📱 Android App</a>
     <button class="sound" id="sound" type="button" aria-label="音效開關">🔊 音效</button>
   </div>
   <div class="small">遊戲中的 3D 模型部分來自 Quaternius、Kenney（CC0 公有領域）；象棋字型：霞鶩文楷 TC、Yuji Boku（SIL OFL）</div>
@@ -62,5 +66,17 @@
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
+<script>
+// 從 App 開啟時不顯示「下載 App」；Android 手機的瀏覽器才在首頁顯示大按鈕
+(function () {
+  var inApp = false;
+  try {
+    if (/[?&]src=(app|pwa)/.test(location.search) || document.referrer.indexOf('android-app://') === 0) sessionStorage.setItem('inApp', '1');
+    inApp = sessionStorage.getItem('inApp') === '1' || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+  } catch (e) {}
+  if (inApp) { var l = document.getElementById('applink'); if (l) l.hidden = true; return; }
+  if (/Android/i.test(navigator.userAgent)) document.getElementById('appdl').hidden = false;
+})();
+</script>
 </body>
 </html>

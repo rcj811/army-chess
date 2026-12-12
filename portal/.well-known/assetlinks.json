@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.rcj811.boardgameclub",
+    "sha256_cert_fingerprints": ["50:14:7B:2D:81:8C:31:E6:56:8D:E4:17:05:7D:90:C8:8A:B7:7E:F1:64:2D:FD:BD:3E:F8:FC:C3:CC:D6:52:E6"]
+  }
+}]

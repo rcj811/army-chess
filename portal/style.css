@@ -172,3 +172,7 @@ footer{max-width:1180px;margin:0 auto;padding:20px 16px calc(28px + env(safe-are
 .club-admin .mini{border:0;cursor:pointer;border-radius:8px;padding:5px 12px;font:inherit;font-weight:900;background:#e0a325;color:#fff}
 .club-admin .ca-link{margin-left:auto;font-weight:900;color:#9a5b00;text-decoration:none;white-space:nowrap}
 .club-admin .ca-link:hover{text-decoration:underline}
+
+.lucky.appdl{background:linear-gradient(#2fb35a,#1c7c3c);margin-top:8px}
+.lucky[hidden],.applink[hidden]{display:none}
+.applink{color:var(--gold);font-weight:700;text-decoration:none;margin-left:auto;margin-right:12px}

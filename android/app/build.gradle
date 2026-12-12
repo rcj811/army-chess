@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+// 版本號由 GitHub Actions 帶入（每次建置自動 +1），本機建置預設 1
+def vCode = (System.getenv('APP_VERSION_CODE') ?: '1') as int
+def vName = System.getenv('APP_VERSION_NAME') ?: '1.0'
+
+android {
+    namespace 'com.rcj811.boardgameclub'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.rcj811.boardgameclub'
+        minSdk 23
+        targetSdk 34
+        versionCode vCode
+        versionName vName
+    }
+    signingConfigs {
+        release {
+            // 金鑰不放在 repo 裡：GitHub Actions 從 Secrets 取得；本機建置時把 club.keystore 放在 android/ 資料夾
+            storeFile file(System.getenv('KS_FILE') ?: '../club.keystore')
+            storePassword System.getenv('KS_PASS') ?: 'boardgameclub'
+            keyAlias System.getenv('KS_ALIAS') ?: 'club'
+            keyPassword System.getenv('KS_PASS') ?: 'boardgameclub'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

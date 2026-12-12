@@ -1,0 +1,69 @@
+# 桌遊俱樂部 Android App（APK）
+# android/ 資料夾有改動、或在 Actions 頁面手動按 Run workflow 時建置。
+# 建好的 APK：①這次執行的 Artifacts ②GitHub Releases（固定下載網址 releases/latest/download/boardgame-club.apk）
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: 簽章金鑰（有設定 Secrets 就用 Secrets）
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          else
+            # 還沒設定 Secrets：臨時產生一把金鑰（App 可以裝，但頂端可能出現網址列，更新時要先移除舊版）
+            echo "::warning::尚未設定 ANDROID_KEYSTORE_B64，這次用臨時金鑰簽章"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.keystore" -alias club -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass boardgameclub -keypass boardgameclub -dname "CN=Boardgame Club, O=rcj811, C=TW"
+          fi
+          echo "KS_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+      - name: 建置 APK
+        working-directory: android
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+          APP_VERSION_NAME: 1.0.${{ github.run_number }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          [ -z "$KS_PASS" ] && unset KS_PASS
+          [ -z "$KS_ALIAS" ] && unset KS_ALIAS
+          gradle assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../boardgame-club.apk
+      - name: 檢查 APK（套件名稱、版本、簽章）
+        run: |
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | sort -V | tail -1)
+          $AAPT dump badging boardgame-club.apk | grep -E "package:|application-label|launchable-activity"
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          $APKSIGNER verify --print-certs boardgame-club.apk | grep -i "SHA-256"
+          ls -lh boardgame-club.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boardgame-club-apk
+          path: boardgame-club.apk
+      - name: 發佈到 Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-v1.0.${{ github.run_number }}
+          name: 桌遊俱樂部 App v1.0.${{ github.run_number }}
+          body: |
+            下載 boardgame-club.apk，用 Android 手機開啟安裝（第一次要允許「安裝不明來源的應用程式」）。
+            App 會用手機上的 Chrome 全螢幕開啟桌遊俱樂部，遊戲更新不用重新安裝 App。
+          files: boardgame-club.apk
+          make_latest: true

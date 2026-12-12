@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Club" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/colorPrimary</item>
+        <item name="android:statusBarColor">@color/colorPrimary</item>
+    </style>
+    <!-- 開啟時先顯示綠色牌桌＋骰子，等 Chrome 載入大廳 -->
+    <style name="Theme.Club.Launcher" parent="Theme.Club">
+        <item name="android:windowBackground">@drawable/launch_bg</item>
+    </style>
+</resources>

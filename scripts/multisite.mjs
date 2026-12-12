@@ -7,9 +7,10 @@ const game = Array.isArray(cfg.hosting) ? cfg.hosting[0] : cfg.hosting;
 cfg.hosting = [
   { ...game, site: pid },
   {
-    site: portal, public: 'dist-portal', ignore: ['**/.*'],
+    site: portal, public: 'dist-portal', ignore: ['**/.DS_Store'],   // 要上傳 .well-known/assetlinks.json（Android App 驗證網域用）
     headers: [
       { source: '**', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+      { source: '.well-known/assetlinks.json', headers: [{ key: 'Content-Type', value: 'application/json' }] },
       { source: 'img/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
       { source: 'watermelon/models/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
       { source: 'watermelon/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
