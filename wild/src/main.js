@@ -278,7 +278,18 @@ function acts() {
   place();
 }
 // 提示文字和按鈕排在手牌正上方中間，按鈕在下、提示在上
-function place() { const a = $('acts'), low = stage.classList.contains('low'), h = a.children.length && !low ? a.offsetHeight + 12 : 0; $('say').style.bottom = `calc(var(--hh) + ${12 + h}px)`; }
+function place() {
+  const a = $('acts'), y = $('say'), low = stage.classList.contains('low'), has = a.children.length > 0;
+  for (const e of [a, y]) { e.style.left = ''; e.style.transform = ''; e.style.bottom = ''; }
+  y.style.maxWidth = ''; if (!has) return;
+  if (low) { const r = a.getBoundingClientRect().left; y.style.maxWidth = Math.max(160, r - 28) + 'px'; y.style.left = Math.max(12, (r - 16 - y.offsetWidth) / 2) + 'px'; y.style.transform = 'none'; return; } // 橫放手機：按鈕在右，提示在左
+  const sw = y.textContent ? y.offsetWidth : 0, aw = a.offsetWidth, gap = sw ? 16 : 0, tot = sw + gap + aw;
+  if (tot <= W - 24) { // 放得下：提示和按鈕排成同一排，貼在手牌上方，不擋到檯面的牌
+    const x = (W - tot) / 2, ah = a.offsetHeight, sh = y.offsetHeight;
+    y.style.left = x + 'px'; y.style.transform = 'none'; y.style.bottom = `calc(var(--hh) + ${12 + Math.max(0, (ah - sh) / 2)}px)`;
+    a.style.left = x + sw + gap + 'px'; a.style.transform = 'none'; a.style.bottom = `calc(var(--hh) + ${12 + Math.max(0, (sh - ah) / 2)}px)`;
+  } else y.style.bottom = `calc(var(--hh) + ${24 + a.offsetHeight}px)`; // 手機直放太窄：提示在按鈕上面
+}
 let lastSec = -1;
 function status() {
   const v = view, s = $('say'); let t = ''; if (!v) return; const me = myTurn();
