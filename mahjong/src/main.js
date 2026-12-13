@@ -149,6 +149,7 @@ let chiUse = null;
 let peek = null; const PEEK = 0.4;
 function startPeek(v, drew) {
   if (peek || !drew || v.phase !== 'play' || v.turn !== v.you || v.drawn == null || v.drawn < 0 || v.seats[v.you].auto) return;
+  if (!v.ting[v.you]) return; // 只有報聽之後才咪牌
   const ws = waitsOf(v.hands[v.you], v.melds[v.you].length); if (!ws.length) return;
   if (!pref.peek) { if (v.ting[v.you] && !v.opt.zimo) autoThrow(v, 800); return; }
   const el = $('squeeze'), k = v.drawn; peek = { key: v.gid + v.step, v, k, p: 0, t: 0, drag: null, done: 0, win: !!v.opt.zimo, beat: 0 };
