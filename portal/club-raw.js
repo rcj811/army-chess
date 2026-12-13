@@ -4,9 +4,11 @@ import { initAuth, clubIO } from './auth.js';
 import { clubGate } from './club-gate.js';
 import { clubTrack, feedbackTab, GAME_NAMES } from './club-track.js';
 import { checkEntry, toLobby } from './club-entry.js';
+import { autoFullscreen } from './club-fullscreen.js';
 
 export function joinClubRaw(g, ver, { back = '../', tab = true } = {}) {
   const ok = checkEntry();   // 不是從大廳進來的：送回大廳
+  if (ok) autoFullscreen();  // 遊戲畫面能全螢幕就全螢幕
   const c = (ok ? initAuth() : Promise.resolve({ user: null }))
     .then(async r => { if (!r.user) { if (ok && location.hash !== '#auto') toLobby(); return null; } return { u: r.user, io: await clubIO() }; })
     .catch(e => { console.warn(e); return null; });

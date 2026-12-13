@@ -1064,6 +1064,7 @@ window.__test={newGame,state:()=>S,sim(sec){const n=Math.round(sec/STEP);for(let
 newGame('ai',1);
 requestAnimationFrame(frame);
 </script>
+<script type="module">import { checkEntry } from '../club-entry.js'; import { autoFullscreen } from '../club-fullscreen.js'; if (checkEntry()) autoFullscreen();</script>
 <script type="module">import { joinClubRaw } from '../club-raw.js'; const T = joinClubRaw('armor', document.querySelector('meta[name=app-version]')?.content || 'dev'); window.clubStart = i => T.start(i); window.clubEnd = i => T.end(i);</script>
 </body>
 </html>

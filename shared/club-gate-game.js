@@ -5,10 +5,13 @@ import { getFirebase, currentUser } from '../src/net.js';
 import { clubGate } from '../portal/club-gate.js';
 import { clubTrack, feedbackTab, GAME_NAMES } from '../portal/club-track.js';
 import { checkEntry, toLobby, sameSite } from '../portal/club-entry.js';
+import { autoFullscreen } from '../portal/club-fullscreen.js';
 
 const LOCAL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('net') === 'local';
 // 一載入就檢查：不是從大廳進來的，直接送回大廳
 const ENTRY_OK = typeof location === 'undefined' ? true : checkEntry();
+// 遊戲畫面能全螢幕就全螢幕（第一次點畫面時切換）
+if (ENTRY_OK && typeof document !== 'undefined') autoFullscreen();
 
 export function firebaseGateIO(db, d) {
   let off = 0;
