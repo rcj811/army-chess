@@ -680,5 +680,5 @@ say('用方塊搶地盤！同色只能角碰角', '', 2400);
 openMenu();
 online.autoResume().then(ok => { if (ok) $('menu').hidden = true; });
 if (location.hash === '#auto') { cfg.mode = 'watch'; cfg.fast = true; $('menu').hidden = true; startGame(); }
-window.__bk = { get g() { return g; }, get sel() { return sel; }, cfg, pick, rotate, flip, confirmPlace, setPos, placement: () => sel && placement(sel), genMoves: () => genMoves(g), doMove };
+window.__bk = { get g() { return g; }, get sel() { return sel; }, cfg, online, get busy() { return busy; }, pick, rotate, flip, confirmPlace, setPos, placement: () => sel && placement(sel), genMoves: () => genMoves(g), doMove };
 

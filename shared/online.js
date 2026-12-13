@@ -76,6 +76,8 @@ export function createOnline(o) {
   const pill = document.createElement('div'); pill.className = 'olpill'; pill.hidden = true; document.body.appendChild(pill);
 
   let t = null, room = null, pw = '', hg = null, full = null, screen = null, prevOnline = {};
+  let early = [];     // 房主：棋局還沒讀回來之前就收到的動作，先排隊，不要丟掉
+  let mine = null;    // 自己送出、房主還沒確認的那一步（太久沒確認就重送）
   const api = {
     st: null,
     get inRoom() { return !!room; },
@@ -235,6 +237,7 @@ export function createOnline(o) {
       if (what === 'conn') drawPill();
       if (what === 'view' && r.view) {
         api.st = r.view;
+        if (mine && (api.st.gid !== mine.a.gid || (api.st.moves || []).length > mine.a.n || api.st.over)) mine = null;
         if (r.meta && r.meta.status === 'playing') { if (screen === 'lobby') hide(); drawPill(); o.onState(api.st, api.myColor); }
       }
     };
@@ -298,7 +301,7 @@ export function createOnline(o) {
   }
   function cleanup() {
     if (room) { try { room.leave(); } catch { /* 已經離開 */ } }
-    room = null; hg = null; full = null; api.st = null; store.del('last');
+    room = null; hg = null; full = null; api.st = null; early = []; mine = null; store.del('last');
     wrap.hidden = true; pill.hidden = true; screen = null;
   }
   async function leave() {
@@ -338,13 +341,14 @@ export function createOnline(o) {
     const [a, b] = [o.sides[0].c, o.sides[1].c];
     full = { gid: Date.now(), colors: { [r.uid]: hostFirst ? a : b, [guest.uid]: hostFirst ? b : a }, names: { [hostFirst ? a : b]: r.name, [hostFirst ? b : a]: guest.name }, moves: [], over: null, seq: 0 };
     hg = o.newGame();
-    try { await write(); await r.setStatus('playing'); r.markOver(false); }
+    try { await write(); await r.setStatus('playing'); r.markOver(false); flushEarly(); }
     catch (e) { console.error(e); full = null; hg = null; busy('olStart', false, '▶ 開始對戰'); err('開始失敗：' + (e.code || e.message || e) + '，請再按一次'); }
   }
+  function flushEarly() { const q = early; early = []; for (const [u, a] of q) handle(u, a); }
   async function resumeHost() {
     const s = await room.readHostState();
-    if (s && s.gid) { full = s; hg = o.replay((s.moves || []).map(([from, to]) => ({ from, to }))); await write(); }
-    else { await room.setStatus('lobby'); }
+    if (s && s.gid) { full = s; hg = o.replay((s.moves || []).map(([from, to]) => ({ from, to }))); await write(); flushEarly(); }
+    else { early = []; await room.setStatus('lobby'); }
   }
   function rematchHost() {
     const c = {}; for (const [u, v] of Object.entries(full.colors)) c[u] = o.other(v);
@@ -353,7 +357,9 @@ export function createOnline(o) {
     hg = o.newGame(); room.markOver(false); return write();
   }
   function handle(uid, a) {
-    if (!full || !hg || !a) return;
+    if (!a) return;
+    if (!full || !hg) { early.push([uid, a]); return; }
+    if (window.__olDropNext) { window.__olDropNext--; return; }   // 測試用：模擬一步在網路上弄丟
     const c = full.colors[uid];
     if (c == null) return;
     if (a.t === 'move') {
@@ -373,7 +379,22 @@ export function createOnline(o) {
     if (!room) return;
     if (room.isHost) handle(room.uid, a); else room.sendAction(a).catch(e => o.onToast && o.onToast('送出失敗：' + (e.message || e)));
   }
-  function move(from, to, n) { act({ t: 'move', from, to, n, gid: api.st && api.st.gid }); }
+  function move(from, to, n) { const a = { t: 'move', from, to, n, gid: api.st && api.st.gid }; mine = { a, at: Date.now(), tries: 0 }; act(a); }
+  // 送出去的那一步 5 秒還沒被房主確認：自動重送（房主會檢查步數，重複的不會算兩次）
+  function resend(force) {
+    if (!mine || !room) return;
+    if (!force && Date.now() - mine.at < 5000) return;
+    mine.at = Date.now(); mine.tries++;
+    if (mine.tries === 2) o.onToast && o.onToast('網路有點慢，正在重新送出這一步…');
+    if (room.isHost) { if (full && hg) handle(room.uid, mine.a); } else room.sendAction(mine.a).catch(() => {});
+  }
+  setInterval(() => resend(false), 2000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !room || !t) return;
+    t.update(`${room.base}/members/${room.uid}`, { online: true, t: Date.now() }).catch(() => {});   // 從背景回來：標回在線
+    if (mine) resend(true);
+  });
+  addEventListener('pageshow', e => { if (e.persisted && room && t) t.update(`${room.base}/members/${room.uid}`, { online: true, t: Date.now() }).catch(() => {}); });
   function resign() { act({ t: 'resign', gid: api.st && api.st.gid }); }
   function rematch() { act({ t: 'rematch', gid: api.st && api.st.gid }); }
 
