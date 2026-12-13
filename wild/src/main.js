@@ -111,7 +111,7 @@ function onView(v) {
   if (gap || fresh) { $('fly').innerHTML = ''; pile = (fresh ? [v.top] : v.pile).map((k, i) => ({ k, r: ((i * 37 + v.handNo * 11) % 30) - 15 })); drawPile(); tint(v.color); $('ring').classList.toggle('rev', v.dir < 0); }
   seats(); hand(fresh ? 'deal' : gap ? 'snap' : ''); if (!gap || fresh) events(evs, mine, fresh);
   status(); A.mood(v.phase === 'play' && v.cnt.some(c => c === 1)); $('left').textContent = `剩 ${v.left} 張`;
-  if (v.phase === 'play' && v.turn === v.you && (!was || was.turn !== v.you || newHand)) later(Math.max(0, tl - now), () => A.play('turn'));
+  if (v.phase === 'play' && v.turn === v.you && (!was || was.turn !== v.you || newHand)) later(Math.max(0, tl - now), yourTurn);
   if (v.phase === 'end' || v.phase === 'over') { const key = v.gid + v.handNo; if (shownEnd !== key) { shownEnd = key; later(gap ? 50 : Math.max(0, tl - now) + 1500, () => { if (view.gid + view.handNo === key) result(); }); } else if (!$('sheet').hidden) result(); }
   if (sel) later(240, () => { const it = shownHand.find(x => x.key === sel); if (it) tip(it.k, els.get(sel)); }); else tip(); // 輪到別人時，說明也要跟著更新
   suggest();
@@ -123,6 +123,14 @@ function fly(k, a, b, { ms = 330, delay = 0, r = 0, up = 0, done } = {}) {
   const T = (p, s, q, dy = 0) => `translate(${p.x - w / 2}px,${p.y - w * 0.75 + dy}px) rotate(${q}deg) scale(${s})`, s0 = (a.w || w) / w;
   const an = e.animate([{ transform: T(a, s0, 0) }, { transform: T({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, (1 + s0) / 2 * (up ? 1.25 : 1.06), r / 2, -up) }, { transform: T(b, 1, r) }], { duration: ms, delay, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'both' });
   const end = () => { if (e.isConnected) { e.remove(); if (done && view) done(); } }; an.onfinish = end; an.oncancel = end;
+}
+// 輪到你：畫面正中間跳出大字，一下子就消失，不擋操作
+function yourTurn() {
+  if (!myTurn()) return; A.play('turn'); if (navigator.vibrate) navigator.vibrate(40);
+  $('shouts').querySelectorAll('.myturn').forEach(e => e.remove());
+  const o = view.opt, d = document.createElement('div'); d.className = 'myturn';
+  d.innerHTML = `<b>輪到你了！</b><small>${o && o.take ? `被加 ${o.take} 張` : o && !o.play.length && !o.pass ? '沒牌可出，摸一張' : '選一張牌出'}</small>`;
+  $('shouts').append(d); setTimeout(() => d.remove(), 1700);
 }
 function shout(s, t, big = false) { const p = s == null ? { x: W / 2, y: H * 0.38 } : seatPos(s), d = document.createElement('div'); d.className = 'sh' + (big ? ' big' : ''); d.textContent = t; const z = big ? Math.min(W * 0.3, H * 0.34, 230) : Math.max(34, Math.min(W, H) * 0.085); d.style.cssText = `--s:${z}px;left:${Math.max(z * t.length * 0.5, Math.min(W - z * t.length * 0.5, p.x))}px;top:${s === view.you ? H * 0.64 : Math.max(60, p.y)}px`; $('shouts').append(d); setTimeout(() => d.remove(), 1300); }
 function cutin(s, t, sub, { mood = 'win', b = '#ffe14a', color = 'var(--ink)' } = {}) { $('shouts').innerHTML = ''; const d = document.createElement('div'); d.className = 'cut'; d.style.cssText = `--b:${b};--t:${color}`; d.innerHTML = `<img src="${pic(view.seats[s].z, mood)}" alt=""><span><small>${esc(sub)}</small>${t}</span>`; $('shouts').append(d); setTimeout(() => d.remove(), 1400); }
