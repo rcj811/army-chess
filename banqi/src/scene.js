@@ -423,9 +423,9 @@ export class Scene3D {
     pc.userData.lift = 0; pc.userData.busy = true;
     const y0 = TOP + PH / 2;
     const a = pc.position.clone(), b = toWorld(m.to, y0); a.y = y0;
-    const cannon = Math.abs(m.piece) === C && m.captured;
+    const cannon = (Math.abs(m.piece) === C || Math.abs(m.piece) === 4) && m.captured && a.distanceTo(toWorld(m.to, y0)) > CELL * 1.5;
     const dist = a.distanceTo(b) / CELL;
-    const hop = cannon ? 1.9 : dist > 1.5 ? 0.25 : m.captured ? 0.7 : 0.35;   // 車直衝：貼著棋盤快速滑過去
+    const hop = cannon ? 1.9 : m.captured ? 0.7 : 0.35;   // 炮、車隔空吃子會飛過去
     const dur = fast ? 0.3 : cannon ? 0.95 : Math.min(0.95, 0.42 + dist * 0.09);
     const yStart = pc.position.y;
     await this.tween(dur, k => {

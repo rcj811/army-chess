@@ -70,20 +70,24 @@ export function genMoves(board, up, col, out = []) {
     if (!col || colorOf(p) !== col) continue;
     const t = Math.abs(p);
     if (t === R) {
-      // 車直衝：直線走到底，碰到的第一顆若是翻開、吃得下的敵子就能吃
-      for (const ray of RAYS[s]) for (const n of ray) {
-        const q = board[n];
-        if (!q) { out.push(s, n); continue; }
-        if (up[n] && colorOf(q) !== col && canEat(p, q)) out.push(s, n);
+      // 車：走只能走一格；吃子時，中間隔著空格（一格以上、路上全空）就能直線飛過去，吃什麼棋都可以
+      for (const ray of RAYS[s]) for (let i = 0; i < ray.length; i++) {
+        const n = ray[i], q = board[n];
+        if (!q) { if (i === 0) out.push(s, n); continue; }
+        if (up[n] && colorOf(q) !== col && (i > 0 || canEat(p, q))) out.push(s, n);
         break;
       }
       continue;
     }
-    const steps = t === H ? HSTEPS[s] : NEIGHBORS[s];   // 馬可以斜走
-    for (const n of steps) {
+    for (const n of NEIGHBORS[s]) {
       const q = board[n];
       if (!q) out.push(s, n);
       else if (t !== C && up[n] && colorOf(q) !== col && canEat(p, q)) out.push(s, n);
+    }
+    // 馬斜走一格；斜著吃不看大小，比牠大的也能吃
+    if (t === H) for (const n of DIAGS[s]) {
+      const q = board[n];
+      if (!q || (up[n] && colorOf(q) !== col)) out.push(s, n);
     }
     if (t === C) {
       for (const ray of RAYS[s]) {
@@ -128,9 +132,11 @@ export function whyNot(g, from, to) {
   if (t === R) {
     const ray = RAYS[from].find(rr => rr.includes(to));
     if (!ray) return '車只能直走或橫走';
-    if (ray.slice(0, ray.indexOf(to)).some(n => g.board[n])) return '車的路上被棋子擋住了';
-  } else if (t === H) {
+    if (!q && !adj) return '車走路只能走一格，隔著空格飛過去只能用來吃子';
+    if (ray.slice(0, ray.indexOf(to)).some(n => g.board[n])) return '車飛過去的路上被棋子擋住了';
+    if (!adj) return '';  } else if (t === H) {
     if (!adj && !DIAGS[from].includes(to)) return '馬每次只能走一格（直、橫、斜都可以）';
+    if (!adj) return '';
   } else if (!adj) return '每次只能直走或橫走一格';
   if (!q) return '';
   if (Math.abs(p) === K && Math.abs(q) === P) return `${pieceName(p)}不能吃${pieceName(q)}（兵卒專剋帥將）`;
