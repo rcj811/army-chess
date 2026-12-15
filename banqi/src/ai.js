@@ -62,7 +62,7 @@ function gen(b, col, out) {
       if (!q) out.push(s, n);
       else if (t !== C && q !== HID && sgn(q) !== col && canEat(p, q)) out.push(s, n);
     }
-    if (t === H) for (const n of DIAGS[s]) { const q = b[n]; if (!q || (q !== HID && sgn(q) !== col)) out.push(s, n); }
+    if (t === H) for (const n of DIAGS[s]) { const q = b[n]; if (q && q !== HID && sgn(q) !== col) out.push(s, n); }
     if (t === C) for (const ray of RAYS[s]) {
       let screen = false;
       for (const n of ray) {

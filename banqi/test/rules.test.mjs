@@ -56,7 +56,8 @@ const tos = (g, from) => R.legalMoves(g).filter(m => m.from === from && m.to !==
 {
   const g = setup([[sq(3, 1), 5], [sq(4, 2), -7], [sq(2, 0), -2]]);
   const t = tos(g, sq(3, 1));
-  ok(t.includes(sq(2, 2)) && t.includes(sq(4, 0)) && t.includes(sq(4, 2)) && t.includes(sq(2, 0)) && t.includes(sq(3, 0)) && !t.includes(sq(5, 1)), '馬斜走一格、斜吃小子也斜吃大子（仕）');
+  ok(!t.includes(sq(2, 2)) && !t.includes(sq(4, 0)) && t.includes(sq(4, 2)) && t.includes(sq(2, 0)) && t.includes(sq(3, 0)) && !t.includes(sq(5, 1)), '馬不吃子不能斜走；斜吃小子也斜吃大子（仕）');
+  ok(R.whyNot(g, sq(3, 1), sq(2, 2)).includes('吃子'), '說明馬只有吃子才能斜走');
   const g2 = setup([[sq(3, 1), 5], [sq(3, 2), -2]]);
   ok(!tos(g2, sq(3, 1)).includes(sq(3, 2)), '馬橫著吃不了比牠大的仕');
 }

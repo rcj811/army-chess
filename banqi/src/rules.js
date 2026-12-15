@@ -84,10 +84,10 @@ export function genMoves(board, up, col, out = []) {
       if (!q) out.push(s, n);
       else if (t !== C && up[n] && colorOf(q) !== col && canEat(p, q)) out.push(s, n);
     }
-    // 馬斜走一格；斜著吃不看大小，比牠大的也能吃
+    // 馬只有吃子才能斜走一格，斜著吃不看大小，比牠大的也能吃
     if (t === H) for (const n of DIAGS[s]) {
       const q = board[n];
-      if (!q || (up[n] && colorOf(q) !== col)) out.push(s, n);
+      if (q && up[n] && colorOf(q) !== col) out.push(s, n);
     }
     if (t === C) {
       for (const ray of RAYS[s]) {
@@ -135,8 +135,8 @@ export function whyNot(g, from, to) {
     if (!q && !adj) return '車走路只能走一格，隔著空格飛過去只能用來吃子';
     if (ray.slice(0, ray.indexOf(to)).some(n => g.board[n])) return '車飛過去的路上被棋子擋住了';
     if (!adj) return '';  } else if (t === H) {
-    if (!adj && !DIAGS[from].includes(to)) return '馬每次只能走一格（直、橫、斜都可以）';
-    if (!adj) return '';
+    if (!adj && !DIAGS[from].includes(to)) return '馬每次只能走一格';
+    if (!adj) return q ? '' : '馬只有吃子的時候才能斜走';
   } else if (!adj) return '每次只能直走或橫走一格';
   if (!q) return '';
   if (Math.abs(p) === K && Math.abs(q) === P) return `${pieceName(p)}不能吃${pieceName(q)}（兵卒專剋帥將）`;
