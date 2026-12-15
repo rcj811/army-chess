@@ -208,6 +208,20 @@ scene.onPoint = sq => {
   if (!col) say('先點一顆蓋著的棋子翻開', 'warn');
 };
 
+// 拖拉走棋：按住自己翻開的棋子拖到目標格
+const canPlay = () => g && !g.over && !busy && !isAI(g.turn) && myTurn();
+scene.canDrag = sq => canPlay() && g.board[sq] && g.up[sq] && colorOf(g.board[sq]) === g.color[g.turn];
+scene.onDragStart = sq => {
+  sound.unlock(); armed = -1; sel = sq;
+  targets = legalMoves(g).filter(m => m.from === sq && m.to !== sq).map(m => m.to);
+  scene.selRing.visible = false; scene.showTargets(targets, g.board); sfx.lift();
+};
+scene.onDrop = (from, to) => {
+  if (!canPlay()) return false;
+  if (targets.includes(to)) { doMove(from, to); return true; }
+  say(whyNot(g, from, to) || '不能這樣走', 'warn'); sfx.bad(); clearSel(); return false;
+};
+
 // ===== 棋譜、暗子 =====
 function drawRecord() {
   const rows = g.history.map((h, i) => `<li><span class="n">${i + 1}.</span><span class="${h.flip ? 'x2' : colorOf(h.piece) === RED ? 'r' : 'b'}">${h.text}</span></li>`);

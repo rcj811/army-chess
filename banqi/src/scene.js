@@ -268,18 +268,65 @@ export class Scene3D {
     const hs = new THREE.Shape(); hs.moveTo(0, 0); hs.lineTo(-0.3, 0.17); hs.lineTo(-0.3, -0.17); hs.closePath();
     this.arrowHead = new THREE.Mesh(new THREE.ShapeGeometry(hs), arrowMat); this.arrowHead.rotation.x = -Math.PI / 2; this.arrow.add(this.arrowHead);
     this.hintFrom = mk(0x1e88c8, 0.9); this.hintTo = mk(0x1e88c8, 0.9);
-    this.dangerRings = [];
+    this.dragRing = mk(0xd9a520, 0.7, 0.05, PR + 0.12);
   }
 
+  // 點一下＝選取／翻棋；按住自己的棋子拖到目標格放開＝走棋（canDrag、onDrop 由主程式提供）
   bindInput() {
-    const el = this.renderer.domElement; let down = null;
-    el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
-    el.addEventListener('pointerup', e => {
-      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { down = null; return; }
-      down = null;
+    const el = this.renderer.domElement; let down = null, drag = null;
+    const ground = (x, y) => {
+      const rc = el.getBoundingClientRect();
+      this.ptr.set((x - rc.left) / rc.width * 2 - 1, -(y - rc.top) / rc.height * 2 + 1);
+      this.ray.setFromCamera(this.ptr, this.camera);
+      const v = new THREE.Vector3();
+      return this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(TOP + PH / 2)), v) ? v : null;
+    };
+    el.addEventListener('pointerdown', e => {
+      down = { x: e.clientX, y: e.clientY, id: e.pointerId, sq: this.pick(e.clientX, e.clientY) };
+    });
+    el.addEventListener('pointermove', e => {
+      if (!down || e.pointerId !== down.id) return;
+      if (!drag) {
+        if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10) return;
+        const sq = down.sq, pc = sq >= 0 ? this.pieces[sq] : null;
+        if (!pc || pc.userData.busy || !this.canDrag || !this.canDrag(sq)) return;
+        drag = { sq, pc }; pc.userData.busy = true; pc.userData.lift = 0;
+        try { el.setPointerCapture(e.pointerId); } catch { /* 不支援 */ }
+        if (this.onDragStart) this.onDragStart(sq);
+      }
+      const v = ground(e.clientX, e.clientY);
+      if (v) { drag.pc.position.set(v.x, TOP + PH / 2 + 0.55, v.z); drag.over = this.cellAt(v); this.showDragOver(drag.over); }
+    });
+    const end = e => {
+      if (!down || (e && e.pointerId !== down.id)) return;
+      const d = down; down = null;
+      if (drag) {
+        const { sq, pc, over } = drag; drag = null; this.showDragOver(-1);
+        const ok = this.onDrop && over >= 0 && over !== sq ? this.onDrop(sq, over) : false;
+        if (!ok) this.snapBack(sq, pc);
+        return;
+      }
+      if (!e || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
       const sq = this.pick(e.clientX, e.clientY);
       if (sq >= 0 && this.onPoint) this.onPoint(sq);
-    });
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', () => end(null));
+  }
+  cellAt(v) {
+    const c = Math.floor(v.x / CELL + 2), r = Math.floor(v.z / CELL + 4);
+    return c >= 0 && c < 4 && r >= 0 && r < 8 ? r * 4 + c : -1;
+  }
+  showDragOver(sq) {
+    if (!this.dragRing) return;
+    this.dragRing.visible = sq >= 0; if (sq >= 0) this.dragRing.position.copy(toWorld(sq, TOP + 0.02));
+  }
+  // 拖到不能走的地方：飛回原位
+  async snapBack(sq, pc) {
+    if (this.pieces[sq] !== pc) { pc.userData.busy = false; return; }
+    const from = pc.position.clone(), to = toWorld(sq, TOP + PH / 2);
+    await this.tween(0.22, k => { pc.position.lerpVectors(from, to, ease(k)); });
+    pc.position.copy(to); pc.userData.busy = false; pc.userData.cur = 0;
   }
   pick(x, y) {
     const el = this.renderer.domElement, rc = el.getBoundingClientRect();
@@ -375,10 +422,11 @@ export class Scene3D {
     this.pieces[m.from] = null; this.pieces[m.to] = pc;
     pc.userData.lift = 0; pc.userData.busy = true;
     const y0 = TOP + PH / 2;
-    const a = toWorld(m.from, y0), b = toWorld(m.to, y0);
+    const a = pc.position.clone(), b = toWorld(m.to, y0); a.y = y0;
     const cannon = Math.abs(m.piece) === C && m.captured;
-    const hop = cannon ? 1.9 : m.captured ? 0.7 : 0.35;
-    const dur = fast ? 0.3 : cannon ? 0.95 : 0.5;
+    const dist = a.distanceTo(b) / CELL;
+    const hop = cannon ? 1.9 : dist > 1.5 ? 0.25 : m.captured ? 0.7 : 0.35;   // 車直衝：貼著棋盤快速滑過去
+    const dur = fast ? 0.3 : cannon ? 0.95 : Math.min(0.95, 0.42 + dist * 0.09);
     const yStart = pc.position.y;
     await this.tween(dur, k => {
       const e = ease(k);

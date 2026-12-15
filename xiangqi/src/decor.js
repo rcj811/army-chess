@@ -207,7 +207,8 @@ export function buildDecor(scene, { lite = false } = {}) {
     s.position.set(Math.cos(a) * d, 0.5 + r() * 4, Math.sin(a) * d); s.scale.set(26 + r() * 20, 6 + r() * 4, 1);
     s.userData.v = 0.3 + r() * 0.5; g.add(s); mists.push(s);
   }
-  upd.push((t, dt) => { for (const s of mists) { s.position.x += s.userData.v * dt; if (s.position.x > 80) s.position.x = -80; } });
+  // 飄到棋盤上方附近時藏起來，不然整個棋盤會霧霧的
+  upd.push((t, dt) => { for (const s of mists) { s.position.x += s.userData.v * dt; if (s.position.x > 80) s.position.x = -80; s.visible = !(Math.abs(s.position.z) < 24 && Math.abs(s.position.x) < 34); } });
 
   // ===== 梅花瓣飄落 =====
   const [pc, pg] = canvas(64, 64);

@@ -1,7 +1,7 @@
 // 暗棋電腦：只看得到「翻開的棋子」和「還沒翻開的有哪幾種、各幾顆」（不偷看蓋著的棋）
 // 走子：alpha-beta 搜尋（吃子優先排序、吃子延伸搜尋），任何一層都可以選擇「去翻棋」當作退路
 // 翻棋：把每一種可能翻出來的棋子都算一遍，依機率加權平均（期望值）
-import { SQ, NEIGHBORS, RAYS, K, C, P, COUNT, canEat } from './rules.js';
+import { SQ, NEIGHBORS, HSTEPS, RAYS, K, R, H, C, P, COUNT, canEat } from './rules.js';
 
 export const LEVELS = {
   easy: { name: '入門', depth: 1, flipD: 0, noise: 140, time: 300 },
@@ -10,7 +10,7 @@ export const LEVELS = {
   master: { name: '國手', depth: 12, flipD: 2, noise: 0, time: 2600 },
 };
 export const HID = 8;   // 電腦看到的盤面：8 代表蓋著的棋子
-const BASE = [0, 520, 260, 120, 60, 34, 270, 24];
+const BASE = [0, 520, 260, 120, 95, 50, 270, 24];   // 車會直衝、馬會斜走，價值比傳統玩法高
 const INF = 1e6, WIN = 100000;
 const MOB = [];
 const sgn = p => (p > 0 ? 1 : -1);
@@ -48,7 +48,16 @@ function gen(b, col, out) {
     const p = b[s];
     if (!p || p === HID || sgn(p) !== col) continue;
     const t = Math.abs(p);
-    for (const n of NEIGHBORS[s]) {
+    if (t === R) {
+      for (const ray of RAYS[s]) for (const n of ray) {
+        const q = b[n];
+        if (!q) { out.push(s, n); continue; }
+        if (q !== HID && sgn(q) !== col && canEat(p, q)) out.push(s, n);
+        break;
+      }
+      continue;
+    }
+    for (const n of (t === H ? HSTEPS[s] : NEIGHBORS[s])) {
       const q = b[n];
       if (!q) out.push(s, n);
       else if (t !== C && q !== HID && sgn(q) !== col && canEat(p, q)) out.push(s, n);

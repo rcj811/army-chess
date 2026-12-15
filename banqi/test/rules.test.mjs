@@ -38,9 +38,23 @@ const tos = (g, from) => R.legalMoves(g).filter(m => m.from === from && m.to !==
 }
 // 4. 只能走一格、不能吃蓋著的棋
 {
-  const g = setup([[sq(3, 1), 4]], [[sq(3, 2), -7]]);
+  const g = setup([[sq(3, 1), 3]], [[sq(3, 2), -7]]);
   const t = tos(g, sq(3, 1));
   ok(!t.includes(sq(3, 2)) && !t.includes(sq(5, 1)) && t.includes(sq(2, 1)), '一次一格、蓋著的不能吃');
+}
+// 4b. 車直衝：走到底、吃第一顆；被擋住就停；吃不下大子
+{
+  const g = setup([[sq(0, 0), 4], [sq(5, 0), -5], [sq(0, 2), -2]], [[sq(7, 0), -7]]);
+  const t = tos(g, sq(0, 0));
+  ok(t.includes(sq(4, 0)) && t.includes(sq(5, 0)) && !t.includes(sq(6, 0)) && !t.includes(sq(7, 0)), '車直衝到底並吃第一顆');
+  ok(t.includes(sq(0, 1)) && !t.includes(sq(0, 2)) && !t.includes(sq(0, 3)), '車吃不下仕、不能越過');
+  ok(R.whyNot(g, sq(0, 0), sq(6, 0)).includes('擋'), '說明車被擋住');
+}
+// 4c. 馬斜走、斜吃
+{
+  const g = setup([[sq(3, 1), 5], [sq(4, 2), -7], [sq(2, 0), -2]]);
+  const t = tos(g, sq(3, 1));
+  ok(t.includes(sq(2, 2)) && t.includes(sq(4, 0)) && t.includes(sq(4, 2)) && !t.includes(sq(2, 0)) && t.includes(sq(3, 0)) && !t.includes(sq(5, 1)), '馬可斜走一格、斜吃小子');
 }
 // 5. 炮：隔一顆打，任何大小都能打；不吃子走一格；不能打蓋著的
 {

@@ -23,7 +23,10 @@ export const REASONS = {
 };
 const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 export const NEIGHBORS = Array.from({ length: SQ }, (_, s) => DIRS.map(([dr, dc]) => [rowOf(s) + dr, colOf(s) + dc]).filter(([r, c]) => r >= 0 && r < ROWS && c >= 0 && c < COLS).map(([r, c]) => sqOf(r, c)));
-// 炮的四條射線（由近到遠）
+// 斜角相鄰（馬可以斜走）
+export const DIAGS = Array.from({ length: SQ }, (_, s) => [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([dr, dc]) => [rowOf(s) + dr, colOf(s) + dc]).filter(([r, c]) => r >= 0 && r < ROWS && c >= 0 && c < COLS).map(([r, c]) => sqOf(r, c)));
+export const HSTEPS = NEIGHBORS.map((n, s) => n.concat(DIAGS[s]));
+// 炮、車的四條射線（由近到遠）
 export const RAYS = Array.from({ length: SQ }, (_, s) => DIRS.map(([dr, dc]) => { const out = []; let r = rowOf(s) + dr, c = colOf(s) + dc; while (r >= 0 && r < ROWS && c >= 0 && c < COLS) { out.push(sqOf(r, c)); r += dr; c += dc; } return out; }));
 
 // 可以吃嗎（不含炮的隔子規則）：大吃小、同級可互吃；兵可以吃帥，帥不能吃兵
@@ -66,7 +69,18 @@ export function genMoves(board, up, col, out = []) {
     if (!up[s]) { out.push(s, s); continue; }
     if (!col || colorOf(p) !== col) continue;
     const t = Math.abs(p);
-    for (const n of NEIGHBORS[s]) {
+    if (t === R) {
+      // 車直衝：直線走到底，碰到的第一顆若是翻開、吃得下的敵子就能吃
+      for (const ray of RAYS[s]) for (const n of ray) {
+        const q = board[n];
+        if (!q) { out.push(s, n); continue; }
+        if (up[n] && colorOf(q) !== col && canEat(p, q)) out.push(s, n);
+        break;
+      }
+      continue;
+    }
+    const steps = t === H ? HSTEPS[s] : NEIGHBORS[s];   // 馬可以斜走
+    for (const n of steps) {
       const q = board[n];
       if (!q) out.push(s, n);
       else if (t !== C && up[n] && colorOf(q) !== col && canEat(p, q)) out.push(s, n);
@@ -111,7 +125,13 @@ export function whyNot(g, from, to) {
     const between = ray.slice(0, ray.indexOf(to)).filter(n => g.board[n]).length;
     return between === 1 ? '' : between === 0 ? '炮吃子中間要剛好隔一顆棋子' : '中間隔了太多顆棋子，炮打不到';
   }
-  if (!adj) return '每次只能直走或橫走一格';
+  if (t === R) {
+    const ray = RAYS[from].find(rr => rr.includes(to));
+    if (!ray) return '車只能直走或橫走';
+    if (ray.slice(0, ray.indexOf(to)).some(n => g.board[n])) return '車的路上被棋子擋住了';
+  } else if (t === H) {
+    if (!adj && !DIAGS[from].includes(to)) return '馬每次只能走一格（直、橫、斜都可以）';
+  } else if (!adj) return '每次只能直走或橫走一格';
   if (!q) return '';
   if (Math.abs(p) === K && Math.abs(q) === P) return `${pieceName(p)}不能吃${pieceName(q)}（兵卒專剋帥將）`;
   if (!canEat(p, q)) return `${pieceName(p)}比${pieceName(q)}小，吃不了`;
