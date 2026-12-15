@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>山水暗棋｜桌遊俱樂部</title>
+<meta name="description" content="水墨山水風 3D 暗棋：半張棋盤、32 顆蓋著的棋子，翻棋、吃子，跟電腦或朋友對弈。">
+<meta name="theme-color" content="#e8dfc6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23e2cfa6' stroke='%235a3c1e' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23f6f0e2' stroke='%235a3c1e' stroke-width='2'/%3E%3Cpath d='M16 40 L26 28 L32 34 L40 24 L48 40 Z' fill='%23444'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/bqkai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../xiangqi/fonts/xqbrush.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"></div>
+
+<header class="top">
+  <div class="player" id="pA"><span class="disc">？</span><div><div class="who">先手</div><div class="caps"></div></div></div>
+  <div class="mid">
+    <div class="logo"><span class="seal">暗</span>山水暗棋</div>
+    <div class="moves" id="moves"></div>
+  </div>
+  <div class="player" id="pB"><span class="disc">？</span><div><div class="who">後手</div><div class="caps"></div></div></div>
+</header>
+<div class="bubble" id="bubble"></div>
+
+<nav class="bar">
+  <a class="btn" href="../" title="回桌遊俱樂部">🏠<span>大廳</span></a>
+  <button class="btn" id="menuBtn" type="button">🎮<span>選單</span></button>
+  <button class="btn" id="undo" type="button">↩️<span>悔棋</span></button>
+  <button class="btn" id="hint" type="button">💡<span>提示</span></button>
+  <button class="btn" id="poolBtn" type="button">🎴<span>暗子</span></button>
+  <button class="btn" id="recBtn" type="button">📜<span>棋譜</span></button>
+  <button class="btn" id="cam" type="button">🏞️<span>山水</span></button>
+  <button class="btn" id="restart" type="button">🔁<span>重來</span></button>
+  <button class="btn" id="rulesBtn" type="button">📖<span>規則</span></button>
+  <button class="btn" id="mus" type="button">🎵<span>音樂</span></button>
+  <button class="btn" id="snd" type="button">🔊<span>音效</span></button>
+</nav>
+<div class="ver" id="ver"></div>
+
+<div class="modal" id="menu" hidden>
+  <div class="card">
+    <button class="x" id="menuClose" type="button" aria-label="關閉">✕</button>
+    <h1><span class="seal big">暗</span>山水暗棋</h1>
+    <p class="lead">三十二顆棋子全部蓋著，翻開才知道是誰。<br>運氣加上算計，大吃小、兵剋帥、炮翻山。</p>
+    <div class="modes">
+      <button type="button" data-mode="ai"><b>🤖 對電腦</b><small>四種棋力</small></button>
+      <button type="button" data-mode="online"><b>🌐 線上房間</b><small>與好友連線對弈</small></button>
+      <button type="button" data-mode="watch"><b>🍵 觀棋</b><small>看電腦對下</small></button>
+    </div>
+    <div class="only for-ai">
+      <div class="row"><label>順序</label><div class="seg"><button type="button" data-human="1">我先翻</button><button type="button" data-human="-1">電腦先翻</button></div></div>
+      <div class="row"><label>棋力</label><div class="seg" id="lvA"></div></div>
+      <div class="rec" id="rec"></div>
+    </div>
+    <div class="only for-online"><p class="lead" style="margin:6px 0">開一間房，把房號、密碼或連結傳給好友，各用自己的裝置對弈。</p></div>
+    <div class="only for-watch">
+      <div class="row"><label>先手</label><div class="seg" id="lvR"></div></div>
+      <div class="row"><label>後手</label><div class="seg" id="lvB"></div></div>
+      <div class="row"><label></label><label class="chk"><input type="checkbox" id="fast"> 快轉</label></div>
+    </div>
+    <button class="go" id="go" type="button">開始對弈</button>
+    <a class="home" href="../">🏠 回桌遊俱樂部</a>
+  </div>
+</div>
+
+<div class="modal" id="rules" hidden>
+  <div class="card">
+    <button class="x" id="rulesClose" type="button" aria-label="關閉">✕</button>
+    <h2>📖 暗棋規則</h2>
+    <ul class="rules">
+      <li>半張象棋盤（4 × 8 格），紅黑各 16 顆棋子<b>全部蓋著洗亂</b>，一格放一顆。</li>
+      <li><b>先手先翻一顆</b>：翻出紅色就執紅、翻出黑色就執黑，對手拿另一色。</li>
+      <li>輪到你時三選一：<b>翻開一顆蓋著的棋</b>、把自己的棋<b>直走或橫走一格</b>到空格、或<b>吃掉</b>旁邊一格對方翻開的棋。</li>
+      <li>大小：<b>帥將 ＞ 仕士 ＞ 相象 ＞ 俥車 ＞ 傌馬 ＞ 炮砲 ＞ 兵卒</b>。大吃小、一樣大可以互吃。</li>
+      <li><b>兵卒專剋帥將</b>：兵可以吃帥（將），帥（將）卻不能吃兵（卒）。</li>
+      <li><b>炮砲翻山打</b>：吃子時中間要剛好隔一顆棋子（蓋著的也算），距離不限、<b>什麼棋都能打</b>；不吃子時只能走一格，也不能直接吃旁邊的棋。</li>
+      <li>蓋著的棋不能吃，要等它翻開。</li>
+      <li><b>吃光對方的棋</b>，或讓對方<b>沒有棋可走</b>就贏了。</li>
+      <li>雙方連續 50 步都沒有翻棋、也沒有吃子，或同一局面重複三次，算和局。</li>
+    </ul>
+    <p class="tip">💡 點蓋著的棋就是翻開它。點自己的棋子會浮起來，墨綠小點是可以走的地方，朱紅圈是可以吃的子。按「🎴 暗子」可以看還有哪些棋子沒翻開。</p>
+  </div>
+</div>
+
+<div class="modal" id="pool" hidden>
+  <div class="card">
+    <button class="x" id="poolClose" type="button" aria-label="關閉">✕</button>
+    <h2>🎴 還沒翻開的棋子</h2>
+    <div class="pool" id="poolList"></div>
+    <p class="tip" style="margin-top:12px">算算看翻到大子、小子的機會有多少，再決定要不要翻。</p>
+  </div>
+</div>
+
+<div class="modal" id="record" hidden>
+  <div class="card">
+    <button class="x" id="recClose" type="button" aria-label="關閉">✕</button>
+    <h2>📜 棋譜</h2>
+    <ol class="reclist" id="recList"></ol>
+    <button class="go alt" id="resign" type="button">🏳️ 認輸</button>
+  </div>
+</div>
+
+<div class="modal" id="result" hidden>
+  <div class="card">
+    <h2 id="resTitle"></h2>
+    <p id="resSub"></p>
+    <div class="btns"><button class="go" id="again" type="button">再下一局</button><button class="go alt" id="toMenu" type="button">換模式</button></div>
+  </div>
+</div>
+
+<div id="loading"><div class="ld-seal">暗</div><div class="lt">研墨洗牌中…</div><div class="lbar"><i id="loadbar"></i></div></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

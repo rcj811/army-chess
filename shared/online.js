@@ -1,4 +1,4 @@
-// 線上房間（西瓜棋、山水象棋共用）
+// 線上房間（西瓜棋、山水象棋、暗棋共用）
 // 房號＋密碼，或直接點分享連結進房。房主的裝置負責驗證每一步，雙方畫面同步。
 // 底層沿用陸軍棋的房間程式（src/net.js），資料庫規則相同。
 import { firebaseTransport, broadcastTransport, Room, currentUser, googleSignIn } from '../src/net.js';
@@ -57,7 +57,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
  * o = {
  *   game, title, version,
  *   sides: [{ c, name, color }, { c, name, color }]   // 第一個是先手
- *   newGame(), play(g, from, to), replay(moves), other(c),
+ *   newGame(gid), play(g, from, to), replay(moves, gid), other(c),   // gid：這局的編號（暗棋拿來當洗牌種子）
  *   getNick(), setNick(n),
  *   onState(st, myColor)   // 收到最新局面（雙方都會收到，包含自己剛走的）
  *   onLeave()              // 離開房間
@@ -340,21 +340,21 @@ export function createOnline(o) {
     const hostFirst = side === 'first' ? true : side === 'second' ? false : Math.random() < 0.5;
     const [a, b] = [o.sides[0].c, o.sides[1].c];
     full = { gid: Date.now(), colors: { [r.uid]: hostFirst ? a : b, [guest.uid]: hostFirst ? b : a }, names: { [hostFirst ? a : b]: r.name, [hostFirst ? b : a]: guest.name }, moves: [], over: null, seq: 0 };
-    hg = o.newGame();
+    hg = o.newGame(full.gid);
     try { await write(); await r.setStatus('playing'); r.markOver(false); flushEarly(); }
     catch (e) { console.error(e); full = null; hg = null; busy('olStart', false, '▶ 開始對戰'); err('開始失敗：' + (e.code || e.message || e) + '，請再按一次'); }
   }
   function flushEarly() { const q = early; early = []; for (const [u, a] of q) handle(u, a); }
   async function resumeHost() {
     const s = await room.readHostState();
-    if (s && s.gid) { full = s; hg = o.replay((s.moves || []).map(([from, to]) => ({ from, to }))); await write(); flushEarly(); }
+    if (s && s.gid) { full = s; hg = o.replay((s.moves || []).map(([from, to]) => ({ from, to })), s.gid); await write(); flushEarly(); }
     else { early = []; await room.setStatus('lobby'); }
   }
   function rematchHost() {
     const c = {}; for (const [u, v] of Object.entries(full.colors)) c[u] = o.other(v);
     const names = {}; for (const [u, v] of Object.entries(c)) names[v] = (room.members[u] && room.members[u].name) || full.names[o.other(v)] || '';
     full = { gid: Date.now(), colors: c, names, moves: [], over: null, seq: full.seq };
-    hg = o.newGame(); room.markOver(false); return write();
+    hg = o.newGame(full.gid); room.markOver(false); return write();
   }
   function handle(uid, a) {
     if (!a) return;

@@ -70,6 +70,23 @@ let xqHtml = readFileSync('dist-portal/xiangqi/index.html', 'utf8');
 xqHtml = xqHtml.replace('src="app.js"', `src="${xqApp}"`).replace('href="style.css"', `href="style.css?v=${xqApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
 writeFileSync('dist-portal/xiangqi/index.html', xqHtml);
 console.log('山水象棋', xqApp, XQ_WORKER);
+// 山水暗棋 /banqi/（字型、山水畫筆、布景沿用山水象棋）
+cpSync('banqi/public', 'dist-portal/banqi', { recursive: true });
+const qw = await esbuild.build({
+  entryPoints: { aiworker: 'banqi/src/aiworker.js' }, bundle: true, format: 'esm', outdir: 'dist-portal/banqi', minify: true, target: ['es2020'],
+  entryNames: 'chunks/[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const BQ_WORKER = Object.keys(qw.metafile.outputs).find(f => /aiworker-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/banqi/', '');
+const qr = await esbuild.build({
+  define: { __VERSION__: JSON.stringify(VERSION), __AIWORKER__: JSON.stringify(BQ_WORKER) },
+  entryPoints: { app: 'banqi/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/banqi',
+  minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const bqApp = Object.keys(qr.metafile.outputs).find(f => /banqi\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/banqi/', '');
+let bqHtml = readFileSync('dist-portal/banqi/index.html', 'utf8');
+bqHtml = bqHtml.replace('src="app.js"', `src="${bqApp}"`).replace('href="style.css"', `href="style.css?v=${bqApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
+writeFileSync('dist-portal/banqi/index.html', bqHtml);
+console.log('山水暗棋', bqApp, BQ_WORKER);
 // 方塊領地 /blocks/
 cpSync('blocks/public', 'dist-portal/blocks', { recursive: true });
 const bw = await esbuild.build({

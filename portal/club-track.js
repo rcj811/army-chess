@@ -6,7 +6,7 @@
 //   feedback/{id} 留言：{ uid, name, nick, g, kind（suggest/bug/other）, rating?, text, ver, dev, t }
 //   errors/{id}   程式錯誤：{ uid, g, ver, msg, stack, where, dev, ua, t }
 export const GAME_NAMES = {
-  army: '陸軍棋', monopoly: '台灣大富翁', watermelon: '西瓜棋', xiangqi: '山水象棋', blocks: '方塊領地',
+  army: '陸軍棋', monopoly: '台灣大富翁', watermelon: '西瓜棋', xiangqi: '山水象棋', banqi: '山水暗棋', blocks: '方塊領地',
   armor: '飛狼突擊隊', bingo: '夜市賓果', mahjong: '台灣麻將', wild: '變色大戰', sevens: '排7接龍', rampage: '怪獸拆樓', portal: '大廳',
 };
 export const KINDS = { suggest: '👍 建議', bug: '🐞 問題回報', other: '💬 其他' };

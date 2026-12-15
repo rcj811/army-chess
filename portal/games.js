@@ -67,6 +67,13 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-09',
   },
   {
+    id: 'banqi', name: '山水暗棋', sub: '翻棋 3D', icon: '🎴',
+    desc: '三十二顆棋子全部蓋著，翻開才知道是誰！大吃小、兵剋帥、炮翻山，在同一座水墨湖心水榭裡跟電腦或好友鬥智鬥運氣。',
+    url: 'banqi/', img: 'img/banqi.webp', color: '#8a5a2b',
+    cat: ['strategy', 'family'], players: '2 人', time: '10～25 分', modes: ['電腦對手', '線上房間', '3D 立體', '翻棋'],
+    badge: '新遊戲', added: '2026-12-15',
+  },
+  {
     id: 'blocks', name: '方塊領地', sub: '方塊搶地盤', icon: '🧱',
     desc: '用 21 種俄羅斯方塊形狀搶地盤！同色只能角碰角，堵住對手、放下最多格的人獲勝。雙人或四人大混戰。',
     url: 'blocks/', img: 'img/blocks.webp', color: '#3d8bff',
