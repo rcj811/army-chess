@@ -69,3 +69,5 @@ table.tai{width:100%;border-collapse:collapse;font-size:15px}table.tai td{paddin
 @media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}.home{align-content:start}.zs{gap:6px}}
 @media (max-width:460px){.zs{grid-template-columns:repeat(4,minmax(0,1fr))}.who{flex-wrap:wrap}.who .hear{margin:0;width:100%;justify-content:flex-start}.seg button{padding:8px 6px;font-size:14px}.home header p{display:none}.home h1{flex:1}.who .hear button{padding:6px 9px;font-size:13px}.row>label{width:100%}.seats{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){.plate.ting{animation:none}.a-hu{animation:none}}
+
+/* 咪牌把手放在先打開的那一邊 */#squeeze[data-dir=u] .cover i{top:auto;bottom:5%}#squeeze[data-dir=r] .cover i,#squeeze[data-dir=l] .cover i{top:50%;left:5%;width:1.4%;min-width:4px;height:34%;margin:-17% 0 0 0}#squeeze[data-dir=l] .cover i{left:auto;right:5%}
