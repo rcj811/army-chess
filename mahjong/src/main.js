@@ -139,14 +139,14 @@ function myTiles() {
   return out;
 }
 function hand(mode = '') {
-  if (!view) return; if (tb.fitHand(17 - view.melds[view.you].length * 3)) sizeHand(); const l = myTiles(), can = canPlay(), o = view.opt, decl = view.ting[view.you]; if (sel && !l.some(t => t.key === sel)) sel = null;
+  if (!view) return; if (tb.fitHand(17)) sizeHand(); /* 固定照 17 張的大小，吃碰槓後牌不會變大 */ const l = myTiles(), can = canPlay(), o = view.opt, decl = view.ting[view.you]; if (sel && !l.some(t => t.key === sel)) sel = null;
   l.forEach((t, i) => { t.up = t.key === sel; t.hov = i === hov && can; t.dim = can && ((tingMode && !o.ting.includes(t.k)) || (decl && !t.drawn)); if (hints && hints.a === 'discard' && can && t.k === hints.k && !l.slice(0, i).some(q => q.k === t.k)) t.gold = true; if (mode === 'deal') { t.from = 'deal'; t.delay = t.drawn ? 1.5 : Math.floor(i / 4) * 0.22 + 0.3; } else if (mode === 'draw' && t.drawn) t.from = 'draw'; if (view.claim && view.opt && !view.claim.mine && chiUse && chiUse.includes(t.k)) t.gold = true; });
   tb.showHand(l, mode === 'snap'); const s = l.find(t => t.key === sel), hk = s ? s.k : null; if (tb.hiK !== hk) tb.hilite(hk); tip(s);
 }
 let chiUse = null;
 // ---------- 咪牌：聽牌後每次摸牌先蓋著，慢慢推開 ----------
 // 不動手會自己開；用手指（滑鼠）往下推可以自己控制；點一下直接開
-let peek = null; const PEEK = 0.4;
+let peek = null; const PEEK = 1 / 3, HOLD = 0.5;
 function startPeek(v, drew) {
   if (peek || !drew || v.phase !== 'play' || v.turn !== v.you || v.drawn == null || v.drawn < 0 || v.seats[v.you].auto) return;
   if (!v.ting[v.you]) return; // 只有報聽之後才咪牌
@@ -163,20 +163,21 @@ function autoThrow(v, ms) { const key = v.gid + v.step; setTimeout(() => { if (v
 function peekFrame(dt) {
   const q = peek; if (!q) return; q.t += dt;
   if (q.done) { if (q.t > q.done) { const { v, win } = q; stopPeek(); hand('snap'); acts(); waitBox(); if (!win && v.ting[v.you]) autoThrow(v, 30); } return; }
-  // 慢慢開到約五分之二就見分曉：不是就馬上收掉打出，是就一口氣開到底
-  if (q.rush) q.p += dt * 4.5; else if (!q.drag) q.p += dt * 0.24;
-  if (!q.rush && q.p >= PEEK) { if (q.win) { q.rush = true; q.drag = null; } else { openPeek(); return; } }
+  // 慢慢開到三分之一停一下，再一口氣全開看牌
+  if (q.rush) q.p += dt * 4.5; else if (q.hold == null && !q.drag) q.p += dt * 0.2;
+  if (!q.rush && q.hold == null && q.p >= PEEK) { q.hold = q.t; q.p = PEEK; q.drag = null; }
+  if (!q.rush && q.hold != null && q.t - q.hold > HOLD) q.rush = true;
   if (!q.rush && q.t - q.beat > 0.42) { q.beat = q.t; A.play('tick', { vol: 0.9, rate: 0.55 }); }
   const sh = q.drag ? 0 : Math.sin(q.t * 31) * 0.25; $('squeeze').querySelector('.cover').style.transform = `translate(${sh}%,${Math.min(1.05, q.p) * 100}%)`;
   if (q.p >= 0.97) openPeek();
 }
 function openPeek() {
-  const q = peek; if (!q || q.done) return; q.drag = null; q.done = q.t + (q.win ? 0.9 : 0.28); if (q.win) $('squeeze').querySelector('.cover').style.transform = 'translateY(106%)'; $('squeeze').className = q.win ? 'hit' : 'miss';
+  const q = peek; if (!q || q.done) return; q.drag = null; q.done = q.t + (q.win ? 0.9 : 0.6); $('squeeze').querySelector('.cover').style.transform = 'translateY(106%)'; $('squeeze').className = q.win ? 'hit' : 'miss';
   $('squeeze').querySelector('p').innerHTML = q.win ? `中了！${NAMES[q.k]}，自摸！` : '不是！'; if (q.win) { A.playBig('slam', { vol: 0.8 }); A.play('win', { vol: 0.6 }); tb.shake = 1; } else A.play('place-2', { vol: 0.8 });
 }
 $('squeeze').addEventListener('pointerdown', e => { const q = peek; if (!q || q.done) return; const p = pt(e); q.drag = { y: p.y, p: q.p, t: performance.now() }; $('squeeze').setPointerCapture(e.pointerId); });
-$('squeeze').addEventListener('pointermove', e => { const q = peek; if (!q || !q.drag || q.done || q.rush) return; q.p = Math.max(0, Math.min(1, q.drag.p + (pt(e).y - q.drag.y) / (tb.h * 0.5))); });
-const peekUp = e => { const q = peek; if (!q || !q.drag) return; const d = q.drag; q.drag = null; if (!q.done && !q.rush && Math.abs(pt(e).y - d.y) < 8 && performance.now() - d.t < 350) { if (q.win) q.rush = true; else openPeek(); } };
+$('squeeze').addEventListener('pointermove', e => { const q = peek; if (!q || !q.drag || q.done || q.rush || q.hold != null) return; q.p = Math.max(0, Math.min(1, q.drag.p + (pt(e).y - q.drag.y) / (tb.h * 0.5))); });
+const peekUp = e => { const q = peek; if (!q || !q.drag) return; const d = q.drag; q.drag = null; if (!q.done && !q.rush && Math.abs(pt(e).y - d.y) < 8 && performance.now() - d.t < 350) q.rush = true; };
 $('squeeze').addEventListener('pointerup', peekUp); $('squeeze').addEventListener('pointercancel', () => { if (peek) peek.drag = null; });
 // 自己按了託管：電腦一直幫你打，直到再按一次
 const managed = () => !!view && view.seats[view.you].auto === 1;
