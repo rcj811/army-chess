@@ -8,6 +8,7 @@ import { takeClubData, CLUB_URL } from './club.js';
 import { sfx, unlock, setMusic, setSfx, audioPrefs, setMusicVolume, setSfxVolume, setTrack, setMood, previewTrack, currentTrack, TRACKS } from './audio.js';
 import { nickAvatar } from '../portal/avatar.js';
 import { joinClub } from '../shared/club-gate-game.js';
+import { offerShare } from '../portal/club-share.js';
 document.addEventListener('pointerdown', () => unlock(), { capture: true });
 document.addEventListener('click', e => { if (e.target.closest('button')) sfx.click(); }, { capture: true });
 
@@ -744,6 +745,7 @@ function gameOver(v) {
   setMood(draw ? 'calm' : 'home');
   setTimeout(() => (won ? sfx.victory() : draw ? sfx.tie() : (G.viewer === 'all' || G.hotseat ? sfx.victory() : sfx.defeat())), 600);
   recordGameEnd(v);
+  if (G.viewer !== 'all') { try { offerShare('army', { mode: G.mode === 'online-game' ? 'online' : 'ai', won, draw, moves: v.ply }, 2600); } catch (e) { console.warn(e); } }
   const title = draw ? '和棋' : G.viewer === 'all' || G.hotseat ? `${v.players[v.winner].name} 獲勝！` : won ? '你贏了！' : '你輸了';
   const host = G.mode === 'local' || (G.room && G.room.isHost);
   setTimeout(() => {

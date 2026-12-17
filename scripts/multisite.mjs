@@ -11,7 +11,8 @@ cfg.hosting = [
     headers: [
       { source: '**', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
       { source: '.well-known/assetlinks.json', headers: [{ key: 'Content-Type', value: 'application/json' }] },
-      { source: 'img/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
+      { source: '{club-share,club-track}.js', headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }] },   // 大富翁（別的網站）玩完要載入分享卡
+      { source: 'img/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }, { key: 'Access-Control-Allow-Origin', value: '*' }] },   // 陸軍棋（別的網站）做 IG 戰績圖要讀封面
       { source: 'watermelon/models/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
       { source: 'watermelon/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'watermelon/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },

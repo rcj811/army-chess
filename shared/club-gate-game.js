@@ -6,6 +6,7 @@ import { clubGate } from '../portal/club-gate.js';
 import { clubTrack, feedbackTab, GAME_NAMES } from '../portal/club-track.js';
 import { checkEntry, toLobby, sameSite } from '../portal/club-entry.js';
 import { autoFullscreen } from '../portal/club-fullscreen.js';
+import { offerShare, offerShareRound, hideShare } from '../portal/club-share.js';
 
 const LOCAL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('net') === 'local';
 // 一載入就檢查：不是從大廳進來的，直接送回大廳
@@ -56,11 +57,24 @@ export function joinClub(g, ver, { back = 'https://rcj-boardgame-club.web.app/',
     ? { ready, push: async (p, v) => { console.info('[紀錄]', p, v); return 'local' + Math.random().toString(36).slice(2, 7); }, update: async (p, v) => console.info('[紀錄]', p, v), now: () => Date.now() }
     : { ready, push: async (p, v) => (await c).io.push(p, v), update: async (p, v) => (await c).io.update(p, v), now: () => Date.now() };
   const T = clubTrack(io, g, ver);
+  withShare(T, g);
   if (LOCAL) ready.then(() => { /* 本機測試沒有登入，送留言時用假使用者 */ });
   c.then(x => { if (x) clubGate(x.io, { uid: x.u.uid, back }); });
   if (tab) {
     const add = () => feedbackTab(T, { gameName: GAME_NAMES[g] || '', getNick, where, side, top });
     if (document.body) add(); else addEventListener('DOMContentLoaded', add);
   }
+  return T;
+}
+
+// 遊戲玩完跳出「邀朋友一起來玩」分享卡：整局結束都跳；一回合結束（麻將、變色大戰、賓果）有贏才跳
+export function withShare(T, g) {
+  if (!T || T.__share) return T;
+  const end0 = T.end.bind(T), round0 = T.round.bind(T), start0 = T.start.bind(T);
+  let inEnd = false;
+  T.end = (info, key) => { inEnd = true; try { offerShare(g, info || {}); return end0(info, key); } finally { inEnd = false; } };
+  T.round = (info, key) => { if (!inEnd) offerShareRound(g, info || {}); return round0(info, key); };
+  T.start = info => { hideShare(); return start0(info); };
+  T.__share = true;
   return T;
 }
