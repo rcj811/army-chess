@@ -186,3 +186,17 @@ body.locked .gate-logo{display:block;text-align:center;font-weight:900;font-size
 .gate-logo span{display:block;font-size:54px;line-height:1.1}
 .gate-logo small{display:block;font-size:14px;letter-spacing:0;color:#6b4a22;font-weight:700;margin-top:6px;text-shadow:none}
 body.locked .toasts,body.locked #confetti{z-index:950}
+
+/* ===== 贊助：桌上的小費罐 ===== */
+.tipjar{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--paper);
+  border:3px solid var(--red);border-radius:16px;padding:8px 18px 8px 10px;text-align:left;
+  box-shadow:inset 0 0 0 3px #fff,0 5px 0 #7a1d18,var(--shadow);transform:rotate(-1.5deg);transition:transform .15s}
+.tipjar:hover{transform:rotate(0deg) translateY(-2px)}
+.tipjar:active{transform:translateY(3px);box-shadow:inset 0 0 0 3px #fff,0 2px 0 #7a1d18}
+.tj-cup{width:44px;height:44px;flex:none;display:grid;place-items:center;font-size:26px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff3c4,#ffd166);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15);animation:sip 2.6s ease-in-out infinite}
+@keyframes sip{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-12deg)}86%{transform:rotate(10deg)}}
+.tj-txt b{display:block;font-size:17px;font-weight:900;color:var(--red);line-height:1.2}
+.tj-txt small{display:block;font-size:12.5px;font-weight:700;color:var(--muted)}
+.sponsorlink{color:var(--gold);font-weight:700;text-decoration:none}
+.sponsorlink:hover{text-decoration:underline}
