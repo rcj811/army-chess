@@ -83,9 +83,24 @@ function hud() {
 }
 function say(text, tone = '') { const b = $('bubble'); b.textContent = text; b.className = 'bubble show ' + tone; }
 const toneOf = pl => (g.color[pl] === RED ? 'r' : g.color[pl] === BLACK ? 'b' : '');
+// 輪到自己時，畫面正中間蓋一個大印「該你了！」（同一步只提醒一次）
+let calledKey = '';
+function callTurn(pl) {
+  const key = gen + ':' + (ON() ? netGid : '') + ':' + g.history.length;
+  if (key === calledKey) return;
+  calledKey = key;
+  const el = $('yourTurn'), col = g.color[pl];
+  el.className = 'yourturn ' + (col === RED ? 'r' : col === BLACK ? 'b' : 'n');
+  el.querySelector('.yt-sub').textContent = !col ? '點一顆棋子翻開，翻到什麼顏色就執什麼' : `你是${COLOR_NAME[col]}・翻一顆，或走、吃一步`;
+  el.hidden = false; void el.offsetWidth; el.classList.add('show');
+  clearTimeout(callTurn.t); callTurn.t = setTimeout(() => { el.classList.remove('show'); setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; }, 400); }, 1900);
+  try { sfx.start(); } catch { /* 沒聲音也沒關係 */ }
+  try { if (navigator.vibrate) navigator.vibrate([60, 60, 120]); } catch { /* 不支援震動 */ }
+}
 function turnText() {
   if (g.over) return;
   const pl = g.turn;
+  if (!isAI(pl) && myTurn() && cfg.mode !== 'watch') callTurn(pl);
   if (isAI(pl)) say(`${colName(pl)}（${who(pl)}）思考中…`, toneOf(pl));
   else if (ON() && pl !== online.myColor) say(`等 ${online.nameOf(pl) || '對手'} 下棋…${online.oppOnline() ? '' : '（對方斷線中）'}`, toneOf(pl));
   else if (!g.color[pl]) say('輪到你：點一顆棋子翻開，翻到什麼顏色就執什麼', toneOf(pl));

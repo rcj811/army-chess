@@ -142,3 +142,21 @@ button { font: inherit; cursor: pointer; color: inherit; }
 @media (max-width: 440px) { .top .player { max-width: none; } .logo { font-size: 17px; letter-spacing: 0; } .moves { max-width: 30vw; } .who { font-size: 13px; } }
 .caps i.more { width: auto; padding: 0 3px; border-radius: 7px; background: #d9c39a; color: #5a4a35; }
 .caps { max-height: 32px; overflow: hidden; }
+
+/* 輪到你：正中間蓋大印 */
+.yourturn { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none; }
+.yourturn[hidden] { display: none; }
+.yt-seal { font-family: 'BQKai', 'XQKai', serif; font-weight: 700; font-size: clamp(54px, 15vmin, 132px); line-height: 1; letter-spacing: .08em;
+  color: #fff8ec; padding: .22em .42em .26em .5em; border-radius: .16em; background: var(--zhu, #b3241c);
+  box-shadow: 0 0 0 .06em #fff8ec inset, 0 0 0 .1em var(--zhu, #b3241c) inset, 0 12px 40px rgba(40,20,10,.35);
+  transform: rotate(-5deg) scale(2.2); opacity: 0; filter: blur(2px); }
+.yourturn.b .yt-seal { background: #1c1a17; box-shadow: 0 0 0 .06em #fff8ec inset, 0 0 0 .1em #1c1a17 inset, 0 12px 40px rgba(20,15,10,.4); }
+.yourturn.n .yt-seal { background: #8a5a2b; box-shadow: 0 0 0 .06em #fff8ec inset, 0 0 0 .1em #8a5a2b inset, 0 12px 40px rgba(40,25,10,.35); }
+.yt-sub { font-family: 'BQKai', 'XQKai', serif; font-size: clamp(15px, 3.4vmin, 22px); color: #3a2c1c; background: rgba(250,244,230,.94); padding: 6px 16px; border-radius: 20px;
+  box-shadow: 0 4px 14px rgba(40,30,15,.2); opacity: 0; transform: translateY(10px); max-width: 88vw; text-align: center; }
+.yourturn.show .yt-seal { animation: ytStamp .5s cubic-bezier(.2,1.4,.4,1) forwards; }
+.yourturn.show .yt-sub { animation: ytSub .4s .25s ease-out forwards; }
+.yourturn:not(.show) .yt-seal, .yourturn:not(.show) .yt-sub { transition: opacity .35s; opacity: 0; }
+@keyframes ytStamp { 0% { transform: rotate(-5deg) scale(2.2); opacity: 0; filter: blur(2px); } 60% { transform: rotate(-5deg) scale(.94); opacity: 1; filter: none; } 100% { transform: rotate(-5deg) scale(1); opacity: 1; filter: none; } }
+@keyframes ytSub { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .yourturn.show .yt-seal { animation: none; opacity: 1; transform: rotate(-5deg); filter: none; } .yourturn.show .yt-sub { animation: none; opacity: 1; transform: none; } }
