@@ -11,6 +11,7 @@ async function loadConfig() {
   throw new Error('找不到 Firebase 設定');
 }
 
+import { blockInApp, popupFailed, IN_APP_ERROR } from '../portal/inapp.js';
 // ---------- Firebase 傳輸層 ----------
 let fbPromise = null;
 export function getFirebase() {
@@ -36,11 +37,11 @@ export async function currentUser() {
 export async function googleSignIn(idToken) {
   const { a, auth } = await getFirebase();
   if (idToken) return (await auth.signInWithCredential(a, auth.GoogleAuthProvider.credential(idToken))).user;
+  if (blockInApp()) throw IN_APP_ERROR();
   const p = new auth.GoogleAuthProvider();
   try { return (await auth.signInWithPopup(a, p)).user; }
   catch (e) {
-    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) { await auth.signInWithRedirect(a, p); return null; }
-    throw e;
+    throw popupFailed(e);
   }
 }
 export async function firebaseTransport() {

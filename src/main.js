@@ -4,6 +4,8 @@ import * as R from './rules.js';
 import { aiAction, aiSetup, LEVELS, mirror } from './ai.js';
 import { Room, firebaseTransport, broadcastTransport } from './net.js';
 import { initCloud } from './cloud.js';
+import { inAppName, escapeLine, LOGIN_MSG } from '../portal/inapp.js';
+escapeLine();
 import { takeClubData, CLUB_URL } from './club.js';
 import { sfx, unlock, setMusic, setSfx, audioPrefs, setMusicVolume, setSfxVolume, setTrack, setMood, previewTrack, currentTrack, TRACKS } from './audio.js';
 import { nickAvatar } from '../portal/avatar.js';
@@ -138,7 +140,7 @@ function recordLoginOnce() {
   try { if (sessionStorage.getItem('ac_login_rec') === G.cloud.user.uid) return; sessionStorage.setItem('ac_login_rec', G.cloud.user.uid); } catch { /* 無法存取 */ }
   G.cloud.recordLogin(store.get('name', '')).catch(e => console.warn('recordLogin', e));
 }
-const inApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+const inApp = !!inAppName();
 function on(id, fn) { const el = document.getElementById(id); if (el) el.onclick = fn; }
 
 // ======================= 登入 =======================
@@ -163,7 +165,7 @@ function showLogin(rejoin) {
       recordLoginOnce(); route(rejoin);
     } catch (e) {
       console.error(e); b.disabled = false;
-      const m = { 'auth/popup-closed-by-user': '登入視窗被關掉了，請再試一次', 'auth/network-request-failed': '網路連線失敗，請再試一次', 'auth/operation-not-allowed': '伺服器還沒開啟 Google 登入，請通知管理員', 'auth/unauthorized-domain': '這個網址還沒被允許登入，請通知管理員' }[e.code];
+      const m = { ...LOGIN_MSG, 'auth/popup-closed-by-user': '登入視窗被關掉了，請再試一次', 'auth/network-request-failed': '網路連線失敗，請再試一次', 'auth/operation-not-allowed': '伺服器還沒開啟 Google 登入，請通知管理員', 'auth/unauthorized-domain': '這個網址還沒被允許登入，請通知管理員' }[e.code];
       document.getElementById('err').textContent = m || ('登入失敗：' + (e.code || e.message || e));
     }
   });

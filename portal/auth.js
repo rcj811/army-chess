@@ -2,6 +2,7 @@
 // 其他網站的遊戲（大富翁、陸軍棋）在遊戲裡自己按一次 Google 登入。
 // 安全：登入憑證、Email 一律不放進網址交給別的網站（會被當成釣魚手法）。
 // 網址加 ?net=local 時用假登入（本機測試）。
+import { blockInApp, popupFailed, IN_APP_ERROR } from './inapp.js';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.5/';
 const LOCAL = new URLSearchParams(location.search).get('net') === 'local';
 let fb = null;        // { auth, a }
@@ -26,6 +27,7 @@ export async function initAuth() {
 const toUser = u => (u ? { uid: u.uid, name: u.displayName || (u.email || '').split('@')[0] || '玩家', email: u.email || '', photo: u.photoURL || '' } : null);
 // 跳出 Google 登入視窗（一定要在使用者點擊時呼叫）
 export async function signIn() {
+  if (blockInApp()) throw IN_APP_ERROR();
   if (LOCAL) {
     const n = Math.random().toString(36).slice(2, 6);
     const u = { uid: 'club_' + n, name: '測試玩家 ' + n, email: n + '@example.com', photo: '' };
@@ -36,8 +38,7 @@ export async function signIn() {
   const p = new auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   try { await auth.signInWithPopup(a, p); }
   catch (e) {
-    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) { await auth.signInWithRedirect(a, p); return null; }
-    throw e;
+    throw popupFailed(e);
   }
   return toUser(a.currentUser);
 }

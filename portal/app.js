@@ -4,6 +4,8 @@ import { initAuth, signIn, signOut, gameUrl, clubIO } from './auth.js';
 import { clubGate, countOnline, maxOf, DEFAULT_MAX } from './club-gate.js';
 import { clubTrack } from './club-track.js';
 import { nickAvatar } from './avatar.js';
+import { inAppName, escapeLine, showOpenOutside, LOGIN_MSG } from './inapp.js';
+escapeLine();
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -70,15 +72,16 @@ const NICK_A = ['快樂', '無敵', '神算', '閃電', '幸運', '飛天', '雷
 const NICK_B = ['玩家', '棋王', '大富翁', '司令', '骰子王', '小兵', '軍師', '冠軍', '高手', '旅人'];
 const avHTML = n => { const a = nickAvatar(n); return `<span class="av nickav${[...a.text].length > 1 ? ' two' : ''}" style="background:${a.color}" title="${esc(n)}">${esc(a.text)}</span>`; };
 const getNick = () => store.get('nick', '') || '';
-const inApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+const inApp = !!inAppName();
 function drawPlayer(err = '') {
   const el = $('player');
   if (!user) {
     el.innerHTML = `<div class="gate-logo"><span>🎲</span>桌遊俱樂部<small>${NEXT ? '登入後就會帶你進入遊戲' : '請先登入，才能進入大廳'}</small></div><div class="pl-hi"><b>🎟️ 會員登入</b><span>在這裡用 Google 登入一次，進每一款遊戲都會自動登入，不用再登入。</span></div>
       <p class="pl-note">登入只用來記錄你玩過幾局和留言，不會公開你的 Email。</p>
       <button class="btn gbtn" id="glogin" type="button"><span class="g">G</span> 使用 Google 帳號登入</button>
-      ${inApp ? '<div class="pl-err">你現在是在 LINE／Facebook 等 App 裡面開啟，Google 不允許在這裡登入。請點右上角選單，選「用預設瀏覽器開啟」再登入。</div>' : ''}
+      ${inApp ? '<div class="pl-err">你現在是在「${esc(inAppName())}」App 裡面開啟，Google 不允許在這裡登入。請按上面按鈕改用 Safari／Chrome 開啟。</div>' : ''}
       <div class="pl-err" id="plerr">${err}</div>`;
+    if (inApp) setTimeout(showOpenOutside, 300);
     $('glogin').onclick = async () => {
       const b = $('glogin'); b.disabled = true; blip(700);
       try {
@@ -90,7 +93,7 @@ function drawPlayer(err = '') {
         const r = $('player').getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + 30);
       } catch (e) {
         console.error(e); b.disabled = false;
-        const m = { 'auth/popup-closed-by-user': '登入視窗被關掉了，請再試一次', 'auth/network-request-failed': '網路連線失敗，請再試一次', 'auth/unauthorized-domain': '這個網址還沒被允許登入，請通知管理員（Firebase 授權網域）', 'auth/operation-not-allowed': '伺服器還沒開啟 Google 登入，請通知管理員' }[e.code];
+        const m = { ...LOGIN_MSG, 'auth/popup-closed-by-user': '登入視窗被關掉了，請再試一次', 'auth/network-request-failed': '網路連線失敗，請再試一次', 'auth/unauthorized-domain': '這個網址還沒被允許登入，請通知管理員（Firebase 授權網域）', 'auth/operation-not-allowed': '伺服器還沒開啟 Google 登入，請通知管理員' }[e.code];
         $('plerr').textContent = m || '登入失敗：' + (e.code || e.message || e);
       }
     };

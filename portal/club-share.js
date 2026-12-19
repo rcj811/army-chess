@@ -80,6 +80,7 @@ function shareUrl() {
   const u = new URL(LOBBY);
   u.searchParams.set('next', next);
   u.searchParams.set('from', 'share');
+  u.searchParams.set('openExternalBrowser', '1');   // 從 LINE 點開時直接改用手機瀏覽器（才能登入）
   return u.toString();
 }
 const LV = { easy: '簡單', beginner: '入門', normal: '普通', medium: '普通', hard: '困難', expert: '高手', master: '大師', pro: '高手' };

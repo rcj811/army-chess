@@ -148,7 +148,7 @@ export function createOnline(o) {
         if (invite) { try { sessionStorage.setItem('ol_invite', JSON.stringify(invite)); } catch { /* 無法存取 */ } }
         const u = await googleSignIn();
         if (u) { if (!o.getNick() && u.displayName) o.setNick(u.displayName.slice(0, 12)); invite ? joinScreen(invite.code, invite.pw, true) : open(); }
-      } catch (e) { err('登入失敗：' + (e.code || e.message || e)); }
+      } catch (e) { err(/^(club\/|auth\/popup-blocked)/.test(e.code || '') ? e.message : '登入失敗：' + (e.code || e.message || e)); }
     };
   }
 
