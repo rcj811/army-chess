@@ -74,10 +74,12 @@ function winInfo(st, s, k, self, extra = {}) {
   const first = untouched ? (self ? (s === st.dealer ? 'tian' : 'di') : 'ren') : null;
   return score({ hand, melds: st.melds[s], flowers: st.flowers[s], win: k, self, seatWind: seatWind(st, s), roundWind: st.round, kong: st.kong, last: left(st) === 0, first: st.kong ? null : first, ting: st.ting[s], ...extra });
 }
+// 必須先報聽才能胡；開局還沒動過（天胡、地胡、人胡）例外
+const mayWin = (st, s) => !!st.ting[s] || (!st.called && st.acted[s] === 0);
 export function turnOptions(st, s) {
   if (st.phase !== 'play' || st.turn !== s) return null;
   const o = { discard: true, zimo: false, ankan: [], kakan: [], ting: [] };
-  if (st.drawn != null && winInfo(st, s, st.drawn, true)) o.zimo = true;
+  if (st.drawn != null && winInfo(st, s, st.drawn, true)) { if (mayWin(st, s)) o.zimo = true; else o.noTing = true; }
   if (st.ting[s]) { o.only = st.drawn; return o; }
   if (st.drawn != null && left(st) > 0) {
     const c = counts([...st.hands[s], st.drawn]);
@@ -90,7 +92,7 @@ export function turnOptions(st, s) {
 }
 function claimOptions(st, s, k, from, rob) {
   const o = {}; const c = counts(st.hands[s]);
-  if (!st.passHu[s] && winInfo(st, s, k, false, { kong: false, rob })) o.hu = true;
+  if (!st.passHu[s] && mayWin(st, s) && winInfo(st, s, k, false, { kong: false, rob })) o.hu = true;
   if (rob || st.ting[s]) return o.hu ? o : null;
   if (left(st) > 0) {
     if (c[k] >= 2) o.pon = true;
