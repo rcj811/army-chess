@@ -186,6 +186,7 @@ function blocksButtons() {
 function build(g, info) {
   if (!document.getElementById('cshcss')) { const s = document.createElement('style'); s.id = 'cshcss'; s.textContent = CSS; document.head.appendChild(s); }
   if (!el) { el = document.createElement('div'); el.className = 'csh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '分享給朋友'); document.body.appendChild(el); }
+  if (!el.isConnected) document.body.appendChild(el);
   const text = shareText(g, info), url = shareUrl();
   const native = !!navigator.share;
   el.innerHTML = `<h4>${headline(g, info).replace(/[<>&]/g, '')}</h4>
@@ -222,6 +223,30 @@ function build(g, info) {
   if (blocksButtons()) el.classList.add('mini');
   el.classList.remove('csh-in'); void el.offsetWidth; el.classList.add('csh-in');
   shown = Date.now();
+  watchNewGame();
+}
+// 開始下一局就自動收起分享卡：記下結算畫面上有哪些按鈕（例如「再來一局」），
+// 只要其中有按鈕不見了（結算畫面關掉＝新的一局開始，連線房間由房主開局也一樣）就收起來
+function btnLabels() {
+  const s = new Set();
+  for (const e of document.querySelectorAll('button,a[href],[role=button]')) {
+    if (el.contains(e) || e.closest('.iab')) continue;
+    const q = e.getBoundingClientRect();
+    if (q.width < 4 || q.height < 4 || getComputedStyle(e).visibility === 'hidden') continue;
+    const t = (e.textContent || e.getAttribute('aria-label') || '').replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
+    if (t) s.add(t);
+  }
+  return s;
+}
+let watch = 0;
+function watchNewGame() {
+  clearInterval(watch);
+  const base = btnLabels();
+  watch = setInterval(() => {
+    if (!el || el.hidden) { clearInterval(watch); return; }
+    const now = btnLabels();
+    for (const t of base) if (!now.has(t)) { hideShare(); return; }
+  }, 600);
 }
 // 遊戲結束後跳出分享卡（稍等一下，先讓玩家看到結果）
 export function offerShare(g, info = {}, delay = 1600) {
@@ -236,4 +261,4 @@ export function offerShareRound(g, info = {}) {
   if (Date.now() - lastRound < 4 * 60000) return;
   lastRound = Date.now(); offerShare(g, info);
 }
-export function hideShare() { clearTimeout(timer); if (el) el.hidden = true; }
+export function hideShare() { clearTimeout(timer); clearInterval(watch); if (el) el.hidden = true; }
