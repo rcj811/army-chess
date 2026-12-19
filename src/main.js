@@ -10,6 +10,7 @@ import { takeClubData, CLUB_URL } from './club.js';
 import { sfx, unlock, setMusic, setSfx, audioPrefs, setMusicVolume, setSfxVolume, setTrack, setMood, previewTrack, currentTrack, TRACKS } from './audio.js';
 import { nickAvatar } from '../portal/avatar.js';
 import { joinClub } from '../shared/club-gate-game.js';
+import { yourTurn } from '../shared/your-turn.js';
 import { offerShare } from '../portal/club-share.js';
 document.addEventListener('pointerdown', () => unlock(), { capture: true });
 document.addEventListener('click', e => { if (e.target.closest('button')) sfx.click(); }, { capture: true });
@@ -360,6 +361,12 @@ function doApply(seat, a) {
 
 // ===== 畫面佇列：一個事件播完再播下一個；落後時直接跳 =====
 function enqueue(v, opt = {}) { G.queue.push({ v, opt }); pump(); }
+// 輪到你：畫面中間大大的提醒（同一步只跳一次；開戰時等「開戰！」橫幅先過）
+function callTurn() {
+  const v = G.view; const me = mySeatNow();
+  if (!v || v.phase !== 'play' || me < 0 || v.turn !== me || G.busy || G.waiting) return;
+  yourTurn({ sub: v.mode === 'flip' && !v.colorOf ? '點一顆蓋著的棋翻開' : v.mode === 'flip' ? '翻一顆，或走一步' : '選一顆自己的棋走一步', color: '#c8322b', key: `ac:${v.gid}:${v.seq}:${me}` });
+}
 async function pump() {
   if (G.busy) return; G.busy = true;
   try {
@@ -369,6 +376,7 @@ async function pump() {
     }
   } finally { G.busy = false; }
   afterIdle();
+  const v0 = G.view; setTimeout(() => { if (G.view === v0) callTurn(); }, v0 && v0.seq <= 1 ? 1500 : 250);
 }
 async function present(v, fast, opt) {
   const prev = G.view;
@@ -583,6 +591,7 @@ function render(animating = false) {
   const online = i => G.mode === 'online-game' && P[i].uid ? (G.room.isOnline(P[i].uid) ? '' : '<span class="off">📴 電腦代打</span>') : '';
   const chip = i => `<div class="pchip ${v.phase === 'play' && v.turn === i ? 'cur' : ''} ${i === me ? 'me' : ''}">${dot(v.colorOf ? v.colorOf[i] : -1)}<b>${esc(P[i].name)}</b>${cName(i) ? `<span class="small">${cName(i)}方</span>` : ''}${i === me ? '<span class="tagme">你</span>' : ''}${online(i)}</div>`;
   const turnMsg = v.phase === 'over' ? '對局結束' : v.phase === 'setup' ? '布陣中' : G.waiting ? '送出中…' : v.turn === me ? (v.mode === 'flip' && !v.colorOf ? '輪到你：翻一顆棋' : '輪到你') : `輪到 ${esc(P[v.turn].name)}${P[v.turn].ai ? '・思考中' : ''}`;
+  if (!G.busy && !animating) callTurn();
   const quietLeft = (v.settings.quietLimit || 60) - v.quiet;
   const sec = G.mode === 'online-game' && G.room.meta && G.room.meta.settings ? G.room.meta.settings.moveSec : 0;
   const hud = `<div class="hud">

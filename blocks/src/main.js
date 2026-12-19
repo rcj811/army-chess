@@ -5,6 +5,7 @@ import { drawBlock } from './draw.js';
 import { startBackground } from './bg.js';
 import { sfx, sound, startMusic } from './audio.js';
 import { createOnline } from '../../shared/online.js';
+import { yourTurn as bigTurn } from '../../shared/your-turn.js';
 import { joinClub } from '../../shared/club-gate-game.js';
 
 const $ = id => document.getElementById(id);
@@ -512,6 +513,7 @@ function yourTurn() {
   refreshStuck(); drawTray(); hud();
   sfx.turn();
   say(g.placed[g.turn] === 0 ? '輪到你！第一塊要蓋住 ★ 起點' : '輪到你了！挑一塊方塊 👇', 'me', 2200);
+  if (cfg.mode !== 'watch') bigTurn({ sub: g.placed[g.turn] === 0 ? '第一塊要蓋住 ★ 起點' : '挑一塊方塊放上去', color: '#2f6fe0', key: `bk:${gen}:${ON() ? netGid : 0}:${g.history.length}` });
 }
 function finish() {
   sel = null; busy = false; drawTray(); hud();

@@ -4,6 +4,7 @@ import { LEVELS } from './ai.js';
 import { Scene3D } from './scene.js';
 import { sfx, sound, startAmbience } from './audio.js';
 import { createOnline } from '../../shared/online.js';
+import { yourTurn } from '../../shared/your-turn.js';
 import { joinClub } from '../../shared/club-gate-game.js';
 
 const $ = id => document.getElementById(id);
@@ -85,7 +86,7 @@ function turnText() {
   const c = g.turn;
   if (isAI(c)) say(`${NAMES[c]}（${who(c)}）思考中…`, c === BLACK ? 'b' : 'w');
   else if (ON() && c !== online.myColor) say(`等 ${online.nameOf(c) || '對手'} 下棋…${online.oppOnline() ? '' : '（對方斷線中）'}`, c === BLACK ? 'b' : 'w');
-  else say(`輪到你了！點或拖你的${NAMES[c]}`, c === BLACK ? 'b' : 'w');
+  else { say(`輪到你了！點或拖你的${NAMES[c]}`, c === BLACK ? 'b' : 'w'); if (cfg.mode !== 'watch') yourTurn({ sub: `點或拖你的${NAMES[c]}`, color: c === BLACK ? '#2f2a24' : '#2e8b3a', key: `wm:${gen}:${ON() ? netGid : 0}:${g.history.length}` }); }
 }
 
 async function startGame() {

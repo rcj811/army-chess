@@ -4,6 +4,7 @@ import { LEVELS } from './ai.js';
 import { Scene3D } from './scene.js';
 import { sfx, sound, startAmbience } from './audio.js';
 import { createOnline } from '../../shared/online.js';
+import { yourTurn } from '../../shared/your-turn.js';
 import { joinClub } from '../../shared/club-gate-game.js';
 
 const $ = id => document.getElementById(id);
@@ -82,7 +83,7 @@ function turnText() {
   const chk = g.check ? '（被將軍！）' : '';
   if (isAI(c)) say(`${SIDE_NAME[c]}（${who(c)}）思考中…${chk}`, tone);
   else if (ON() && c !== online.myColor) say(`等 ${online.nameOf(c) || '對手'} 落子…${online.oppOnline() ? '' : '（對方斷線中）'}`, tone);
-  else say(g.check ? '被將軍了！快解將' : '輪到你了，請落子', g.check ? 'warn' : tone);
+  else { say(g.check ? '被將軍了！快解將' : '輪到你了，請落子', g.check ? 'warn' : tone); if (cfg.mode !== 'watch') yourTurn({ title: g.check ? '將軍！' : '該你了！', sub: g.check ? '被將軍了，快解將' : `你是${SIDE_NAME[c]}・請落子`, color: c === RED ? '#b3241c' : '#1c1a17', key: `xq:${gen}:${ON() ? netGid : 0}:${g.history.length}` }); }
 }
 
 async function startGame() {
