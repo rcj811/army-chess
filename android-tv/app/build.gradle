@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+// 夜市賓果・電視搖獎機（Android TV 版）。版本號由 GitHub Actions 帶入（每次建置自動 +1）
+def vCode = (System.getenv('APP_VERSION_CODE') ?: '1') as int
+def vName = System.getenv('APP_VERSION_NAME') ?: '1.0'
+
+android {
+    namespace 'com.rcj811.bingotv'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.rcj811.bingotv'
+        minSdk 23
+        targetSdk 34
+        versionCode vCode
+        versionName vName
+    }
+    signingConfigs {
+        release {
+            // 和手機版用同一把金鑰（GitHub Secrets），金鑰不放在 repo 裡
+            storeFile file(System.getenv('KS_FILE') ?: '../club.keystore')
+            storePassword System.getenv('KS_PASS') ?: 'boardgameclub'
+            keyAlias System.getenv('KS_ALIAS') ?: 'club'
+            keyPassword System.getenv('KS_PASS') ?: 'boardgameclub'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

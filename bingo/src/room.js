@@ -13,11 +13,11 @@ export class BgRoom {
   on(cb) { this.cbs.add(cb); }
   emit(w, x) { for (const c of this.cbs) c(w, x); }
 
-  static async create(t, name, cfg, { fill = false, hide = false } = {}) {
+  static async create(t, name, cfg, { fill = false, hide = false, tv = false } = {}) {
     BgRoom.sweep(t); let code = null;
     for (let i = 0; i < 20 && !code; i++) { const c = String(100000 + G.rnd(900000)); if ((await t.txn(`bglobby/${c}`, cur => (cur ? undefined : { h: t.uid, t: Date.now(), n: cfg.n, c: 1, name, hide, st: 'buy' }))).committed) code = c; }
     if (!code) throw new Error('建立房間失敗，請再試一次');
-    const r = new BgRoom(t, code, name); r.init = { cfg, fill }; r.hide = hide;
+    const r = new BgRoom(t, code, name); r.init = { cfg, fill }; r.hide = hide; r.tv = tv;
     await t.set(r.base + '/meta', { hostUid: t.uid, epoch: 1, hide });
     await r.enter(); return r;
   }
@@ -34,7 +34,7 @@ export class BgRoom {
 
   async enter() {
     const { t, base } = this, me = `${base}/members/${t.uid}`; this.joinAt = this.joinAt || Date.now(); this.enterAt = Date.now();
-    this.hello = () => (this.closed ? Promise.resolve() : t.update(me, { name: this.name, online: true, hb: t.stamp(), join: this.joinAt }));
+    this.hello = () => (this.closed ? Promise.resolve() : t.update(me, { name: this.name, online: true, hb: t.stamp(), join: this.joinAt, ...(this.tv ? { tv: true } : {}) }));
     await this.hello(); t.onDisconnectSet(me + '/online', false);
     this.subs.push(
       t.onConnected(c => { if (this.closed) return; this.connected = c; if (!c) this.downAt = this.downAt || Date.now(); else { this.downAt = 0; this.fresh(); t.onDisconnectSet(me + '/online', false); this.hello().catch(() => {}); } this.emit('conn'); }),
@@ -88,7 +88,7 @@ export class BgRoom {
     let s = null;
     if (!this.init) for (let i = 0; i < 5 && !s; i++) { try { s = await this.t.get(this.base + '/hostState'); if (!s) break; } catch { await new Promise(r => setTimeout(r, 400)); } }
     if (!this.isHost || this.meta.epoch !== ep || this.closed) return;
-    if (s) this.st = JSON.parse(s.json); else { this.st = G.newGame(this.init ? this.init.cfg : G.DEFAULT_CFG); this.st.fill = !!(this.init && this.init.fill); G.newRound(this.st); G.addHuman(this.st, this.uid, this.name); }
+    if (s) this.st = JSON.parse(s.json); else { this.st = G.newGame(this.init ? this.init.cfg : G.DEFAULT_CFG); this.st.fill = !!(this.init && this.init.fill); G.newRound(this.st); if (!this.tv) G.addHuman(this.st, this.uid, this.name); }
     this.init = null; this.since = Date.now(); this.pace = {}; this.flush(); if (this.unAct) this.unAct(); const done = new Set();
     this.unAct = this.t.onChildAdded(this.base + '/actions', (k, v) => { if (done.has(k)) return; done.add(k); if (v) this.action(v.uid, v.a); this.t.remove(`${this.base}/actions/${k}`).catch(() => {}); });
   }
@@ -105,7 +105,8 @@ export class BgRoom {
       // 還沒開始就離開：空出位子。已經買卡的人斷線：卡片照樣幫他對到這場結束
       if ((out && st.phase !== 'play') || (off && st.phase === 'buy' && !s.cards.length && now - this.pace['o' + s.id] > T.DROP)) { G.drop(st, s); ch = true; }
     }
-    for (const u of [this.uid, ...this.online()]) if (!st.seats.some(s => s.uid === u) && G.addHuman(st, u, this.members[u].name)) ch = true;
+    // 電視（搖獎機）只主持、不坐位子；別的裝置接手主持時也不會把電視排進座位
+    for (const u of [this.uid, ...this.online()]) if (!this.members[u].tv && !(u === this.uid && this.tv) && !st.seats.some(s => s.uid === u) && G.addHuman(st, u, this.members[u].name)) ch = true;
     if (G.fit(st)) ch = true;
     if (st.phase === 'buy') {
       for (const s of st.seats) if (s.ai && !s.cards.length) { const k = 'a' + st.round + '_' + s.id; this.pace[k] = this.pace[k] || now + T.AI * (0.25 + Math.random()); if (now > this.pace[k]) { G.aiBuy(st, s); ch = true; } }
@@ -126,6 +127,7 @@ export class BgRoom {
   ctl(o) {
     const st = this.st; if (!st) return;
     if (o.n) st.cfg.n = Math.max(G.MIN_N, G.humans(st).length, Math.min(G.MAX_N, o.n)); if (o.gap) st.cfg.gap = o.gap; if (o.fill != null) st.fill = o.fill; if (o.go) st.go = true;
+    if (o.next && st.phase === 'end') { G.newRound(st); this.pace = {}; this.since = Date.now(); }   // 電視搖獎機：直接開下一場
     if (o.kick) { const s = st.seats.find(x => x.id === o.kick); if (s && s.uid !== this.uid && !s.ai) { st.kick[s.uid] = 1; G.drop(st, s); } }
     G.fit(st); this.flush();
   }

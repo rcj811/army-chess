@@ -133,13 +133,16 @@ console.log('變色大戰', wdApp);
 cpSync('bingo/public', 'dist-portal/bingo', { recursive: true });
 const gr = await esbuild.build({
   define: { __VERSION__: JSON.stringify(VERSION) },
-  entryPoints: { app: 'bingo/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/bingo',
+  entryPoints: { app: 'bingo/src/main.js', tv: 'bingo/src/tv.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/bingo',
   minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
 });
 const bgApp = Object.keys(gr.metafile.outputs).find(f => /bingo\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/bingo/', '');
 let bgHtml = readFileSync('dist-portal/bingo/index.html', 'utf8');
 bgHtml = bgHtml.replace('src="app.js"', `src="${bgApp}"`).replace('href="style.css"', `href="style.css?v=${sh('git hash-object bingo/public/style.css').slice(0, 8)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
 writeFileSync('dist-portal/bingo/index.html', bgHtml);
+// 電視搖獎機 /bingo/tv.html（電視版 App 開這頁）
+const bgTv = Object.keys(gr.metafile.outputs).find(f => /bingo\/tv-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/bingo/', '');
+writeFileSync('dist-portal/bingo/tv.html', readFileSync('dist-portal/bingo/tv.html', 'utf8').replace('src="tv.js"', `src="${bgTv}"`).replace('href="style.css"', `href="style.css?v=${sh('git hash-object bingo/public/style.css').slice(0, 8)}"`).replace('href="tv.css"', `href="tv.css?v=${sh('git hash-object bingo/public/tv.css').slice(0, 8)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
 console.log('夜市賓果', bgApp);
 // 排7接龍 /sevens/
 cpSync('sevens/public', 'dist-portal/sevens', { recursive: true });

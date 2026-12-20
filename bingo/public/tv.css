@@ -1,0 +1,71 @@
+/* 夜市賓果・電視搖獎機：16:9 大螢幕，所有尺寸跟著螢幕高度縮放（1080p 時 1rem = 16px），坐在沙發上也看得清楚 */
+html{font-size:1.4815vh}
+body.tv{height:100vh;overflow:hidden;margin:0}
+body.tv::before{background:linear-gradient(90deg,#10060ad8,#10060a90 45%,#10060ae0),url(img/stall.webp) 50% 40%/cover var(--night)}
+#app{height:100vh;display:grid;grid-template:"h h" 5.5rem "l r" 1fr "c c" 6rem / 44% 1fr;gap:1rem 1.5rem;padding:1.5rem 2.5rem 1.25rem}
+.tvh{grid-area:h;display:flex;align-items:center;gap:2rem}
+.tvh h1{font-size:3.6rem;color:var(--bulb);text-shadow:0 .2rem 0 #7a1d14,0 0 1.5rem #ffb43066;white-space:nowrap}
+.tvh h1 small{font:700 1.5rem "Noto Sans TC",sans-serif;color:var(--text);margin-left:1rem;text-shadow:none;letter-spacing:.1em}
+.phase{flex:1;font-size:1.75rem;font-weight:700;color:var(--text)}
+.phase.off::after{content:"　網路不穩，重新連線中…";color:#ff8a7a}
+.tvh .pot{background:#2a0f14cc;border:.15rem solid #ffd25a66;border-radius:1rem;padding:.4rem 1.6rem;text-align:right;line-height:1.15}
+.tvh .pot small{display:block;font-size:1.1rem;color:var(--dim)}.tvh .pot b{font:400 2.6rem Bowlby,sans-serif;color:var(--bulb)}
+
+.left{grid-area:l;display:grid;grid-template-rows:1fr auto;gap:1rem;min-height:0}
+#slot{min-height:0;border-radius:1.5rem}
+.now{display:flex;align-items:center;gap:1.75rem;min-height:9.5rem;background:#1a0b0ecc;border-radius:1.25rem;padding:1rem 1.5rem}
+.now .idle{font-size:1.6rem;color:var(--dim)}
+.tball{--c:#1f6fd6;display:inline-grid;place-items:center;align-content:center;width:4rem;height:4rem;border-radius:50%;font:400 1.45rem/1 Bowlby,sans-serif;color:var(--ink);background:radial-gradient(circle at 50% 50%,#fffdf6 0 52%,var(--c) 54%);box-shadow:inset -.3rem -.4rem .6rem #0004,0 .2rem .4rem #0006}
+.tball i{font-style:normal;font-size:.55em;color:var(--c);margin-bottom:.1em}
+.now>.tball{width:8rem;height:8rem;font-size:3rem;flex:none;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+.last{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.last small{width:100%;font-size:1.15rem;color:var(--dim)}
+@keyframes pop{from{transform:scale(.4)}}
+
+.right{grid-area:r;display:grid;grid-template-rows:auto auto 1fr;gap:1.1rem;min-height:0}
+.join{display:flex;gap:1.5rem;align-items:center;background:#fffaf0;color:var(--ink);border-radius:1.25rem;padding:1rem 1.5rem}
+.qr{width:11rem;height:11rem;flex:none;background:#fff;border-radius:.6rem}.qr svg{width:100%;height:100%;display:block}
+.code small{display:block;font-size:1.35rem;font-weight:700;line-height:1.5}
+.code b{display:block;font:400 5rem/1.1 Bowlby,sans-serif;letter-spacing:.06em;color:var(--red)}
+.code span{font-size:1.35rem;font-weight:700;color:#5b4a3a}
+
+.tboard{display:grid;gap:.4rem;background:#1a0b0ecc;border-radius:1.25rem;padding:.9rem 1rem}
+.tboard .row{display:grid;grid-template-columns:2.6rem repeat(15,1fr);gap:.35rem;align-items:center}
+.tboard .row b{font:400 1.9rem Bowlby,sans-serif;color:var(--c);text-align:center}
+.tboard span{display:grid;place-items:center;height:2.6rem;border-radius:50%;font:700 1.25rem "Noto Sans TC",sans-serif;color:#ffffff40;background:#ffffff0d}
+.tboard span.on{color:var(--ink);background:#fff3d0;box-shadow:0 0 .5rem #ffd25a55}
+.tboard span.cur{background:var(--bulb);transform:scale(1.18);box-shadow:0 0 1.2rem #ffd25a;animation:glow 1s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 .4rem #ffd25a}}
+
+.tppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(13.5rem,1fr));gap:.6rem;align-content:start;overflow:hidden;min-height:0}
+.tppl .tp{display:grid;grid-template:"i b" auto "i s" auto / 3rem 1fr;column-gap:.6rem;align-items:center;background:#2a0f14cc;border-radius:.9rem;padding:.5rem .8rem;border:.15rem solid transparent}
+.tppl .tp i{grid-area:i;font-style:normal;font-size:2.2rem;line-height:1}
+.tppl .tp b{grid-area:b;font-size:1.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tppl .tp small{grid-area:s;font-size:1.1rem;color:var(--dim);white-space:nowrap}
+.tppl .tp.hot{border-color:var(--bulb);background:#4a1a12e6}.tppl .tp.hot small{color:var(--bulb);font-weight:700}
+.tppl .tp.off{opacity:.55}
+.tppl .empty{grid-column:1/-1;font-size:1.6rem;color:var(--dim);padding:1rem}
+
+.ctl{grid-area:c;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.ctl button,#win button{min-height:4.25rem;padding:0 2rem;border:0;border-radius:999px;font-size:1.6rem;font-weight:700;background:#ffffff1f;color:var(--text);transition:transform .12s,background .12s}
+.ctl button.pri,#win button.pri{background:var(--red);color:#fff;min-width:18rem}
+.ctl button:disabled{opacity:.45}
+.ctl button:focus-visible,#win button:focus-visible,.ctl button:focus,#win button:focus{outline:.35rem solid var(--bulb);outline-offset:.3rem;transform:scale(1.06);background:#ffffff3a}
+.ctl button.pri:focus,#win button.pri:focus{background:#f0453a}
+.ctl .nv{font-size:1.5rem;font-weight:700;min-width:7.5rem;text-align:center}
+.ctl .msg{font-size:1.3rem;color:var(--bulb);flex-basis:100%;margin:-.4rem 0 0}
+.ctl:has(.msg){align-content:center}
+
+#win{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#0b0406cc}
+.wbox{text-align:center;max-width:90vw}
+.wbox h2{font-size:9rem;color:var(--bulb);text-shadow:0 .4rem 0 #7a1d14,0 0 3rem #ffb430aa;animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+.who{display:flex;gap:2rem;justify-content:center;flex-wrap:wrap;font-size:3rem;font-weight:900;margin:.5rem 0}.who i{font-style:normal;margin-right:.5rem}
+.prize{font-size:1.8rem}.prize b{font:400 2.6rem Bowlby,sans-serif;color:var(--bulb)}
+.tcards{display:flex;gap:1.5rem;justify-content:center;margin:1.5rem 0}
+.tcard{display:grid;grid-template-columns:repeat(5,3.6rem);gap:.3rem;background:#fffaf0;padding:.8rem;border-radius:1rem}
+.tcard b{font:400 1.8rem Bowlby,sans-serif;color:var(--c);text-align:center}
+.tcard span{display:grid;place-items:center;height:3.6rem;border-radius:.4rem;font:900 1.5rem "Noto Sans TC",sans-serif;color:var(--ink);background:#f1e6cf}
+.tcard span.on{background:#ffd9c8}.tcard span.ln{background:var(--red);color:#fff}
+.twb{display:flex;gap:1.5rem;justify-content:center}
+.ver{position:fixed;right:1rem;bottom:.3rem;font-size:.9rem;color:#ffffff55;margin:0}
+#toasts{bottom:8rem;font-size:1.5rem}
+@media (prefers-reduced-motion:reduce){.now>.tball,.tboard span.cur,.wbox h2{animation:none}}
