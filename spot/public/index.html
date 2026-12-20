@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>找不同｜桌遊俱樂部</title>
+<meta name="description" content="兩張照片有 5～7 個地方不一樣，限時找出來！每一局的關卡都是隨機產生，十種主題場景，還有放大鏡、小提示、直接告訴答案三種道具。">
+<meta name="theme-color" content="#3b200d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sprites" aria-hidden="true"></div>
+
+<main id="menu">
+  <article class="case">
+    <span class="tag">CASE FILE</span>
+    <h1>找不同<small>偵探放大鏡</small></h1>
+    <p class="lead">兩張照片有 <b>5～7 個</b>地方不一樣，在時間內全部找出來就過關。每一局的關卡都是<b>隨機產生</b>的，不會重複。</p>
+    <ul class="howto">
+      <li><span class="ti" data-i="zoom"></span><div><b>放大鏡</b><small>把有不同的那一區放大給你看</small></div></li>
+      <li><span class="ti" data-i="bulb"></span><div><b>小提示</b><small>圈出大概的位置</small></div></li>
+      <li><span class="ti" data-i="aim"></span><div><b>直接告訴答案</b><small>直接幫你找到一個</small></div></li>
+    </ul>
+    <p class="rule">每局三種道具各 <b>3 個</b>。點錯一次扣 5 秒。</p>
+    <div class="coupon-row"><span class="ti" data-i="gift"></span><span>道具券 <b id="mCoupons">0</b> 張</span><small>（朋友幫你拿到的，用完道具時可以換）</small></div>
+    <button id="bStart" class="btn pri" type="button">開始找不同</button>
+    <button id="bShareM" class="btn ghost" type="button"><span class="ti" data-i="share"></span>分享大廳拿道具</button>
+    <p class="best" id="best"></p>
+  </article>
+  <nav class="foot">
+    <a href="../" id="toClub"><span class="ti" data-i="home"></span>回桌遊俱樂部</a>
+    <a href="https://portaly.cc/rcj811/support" target="_blank" rel="noopener"><span class="ti" data-i="heart"></span>贊助支持</a>
+  </nav>
+  <p class="credit">圖案：Twemoji（CC-BY 4.0）・<span id="ver"></span></p>
+</main>
+
+<div id="game" hidden>
+  <header id="hud">
+    <div class="lv"><b id="lvNum">第 1 關</b><span id="theme"></span></div>
+    <div id="dots" role="status" aria-live="polite"></div>
+    <div class="time" id="timeBox"><span class="ti" data-i="clock"></span><div id="tbar"><i></i></div><b id="tsec">90</b></div>
+    <div class="score"><small>分數</small><b id="score">0</b></div>
+    <button id="bSnd" class="ib" type="button" aria-label="音效開關"></button>
+    <button id="bPause" class="ib" type="button" aria-label="暫停"><span class="ti" data-i="pause"></span></button>
+  </header>
+  <section id="board">
+    <figure class="photo" id="pA"><svg viewBox="0 0 800 600" role="img" aria-label="照片 A"></svg><figcaption>A</figcaption></figure>
+    <figure class="photo" id="pB"><svg viewBox="0 0 800 600" role="img" aria-label="照片 B"></svg><figcaption>B</figcaption></figure>
+  </section>
+  <footer id="tools">
+    <button class="tool" data-t="mag" type="button"><span class="ti" data-i="zoom"></span><span class="tn">放大鏡</span><em>3</em></button>
+    <button class="tool" data-t="hint" type="button"><span class="ti" data-i="bulb"></span><span class="tn">小提示</span><em>3</em></button>
+    <button class="tool" data-t="ans" type="button"><span class="ti" data-i="aim"></span><span class="tn">告訴答案</span><em>3</em></button>
+    <button class="tool coupon" id="bCoupon" type="button"><span class="ti" data-i="gift"></span><span class="tn">道具券</span><em id="gCoupons">0</em></button>
+  </footer>
+</div>
+
+<div id="zoom" class="ov" hidden>
+  <div class="zbox">
+    <div class="zhead"><span class="ti" data-i="zoom"></span><b>放大鏡</b><small>不同處就在這一區，直接點放大的圖</small><button id="zClose" class="ib" type="button" aria-label="關閉放大鏡"><span class="ti" data-i="x"></span></button></div>
+    <div class="zpics"><figure class="photo z"><svg id="zA" role="img" aria-label="放大的照片 A"></svg><figcaption>A</figcaption></figure><figure class="photo z"><svg id="zB" role="img" aria-label="放大的照片 B"></svg><figcaption>B</figcaption></figure></div>
+  </div>
+</div>
+
+<div id="banner" hidden></div>
+<div id="dlg" class="ov" hidden><div class="card" id="dlgCard" role="dialog" aria-modal="true"></div></div>
+<div id="toasts" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

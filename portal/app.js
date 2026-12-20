@@ -1,6 +1,8 @@
 // 桌遊俱樂部首頁：依 games.js 自動排出遊戲架
 import { GAMES, COMING, CATS } from './games.js';
-import { initAuth, signIn, signOut, gameUrl, clubIO } from './auth.js';
+import { initAuth, signIn, signOut, gameUrl, clubIO, isLocal } from './auth.js';
+import { captureRef, processRef } from './club-ref.js';
+captureRef();   // 找不同分享連結（?ref=&sid=）：先收起來，登入後幫分享人加道具券
 import { clubGate, countOnline, maxOf, DEFAULT_MAX } from './club-gate.js';
 import { clubTrack } from './club-track.js';
 import { nickAvatar } from './avatar.js';
@@ -42,6 +44,7 @@ async function enterClub() {
   if (!user || gate) return;
   const io = await clubIO().catch(e => { console.warn(e); return null; });
   if (!io) return;
+  processRef(Object.assign(io, { local: isLocal }), user).then(m => { if (m) toast(m, 5000); }).catch(() => {});
   gate = clubGate(io, { uid: user.uid, onStatus: s => { if (s.admin && !admin) watchAdmin(io); } });
   // 大廳也記錄開啟次數和程式錯誤（後台看得到）
   clubTrack({ ready: Promise.resolve({ uid: user.uid, name: user.name }), push: io.push, update: io.update, now: io.now }, 'portal', (document.querySelector('meta[name=app-version]') || {}).content || 'dev');

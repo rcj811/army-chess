@@ -109,7 +109,9 @@
     },
     "visits": {
       ".read": "auth != null && root.child('config/admin').val() === auth.uid",
-      ".indexOn": ["t"],
+      ".indexOn": [
+        "t"
+      ],
       ".write": "auth != null && root.child('config/admin').val() === auth.uid",
       "$id": {
         ".write": "auth != null && (data.exists() ? data.child('uid').val() === auth.uid : newData.child('uid').val() === auth.uid)",
@@ -118,7 +120,9 @@
     },
     "errors": {
       ".read": "auth != null && root.child('config/admin').val() === auth.uid",
-      ".indexOn": ["t"],
+      ".indexOn": [
+        "t"
+      ],
       ".write": "auth != null && root.child('config/admin').val() === auth.uid",
       "$id": {
         ".write": "auth != null && !data.exists()",
@@ -127,7 +131,9 @@
     },
     "feedback": {
       ".read": "auth != null && root.child('config/admin').val() === auth.uid",
-      ".indexOn": ["t"],
+      ".indexOn": [
+        "t"
+      ],
       "$id": {
         ".write": "(auth != null && root.child('config/admin').val() === auth.uid) || (auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists())",
         ".validate": "!newData.exists() || root.child('config/admin').val() === auth.uid || (newData.child('uid').val() === auth.uid && (!newData.child('rating').exists() || (newData.child('rating').isNumber() && newData.child('rating').val() >= 1 && newData.child('rating').val() <= 5)) && newData.child('text').isString() && newData.child('text').val().length <= 1000 && (!newData.child('g').exists() || (newData.child('g').isString() && newData.child('g').val().length <= 20)))"
@@ -231,6 +237,44 @@
           ".read": "auth != null && root.child('bg').child($code).child('meta/hostUid').val() === auth.uid",
           ".write": "auth != null && root.child('bg').child($code).child('meta/hostUid').val() === auth.uid"
         }
+      }
+    },
+    "spotref": {
+      "$ref": {
+        ".read": "auth != null && auth.uid === $ref",
+        "f": {
+          "$fid": {
+            ".write": "auth != null && auth.uid === $fid && $fid !== $ref && !data.exists() && auth.token.firebase.sign_in_provider === 'google.com'",
+            ".validate": "newData.hasChildren(['s', 'k', 't']) && newData.child('s').isString() && newData.child('s').val().matches(/^[A-Za-z0-9]{6,16}$/) && newData.child('k').isString() && newData.child('k').val().matches(/^[012]$/) && newData.child('t').isNumber() && newData.child('t').val() <= now + 60000 && newData.parent().parent().child('s').child(newData.child('s').val()).child(newData.child('k').val()).val() === $fid",
+            "s": {
+              ".validate": true
+            },
+            "k": {
+              ".validate": true
+            },
+            "t": {
+              ".validate": true
+            },
+            "$other": {
+              ".validate": "false"
+            }
+          }
+        },
+        "s": {
+          "$sid": {
+            "$slot": {
+              ".write": "auth != null && auth.uid !== $ref && !data.exists() && newData.val() === auth.uid && auth.token.firebase.sign_in_provider === 'google.com'",
+              ".validate": "$slot.matches(/^[012]$/) && newData.parent().parent().parent().child('f').child(auth.uid).child('s').val() === $sid && newData.parent().parent().parent().child('f').child(auth.uid).child('k').val() === $slot"
+            }
+          }
+        }
+      }
+    },
+    "spotuse": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isNumber() && newData.val() <= 100000 && (!data.exists() || newData.val() >= data.val())"
       }
     }
   }

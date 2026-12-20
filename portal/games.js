@@ -11,6 +11,13 @@
 //   added   上架日期（YYYY-MM-DD，30 天內會自動顯示「新上架」）
 export const GAMES = [
   {
+    id: 'spot', name: '找不同', sub: '偵探放大鏡', icon: '🔍',
+    desc: '兩張照片有 5～7 個地方不一樣，限時找出來！每局關卡都隨機產生，十種主題場景，還有放大鏡、小提示、直接告訴答案三種道具。',
+    url: 'spot/', img: 'img/spot.webp', color: '#c8322b',
+    cat: ['puzzle', 'family'], players: '1 人', time: '3～15 分', modes: ['單人闖關', '隨機關卡', '道具'],
+    badge: '新遊戲', added: '2026-12-21',
+  },
+  {
     id: 'monopoly', name: '台灣大富翁', sub: '現金流', icon: '🎲',
     desc: '走遍台灣各縣市買地蓋房子，還要學會投資理財——被動收入超過每月支出就贏！',
     url: 'https://taiwan-monopoly-7ddd6.web.app/', img: 'img/monopoly.webp', color: '#e0a21e',

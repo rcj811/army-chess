@@ -153,5 +153,17 @@ let svHtml = readFileSync('dist-portal/sevens/index.html', 'utf8');
 svHtml = svHtml.replace('src="app.js"', `src="${svApp}"`).replace('href="style.css"', `href="style.css?v=${sh('git hash-object sevens/public/style.css').slice(0, 8) || svApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
 writeFileSync('dist-portal/sevens/index.html', svHtml);
 console.log('排7接龍', svApp);
+// 找不同 /spot/
+cpSync('spot/public', 'dist-portal/spot', { recursive: true });
+const sp = await esbuild.build({
+  define: { __VERSION__: JSON.stringify(VERSION) },
+  entryPoints: { app: 'spot/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/spot',
+  minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+});
+const spApp = Object.keys(sp.metafile.outputs).find(f => /spot\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/spot/', '');
+let spHtml = readFileSync('dist-portal/spot/index.html', 'utf8');
+spHtml = spHtml.replace('src="app.js"', `src="${spApp}"`).replace('href="style.css"', `href="style.css?v=${sh('git hash-object spot/public/style.css').slice(0, 8) || spApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
+writeFileSync('dist-portal/spot/index.html', spHtml);
+console.log('找不同', spApp);
 writeFileSync('dist-portal/version.txt', VERSION + '\n');
 console.log('西瓜棋', wmApp, WM_WORKER);
