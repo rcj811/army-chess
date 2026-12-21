@@ -45,6 +45,9 @@ for (const [w, h, name] of SIZES) {
   ok(await page.evaluate(() => __spot.run.found[0] === 1 && __spot.run.score === 100), `${name} 點左圖的不同處沒中`);
   await clickDiff(1);
   ok(await page.evaluate(() => __spot.run.found[1] === 1), `${name} 點右圖的不同處沒中`);
+  const ng = await page.evaluate(() => { const e = document.getElementById('nudge'), r = e.getBoundingClientRect(), h = document.getElementById('hud').getBoundingClientRect(); return { show: !e.hidden && /還有/.test(e.textContent), top: r.top >= h.bottom - 1 && r.top < h.bottom + 40, fit: r.left >= 0 && r.right <= innerWidth }; });
+  ok(ng.show && ng.top && ng.fit, `${name} 上方大提醒沒出現或位置不對 ${JSON.stringify(ng)}`);
+  await page.screenshot({ path: `${SHOTS}/${w}x${h}-nudge.png` });
   // 點錯：找一個離所有不同處都很遠的點
   const t0 = await page.evaluate(() => __spot.run.time);
   const far = await page.evaluate(() => { const svg = document.querySelector('#pA svg'); for (let y = 30; y < 600; y += 40) for (let x = 30; x < 800; x += 40) if (__spot.run.pz.diffs.every(d => Math.hypot(d.x - x, d.y - y) > d.r + 60)) { const q = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM()); return { x: q.x, y: q.y }; } return null; });

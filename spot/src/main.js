@@ -64,6 +64,9 @@ $('bSnd').onclick = () => { sndOn = !sndOn; store.set('snd', sndOn); drawSnd(); 
 drawSnd();
 
 function toast(t, ms = 2600) { const e = document.createElement('div'); e.textContent = t; $('toasts').append(e); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => e.remove(), ms); }
+let nudgeT = 0;
+// 畫面上方的大提醒（還剩幾個）
+function nudge(html, ms) { const e = $('nudge'); e.innerHTML = html; e.hidden = false; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); clearTimeout(nudgeT); nudgeT = setTimeout(() => { e.hidden = true; }, ms); }
 function popAt(x, y, text, bad) { const e = document.createElement('div'); e.className = 'pop' + (bad ? ' bad' : ''); e.textContent = text; e.style.left = x - 20 + 'px'; e.style.top = y - 30 + 'px'; document.body.append(e); setTimeout(() => e.remove(), 950); }
 
 // ---------- 圖庫（Twemoji sprites）----------
@@ -191,8 +194,8 @@ function found(i, how, cx, cy) {
   render();
   const left = run.found.filter(f => !f).length;
   if (!left) levelClear();
-  else if (left === 1) toast('還差最後 1 個！');
-  else toast(`還有 ${left} 個`, 1400);
+  else if (left === 1) nudge('還差最後 <em>1</em> 個！', 2200);
+  else nudge(`還有 <em>${left}</em> 個`, 1500);
 }
 async function levelClear() {
   pause(); busy = true;
