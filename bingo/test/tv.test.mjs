@@ -24,7 +24,9 @@ await until(() => TV.view, 2000, '電視開房'); assert.equal(TV.view.seats.len
 const P = await mk('p'), Q = await mk('q'); await until(() => TV.view.seats.length === 2 && P.me && Q.me, 3000, '兩支手機入座');
 assert(!TV.me); await until(() => hub.data.bglobby[code].c === 2, 3000, '人數'); console.log('  ✓ 兩支手機掃碼進房入座，人數只算手機');
 const pres = []; TV.on((w, x) => { if (w === 'pre') pres.push({ n: x.n, k: TV.view.balls.length }); });
-[P, Q].forEach(bot); TV.ctl({ go: true }); await until(() => TV.view.phase === 'play', 4000, '開始搖球'); console.log('  ✓ 電視按「開始」就搖球（不用等人數滿）');
+[P, Q].forEach(bot); await until(() => TV.view.seats.every(x => x.cards.length && x.ready), 4000, '大家準備好');
+await sleep(800); assert.equal(TV.view.phase, 'buy', '大家準備好也不能自動開始'); console.log('  ✓ 大家都按「準備好了」，遊戲不會自動開始');
+TV.ctl({ go: true }); await until(() => TV.view.phase === 'play', 4000, '開始搖球'); console.log('  ✓ 主持人按「開始搖獎」才開始搖球');
 await until(() => TV.view.phase === 'end', 15000, '有人連線'); assert(TV.view.win.length); await until(() => P.view.balls.join() === TV.view.balls.join() && P.view.phase === 'end', 3000, '手機同步'); console.log('  ✓ 有人賓果，電視和手機看到同一組球、同一個贏家');
 assert(TV.view.led && P.view.led, '電視主持時要標記「電視帶頭開獎」');
 assert(pres.length >= TV.view.balls.length - 0 && pres.every((p, i) => p.n === TV.view.balls[i] && p.k === i), '每顆球都要先在電視搖（pre），之後才送給手機');

@@ -113,7 +113,8 @@ export class BgRoom {
     if (G.fit(st)) ch = true;
     if (st.phase === 'buy') {
       for (const s of st.seats) if (s.ai && !s.cards.length) { const k = 'a' + st.round + '_' + s.id; this.pace[k] = this.pace[k] || now + T.AI * (0.25 + Math.random()); if (now > this.pace[k]) { G.aiBuy(st, s); ch = true; } }
-      if (G.canStart(st)) { this.okAt = this.okAt || now; if (now - this.okAt > T.START) { st.phase = 'play'; this.okAt = 0; mark(); } } else this.okAt = 0;
+      // 電視／平板搖獎機主持（led）：大家準備好也不自動開始，主持人按「開始搖獎」才開始
+      if (!st.led && G.canStart(st)) { this.okAt = this.okAt || now; if (now - this.okAt > T.START) { st.phase = 'play'; this.okAt = 0; mark(); } } else this.okAt = 0;
     } else if (st.phase === 'play') {
       const due = now - this.since >= (st.k ? BgRoom.gap || G.GAPS[st.cfg.gap] : T.FIRST);
       if (this.tv) {
@@ -138,7 +139,8 @@ export class BgRoom {
   // 房主的設定：人數、速度、電腦補位、不等人直接開始、請人離開
   ctl(o) {
     const st = this.st; if (!st) return;
-    if (o.n) st.cfg.n = Math.max(G.MIN_N, G.humans(st).length, Math.min(G.MAX_N, o.n)); if (o.gap) st.cfg.gap = o.gap; if (o.fill != null) st.fill = o.fill; if (o.go) st.go = true;
+    if (o.n) st.cfg.n = Math.max(G.MIN_N, G.humans(st).length, Math.min(G.MAX_N, o.n)); if (o.gap) st.cfg.gap = o.gap; if (o.fill != null) st.fill = o.fill;
+    if (o.go) { if (!st.led) st.go = true; else if (G.allReady(st)) { st.go = true; st.phase = 'play'; this.okAt = 0; this.since = Date.now(); } }   // 搖獎機：按下就開始（要大家都準備好）
     if (o.next && st.phase === 'end') { G.newRound(st); this.pace = {}; this.since = Date.now(); }   // 電視搖獎機：直接開下一場
     if (o.kick) { const s = st.seats.find(x => x.id === o.kick); if (s && s.uid !== this.uid && !s.ai) { st.kick[s.uid] = 1; G.drop(st, s); } }
     G.fit(st); this.flush();

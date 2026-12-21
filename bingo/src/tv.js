@@ -124,7 +124,7 @@ function paint() {
   $('pot').textContent = G.pot(v).toLocaleString();
   $('phase').textContent = ph === 'buy' ? `第 ${v.round} 場・等大家買卡（${bought.length}/${seats.length} 人買好）` : ph === 'play' ? `第 ${v.round} 場・開獎中　已開 ${shown} 顆` : `第 ${v.round} 場・開獎結束`;
   for (let i = 1; i <= 75; i++) { const e = $('n' + i); e.className = hit.has(i) ? (i === cur ? 'on cur' : 'on') : ''; }
-  set('now', cur ? `${ballHTML(cur)}<div class="last"><small>最近開出</small>${balls.slice(-6, -1).reverse().map(ballHTML).join('')}</div>` : `<p class="idle">${ph === 'buy' ? '大家買好卡、按「準備好了」，就按下面的「開始開獎」' : '準備開出第一顆球…'}</p>`);
+  set('now', cur ? `${ballHTML(cur)}<div class="last"><small>最近開出</small>${balls.slice(-6, -1).reverse().map(ballHTML).join('')}</div>` : `<p class="idle">${ph === 'buy' ? '大家買好卡、按「準備好了」，再按下面的「開始搖獎」' : '準備開出第一顆球…'}</p>`);
   const hs = G.humans(v).length;
   $('cnt').textContent = `${hs} 位玩家${seats.some(s => s.ai) ? `＋${seats.filter(s => s.ai).length} 位電腦` : ''}（上限 ${v.cfg.n} 人）`;
   set('tppl', seats.length ? seats.map(s => {
@@ -140,9 +140,9 @@ function paint() {
 // ---------- 遙控器操作列 ----------
 function ctl(html) { const c = $('ctl'), had = document.activeElement && c.contains(document.activeElement) ? document.activeElement.dataset.a : null; if (c._h === html) return; c._h = html; c.innerHTML = html; const b = (had && c.querySelector(`[data-a="${had}"]`)) || c.querySelector('button:not([disabled])'); if (b && (!document.activeElement || document.activeElement === document.body || had)) b.focus(); }
 function ctlPaint(v, ph, over) {
-  const ok = v.seats.length >= G.MIN_N && v.seats.every(s => s.cards.length);
+  const notReady = v.seats.filter(s => !(s.cards.length && (s.ready || s.off))).length, ok = v.seats.length >= G.MIN_N && !notReady;
   const main = ph === 'buy'
-    ? `<button type="button" class="pri" data-a="go" ${v.go ? 'disabled' : ''}>${v.go ? (ok ? '等大家按準備…' : '大家買好卡就開始') : '開始開獎'}</button>`
+    ? `<button type="button" class="pri" data-a="go" ${ok ? '' : 'disabled'}>${ok ? '開始搖獎' : v.seats.length < G.MIN_N ? '等玩家進來…' : `還有 ${notReady} 人沒準備好`}</button>`
     : over ? '<button type="button" class="pri" data-a="next">開下一場</button>' : '<button type="button" class="pri" disabled>開獎中…</button>';
   ctl(`${main}
     <button type="button" data-a="gap">速度：${GAP[v.cfg.gap]}</button>
@@ -150,7 +150,11 @@ function ctlPaint(v, ph, over) {
     <button type="button" data-a="nm" aria-label="人數上限減少">－</button><span class="nv">上限 ${v.cfg.n} 人</span><button type="button" data-a="np" aria-label="人數上限增加">＋</button>
     <button type="button" data-a="snd">聲音：${pref.snd ? '開' : '關'}</button>
     ${ph === 'buy' && !ok && v.seats.length < G.MIN_N ? `<p class="msg">至少要 ${G.MIN_N} 位玩家才能開始（人不夠可以開「電腦補位」）</p>` : ''}`);
+  // 「開始搖獎」剛變成可以按：遙控器焦點直接跳過去，按確定就開始
+  if (ph === 'buy' && ok && !ctlPaint.ok) { const g = document.querySelector('#ctl [data-a=go]'); if (g && $('win').hidden) g.focus(); }
+  ctlPaint.ok = ph === 'buy' && ok;
 }
+
 const acts = {
   retry: () => open(),
   go: () => room.ctl({ go: true }),
