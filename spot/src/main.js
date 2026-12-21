@@ -111,7 +111,8 @@ function render() {
   draw($('pA').querySelector('svg'), run.pz.left); draw($('pB').querySelector('svg'), run.pz.right);
   if (run.zoom) { draw($('zA'), run.pz.left, run.zoom); draw($('zB'), run.pz.right, run.zoom); }
   run.fresh = -1;
-  $('dots').innerHTML = run.pz.diffs.map((_, i) => `<i class="${run.found[i] === 1 ? 'on' : run.found[i] === 2 ? 'by' : ''}"></i>`).join('');
+  const got = run.found.filter(Boolean).length, all = run.pz.diffs.length;
+  $('dots').innerHTML = run.pz.diffs.map((_, i) => `<i class="${run.found[i] === 1 ? 'on' : run.found[i] === 2 ? 'by' : ''}"></i>`).join('') + `<b class="cnt">剩 <em>${all - got}</em> 處</b>`;
   $('dots').setAttribute('aria-label', `找到 ${run.found.filter(Boolean).length} / ${run.pz.diffs.length}`);
   $('lvNum').textContent = `第 ${run.level} 關`; $('theme').textContent = run.pz.name;
   $('score').textContent = run.score;
@@ -188,7 +189,10 @@ function found(i, how, cx, cy) {
   else sfx.tool();
   if (run.hint && Math.hypot(run.hint.dx - run.pz.diffs[i].x, run.hint.dy - run.pz.diffs[i].y) < 1) run.hint = null;
   render();
-  if (run.found.every(Boolean)) levelClear();
+  const left = run.found.filter(f => !f).length;
+  if (!left) levelClear();
+  else if (left === 1) toast('還差最後 1 個！');
+  else toast(`還有 ${left} 個`, 1400);
 }
 async function levelClear() {
   pause(); busy = true;

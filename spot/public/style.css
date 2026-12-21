@@ -51,7 +51,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #hud{height:var(--hud);flex:none;display:flex;align-items:center;gap:12px;padding:0 8px 0 12px;background:linear-gradient(180deg,#fffaf0,#efdfb6);border-bottom:3px solid var(--gold2);box-shadow:0 4px 12px rgba(0,0,0,.35);z-index:2}
 .lv{display:flex;flex-direction:column;line-height:1.2;min-width:0}
 .lv b{font-size:16px;font-weight:900;white-space:nowrap}.lv span{font-size:12px;color:var(--muted);white-space:nowrap}
-#dots{display:flex;gap:4px;flex:none}
+#dots{display:flex;gap:4px;flex:none;align-items:center}
+#dots .cnt{margin-left:6px;font-size:14px;color:var(--muted);font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+#dots .cnt em{font-style:normal;font-size:20px;color:var(--red)}
 #dots i{width:14px;height:14px;border-radius:50%;border:2px solid #b89a5e;background:#fff}
 #dots i.on{background:var(--gold2);border-color:#8a5a00}
 #dots i.by{background:var(--ok);border-color:#1d6b3a}
@@ -146,7 +148,9 @@ button{font:inherit;color:inherit;cursor:pointer}
  :root{--hud:52px;--bar:68px}
  #hud{gap:8px;padding:0 4px 0 8px}
  .lv span{display:none}
- #dots i{width:10px;height:10px;border-width:2px}
+ #dots i{display:none}
+ #dots .cnt{margin-left:0}
+ .lv{flex:none}
  .score small{display:none}
  .tool{min-width:0;flex:1;height:52px;padding:0 4px;flex-direction:column;justify-content:center;gap:0;font-size:12px}
  .tool .ti{width:22px;height:22px}
