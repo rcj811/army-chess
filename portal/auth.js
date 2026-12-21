@@ -24,7 +24,7 @@ export async function initAuth() {
   await new Promise(res => { const off = auth.onAuthStateChanged(a, () => { off(); res(); }); });
   return { user: toUser(a.currentUser) };
 }
-const toUser = u => (u ? { uid: u.uid, name: u.displayName || (u.email || '').split('@')[0] || '玩家', email: u.email || '', photo: u.photoURL || '' } : null);
+const toUser = u => (u && !u.isAnonymous ? { uid: u.uid, name: u.displayName || (u.email || '').split('@')[0] || '玩家', email: u.email || '', photo: u.photoURL || '' } : null);
 // 跳出 Google 登入視窗（一定要在使用者點擊時呼叫）
 export async function signIn() {
   if (blockInApp()) throw IN_APP_ERROR();
