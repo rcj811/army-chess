@@ -1,0 +1,60 @@
+name: DuskPlay 英文站
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: duskplay
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 建置英文站（有漏翻的中文會在這裡失敗並列出來）
+        run: |
+          node en/build.mjs
+          echo "VER=$(cat dist-en/version.txt)" >> "$GITHUB_ENV"
+      - name: 測試（暱稱過濾、資料庫規則、三款遊戲兩人連線）
+        run: node en/test/site.test.mjs
+      - name: 上傳建置結果
+        uses: actions/upload-artifact@v5
+        with:
+          name: duskplay-web-${{ env.VER }}
+          path: dist-en
+      - name: 部署到 Firebase
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EN }}
+        if: ${{ env.SA != '' }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          PID=$(node -e "const j=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(!j.private_key||!j.project_id)process.exit(2);process.stdout.write(j.project_id)" "$RUNNER_TEMP/sa.json") || { echo '::error::FIREBASE_SERVICE_ACCOUNT_EN 不是有效的服務帳戶金鑰 JSON，請重新貼上整個 .json 檔內容'; exit 1; }
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          FB="npx --yes firebase-tools@13"
+          SITE=duskplay
+          # 第一次：登記網頁應用程式、建立 duskplay 這個網站
+          $FB apps:list WEB --project "$PID" --non-interactive --json | grep -q '"appId"' || $FB apps:create WEB DuskPlay --project "$PID" --non-interactive || echo '::warning::無法自動登記網頁應用程式，請到 Firebase 主控台新增一個網頁應用程式'
+          if ! $FB hosting:sites:get "$SITE" --project "$PID" --non-interactive >/dev/null 2>&1; then
+            $FB hosting:sites:create "$SITE" --project "$PID" --non-interactive || { echo "::error::無法建立網站 $SITE（名稱可能被別人用了）"; exit 1; }
+          fi
+          node -e "const f='firebase.en.json',fs=require('fs'),c=JSON.parse(fs.readFileSync(f));c.hosting.site='$SITE';fs.writeFileSync(f,JSON.stringify(c))"
+          npm i --no-save --silent google-auth-library@9 && node scripts/auth-setup.mjs "$PID" "$SITE.web.app" || echo '::warning::登入設定步驟沒有完成'
+          # 規則先上，網站後上（網站一開放，資料就已經受保護）
+          $FB deploy --only database --config firebase.en.json --project "$PID" --non-interactive || { echo '::error::資料庫規則部署失敗：請確認 Firebase 主控台已建立 Realtime Database'; exit 1; }
+          $FB deploy --only hosting --config firebase.en.json --project "$PID" --non-interactive
+          echo "已部署 $VER：https://$SITE.web.app"
+      - name: 尚未設定部署金鑰
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_EN }}
+        if: ${{ env.SA == '' }}
+        run: echo "::warning::還沒設定 FIREBASE_SERVICE_ACCOUNT_EN，這次只建置和測試，不部署。"

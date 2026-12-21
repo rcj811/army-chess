@@ -1,0 +1,88 @@
+@font-face{font-family:Bungee;src:url(/fonts/bungee.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;src:url(/fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{
+  --night:#1d3040;--night2:#14222e;--teal:#2f5a66;--coral:#e8624a;--peach:#f4a261;--sand:#ffd9a0;
+  --lamp:#ffc247;--lamp2:#c77d0a;--paper:#fff4e0;--ink:#22201d;--muted:#6a5d4e;--wood:#5b3a26;--wood2:#3c2517;--bad:#b3261e;
+  --r1:8px;--r2:16px;--pill:999px;--lift:0 6px 0 rgba(0,0,0,.28),0 16px 32px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{background:var(--wood2);-webkit-text-size-adjust:100%}
+body{margin:0;overflow-x:clip;font:400 16px/1.55 Figtree,system-ui,sans-serif;color:var(--paper);position:relative;min-height:100vh;overflow-x:hidden}
+h1,h2{font-family:Bungee,Figtree,sans-serif;font-weight:400;margin:0;line-height:1.05}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+.skip{position:absolute;left:-999px;top:8px;z-index:9;background:var(--paper);color:var(--ink);padding:12px 16px;border-radius:var(--r1)}.skip:focus{left:8px}
+
+/* Sky: flat bands of dusk, sun going into the sea, then the boardwalk */
+.sky{position:absolute;inset:0 0 auto;height:720px;z-index:-1;overflow:hidden;background:linear-gradient(var(--night2) 0 16%,var(--night) 16% 34%,#28475a 34% 48%,var(--teal) 48% 58%,#a9645a 58% 65%,var(--coral) 65% 73%,var(--peach) 73% 81%,var(--sand) 81% 100%)}
+.sun{position:absolute;right:16%;bottom:0;width:260px;height:260px;border-radius:50%;background:repeating-linear-gradient(#fff0cf 0 24px,#ffe1a8 24px 32px)}
+.sea{position:absolute;inset:auto 0 0;height:88px;background:repeating-linear-gradient(#24505c 0 8px,#1f4450 8px 16px)}
+
+.top{max-width:1200px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 24px 48px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);gap:32px;align-items:start}
+.sign h1{font-size:clamp(56px,11vw,136px);line-height:.86;color:var(--lamp);text-shadow:0 .035em 0 var(--lamp2),0 .07em 0 #7d3a12}
+.sign h1 span{display:block}.sign h1 span+span{margin-left:.62em;color:var(--paper);text-shadow:0 .035em 0 #d8b98d,0 .07em 0 #7d3a12}
+.sign p{margin:24px 0 0;font-size:20px;font-weight:700}
+
+.desk{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.desk label{display:block;font-weight:800;font-size:14px;margin-bottom:4px}
+.line{display:flex;gap:8px}
+.desk input,.desk select{min-width:0;min-height:48px;border:2px solid transparent;border-radius:var(--r1);padding:0 12px;font-weight:700}
+.desk p{margin:8px 0 0;font-size:14px}
+.ticket{background:var(--paper);color:var(--ink);padding:16px 32px;box-shadow:none;-webkit-mask:radial-gradient(circle 8px at 0 50%,#0000 98%,#000) 0 0/51% 24px repeat-y,radial-gradient(circle 8px at 100% 50%,#0000 98%,#000) 100% 0/51% 24px repeat-y;mask:radial-gradient(circle 8px at 0 50%,#0000 98%,#000) 0 0/51% 24px repeat-y,radial-gradient(circle 8px at 100% 50%,#0000 98%,#000) 100% 0/51% 24px repeat-y}
+.ticket input{flex:1;font-family:Bungee,sans-serif;font-weight:400;font-size:22px;background:#fff;border-color:#e0c9a2}
+.ticket input:focus{outline:none;border-color:var(--coral)}
+.ticket p{color:var(--muted)}.ticket.bad p{color:var(--bad);font-weight:700}
+.ticket button{width:48px;border:0;border-radius:var(--r1);background:var(--ink);cursor:pointer;padding:12px}
+.ticket svg{display:block;width:24px;height:24px;fill:none;stroke:var(--paper);stroke-width:2.2;stroke-linecap:round}
+.code{background:var(--night2);padding:16px;border-radius:var(--r2)}
+.code input{flex:1 1 88px;background:#2b4152;border-color:#456072;color:#fff}.code input::placeholder{color:#b9c8d2;font-weight:500}
+.code select{flex:1 1 120px;background:#2b4152;border-color:#456072;color:#fff}
+.code button{flex:none;border:0;border-radius:var(--r1);background:var(--paper);color:var(--ink);font-weight:800;padding:0 16px;min-height:48px;cursor:pointer}
+.code p{color:var(--sand)}.code p:empty{display:none}
+
+/* Boardwalk with the cabinets standing on it */
+.arcade{position:relative;display:grid;grid-template-columns:1.22fr 1fr 1fr;gap:24px;align-items:end;max-width:1248px;margin:0 auto;padding:0 24px 56px}
+.arcade::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:260px;bottom:0;background:repeating-linear-gradient(var(--wood) 0 44px,var(--wood2) 44px 48px);border-top:8px solid #7b5236}
+.cab{background:var(--g);color:var(--ink);border-radius:24px 24px var(--r1) var(--r1);padding:16px 16px 0;box-shadow:inset 0 0 0 4px rgba(0,0,0,.16),var(--lift);display:flex;flex-direction:column}
+.cab h2{background:var(--paper);color:var(--ink);text-align:center;border-radius:var(--r1);padding:12px 8px;font-size:clamp(20px,1.9vw,26px);box-shadow:0 0 0 3px var(--lamp),0 0 28px rgba(255,194,71,.55)}
+.c1 h2{font-size:clamp(24px,3vw,40px)}
+.screen{display:block;margin:16px 0 0;border:12px solid #17191c;border-bottom-width:16px;border-radius:var(--r2);overflow:hidden;background:#000}
+.screen img{display:block;width:100%;height:auto;aspect-ratio:880/540;object-fit:cover;transition:transform .35s}
+.cab:hover .screen img{transform:scale(1.04)}
+.panel{margin:0 -16px;padding:20px 16px;display:flex;align-items:center;gap:16px;background:#24272b;border-top:4px solid #3a3f45;transform:perspective(500px) rotateX(8deg);transform-origin:top}
+.stick{flex:none;width:28px;height:40px;background:radial-gradient(circle at 14px 12px,#ff8a75 0 4px,var(--coral) 5px 12px,#0000 13px),linear-gradient(#c9ced3,#8d949b) 12px 20px/4px 20px no-repeat}
+.btns{flex:none;width:40px;height:28px;background:radial-gradient(circle at 9px 18px,var(--lamp) 0 8px,#0000 9px),radial-gradient(circle at 30px 9px,#63c7b8 0 8px,#0000 9px)}
+.play{flex:1;display:grid;place-items:center;min-height:52px;padding:4px 12px;border-radius:var(--pill);background:var(--lamp);color:var(--ink);font-weight:900;font-size:17px;line-height:1.2;text-align:center;text-decoration:none;box-shadow:0 4px 0 var(--lamp2);transition:transform .08s,box-shadow .08s}
+.play:active{transform:translateY(3px);box-shadow:0 1px 0 var(--lamp2)}
+.body{margin:0 -16px;padding:16px 20px 20px;background:var(--paper);border-radius:0 0 var(--r1) var(--r1)}
+.body p{margin:0}.meta{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:12px!important;font-weight:800;font-size:14px;color:var(--muted)}
+
+.how{background:var(--paper);color:var(--ink);padding:56px 24px}
+.how>*{max-width:1200px;margin-left:auto;margin-right:auto}
+.how h2{font-size:clamp(24px,3.4vw,40px);max-width:16em;margin-left:max(0px,calc(50% - 600px))}
+.how ol{list-style:none;padding:0;margin-top:24px;margin-bottom:0;columns:3 260px;column-gap:40px}
+.how li{break-inside:avoid;border-top:4px solid var(--ink);padding:12px 0 24px;font-size:17px}.how li b{display:block;font-size:20px;line-height:1.3;margin-bottom:4px}
+
+footer{background:var(--night2);padding:32px 24px calc(32px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
+footer p{margin:0;font-weight:700}footer nav{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+footer nav a,footer nav button{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;background:none;border:0;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+footer .tip{background:var(--coral);background:#b93f2a;color:#fff;border-radius:var(--pill);padding:0 20px;text-decoration:none}
+footer small{color:#b9c8d2;width:100%}
+
+.page{max-width:720px;margin:0 auto;padding:48px 24px 72px}.page h1{font-size:clamp(32px,6vw,56px);color:var(--lamp);margin-bottom:24px}.page h2{font-size:20px;margin:32px 0 8px}.page p{font-size:17px}
+body.plain{background:var(--night)}
+
+@media(max-width:960px){
+  .arcade{grid-template-columns:1fr 1fr}.c1{grid-column:1/-1}
+  .ticket{padding:16px 24px}.ticket input{font-size:18px}.code .line{flex-wrap:wrap}.code button{flex:1 1 100%}
+}
+@media(max-width:760px){
+  .top{grid-template-columns:minmax(0,1fr);padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:32px;gap:24px;padding-left:16px;padding-right:16px}
+  .sign h1{font-size:clamp(56px,20vw,96px)}.sign p{margin-top:16px;font-size:18px}
+  .sun{right:-40px;width:200px;height:200px}
+  .arcade{grid-template-columns:minmax(0,1fr);padding:0 16px 40px;gap:32px}.arcade::before{top:180px}
+  .cab h2,.c1 h2{font-size:24px}
+  .how{padding:40px 16px}footer{padding-left:16px;padding-right:16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

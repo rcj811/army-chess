@@ -4,3 +4,6 @@ dist/
 *.log
 sa.json
 dist-portal/
+dist-en/
+dist-en-cfg/
+firebase.en.json

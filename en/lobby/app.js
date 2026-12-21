@@ -1,0 +1,47 @@
+import { GAMES } from './games.js';
+import { randomName, isRude } from '../src/guest.js';
+const $ = id => document.getElementById(id);
+const LOCAL = new URLSearchParams(location.search).get('net') === 'local';
+const load = () => { try { return JSON.parse(localStorage.getItem('club_nick') || 'null'); } catch { return null; } };
+let nick = load(); if (!nick || isRude(nick)) nick = randomName();
+const keep = () => { try { localStorage.setItem('club_nick', JSON.stringify(nick)); } catch { /* private mode */ } };
+keep(); $('nick').value = nick;
+const MSG = $('nickMsg').textContent;
+function setNick() {
+  const v = $('nick').value.trim();
+  if (isRude(v)) { $('nickMsg').textContent = 'Let’s keep it friendly. Try another name.'; $('nickForm').classList.add('bad'); return false; }
+  $('nickForm').classList.remove('bad'); $('nickMsg').textContent = MSG;
+  if (v) { nick = v; keep(); }
+  return true;
+}
+$('nick').oninput = setNick;
+$('nick').onblur = () => { if (!$('nick').value.trim() || isRude($('nick').value)) { $('nick').value = nick; setNick(); } };
+$('nickForm').onsubmit = e => { e.preventDefault(); $('nick').blur(); };
+$('dice').onclick = () => { $('nick').value = randomName(); setNick(); };
+
+// 把暱稱帶進遊戲（# 後面不會傳到伺服器）
+const pass = () => '#club=' + btoa(unescape(encodeURIComponent(JSON.stringify({ n: nick })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const url = (id, room) => { const q = new URLSearchParams(); if (LOCAL) q.set('net', 'local'); if (room) q.set('room', room); const s = q.toString(); return `/${id}/${s ? '?' + s : ''}${pass()}`; };
+
+$('arcade').innerHTML = GAMES.map((g, i) => `<article class="cab c${i + 1}" style="--g:${g.color}">
+  <h2>${g.name}</h2>
+  <a class="screen" data-g="${g.id}" href="/${g.id}/" tabindex="-1" aria-hidden="true"><img src="/img/${g.id}.webp" alt="${g.alt}" width="880" height="540" ${i ? 'loading="lazy"' : ''}></a>
+  <div class="panel"><i class="stick" aria-hidden="true"></i><i class="btns" aria-hidden="true"></i><a class="play" data-g="${g.id}" href="/${g.id}/">Play ${g.name}</a></div>
+  <div class="body"><p>${g.line}</p><p class="meta"><span>${g.players}</span><span>${g.time}</span></p></div>
+</article>`).join('');
+document.querySelectorAll('[data-g]').forEach(a => { a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); location.href = url(a.dataset.g); }; });
+
+$('codeGame').innerHTML = GAMES.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+$('codeForm').onsubmit = e => {
+  e.preventDefault(); const c = $('code').value.trim();
+  if (!/^\d{6}$/.test(c)) { $('codeMsg').textContent = 'Room codes have 6 digits.'; $('code').focus(); return; }
+  location.href = url($('codeGame').value, c);
+};
+$('share').onclick = async () => {
+  const u = 'https://duskplay.web.app/', text = 'Free party games in your browser. No sign-up, no download.';
+  if (navigator.share) { try { await navigator.share({ title: 'DuskPlay', text, url: u }); } catch { /* cancelled */ } return; }
+  try { await navigator.clipboard.writeText(u); $('share').textContent = 'Link copied'; } catch { $('share').textContent = u; }
+  setTimeout(() => { $('share').textContent = 'Share DuskPlay'; }, 2500);
+};
+$('ver').textContent = __VERSION__;
+addEventListener('pageshow', () => { const n = load(); if (n && n !== nick && !isRude(n)) { nick = n; $('nick').value = n; } });

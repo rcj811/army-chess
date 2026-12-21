@@ -1,0 +1,90 @@
+// 建置英文站 DuskPlay（輸出到 dist-en/）：node en/build.mjs
+// 遊戲程式和中文站共用同一份，建置時換成英文；有漏翻就失敗並列出來。
+import * as esbuild from 'esbuild';
+import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'fs';
+import { execSync } from 'child_process';
+import { createHash } from 'crypto';
+import { i18nPlugin, translateText, loadDict, CJK } from './i18n.mjs';
+import { PATCHES, SITE, htmlEn, CSS_EXTRA } from './patches.mjs';
+const OUT = 'dist-en', sh = c => { try { return execSync(c, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
+const VERSION = `v1.0.${sh('git rev-list --count HEAD') || 0}-${(process.env.GITHUB_SHA || sh('git rev-parse HEAD') || 'local').slice(0, 7)}`;
+const hash = s => createHash('sha1').update(s).digest('hex').slice(0, 8);
+const dict = loadDict(), miss = [], used = new Set(), plugins = [i18nPlugin(dict, miss, PATCHES, used, SITE)];
+rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT);
+
+const LINK = '<link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>';
+const FACE = '@font-face{font-family:Figtree;src:url(/fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}\n@font-face{font-family:Bungee;src:url(/fonts/bungee.woff2) format("woff2");font-display:swap}\n';
+async function game(id, { worker } = {}) {
+  const dir = `${OUT}/${id}`;
+  cpSync(`${id}/public`, dir, { recursive: true });
+  if (existsSync(`en/assets/${id}`)) cpSync(`en/assets/${id}`, dir, { recursive: true });
+  const base = { bundle: true, format: 'esm', outdir: dir, minify: true, target: ['es2020'], legalComments: 'none', metafile: true, plugins };
+  let W = '';
+  if (worker) {
+    const w = await esbuild.build({ ...base, entryPoints: { aiworker: `${id}/src/aiworker.js` }, entryNames: 'chunks/[name]-[hash]' });
+    W = Object.keys(w.metafile.outputs)[0].replace(dir + '/', '');
+  }
+  const r = await esbuild.build({ ...base, define: { __VERSION__: JSON.stringify(VERSION), __AIWORKER__: JSON.stringify(W) }, entryPoints: { app: `${id}/src/main.js` }, splitting: true, chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]' });
+  const app = Object.keys(r.metafile.outputs).find(f => /\/app-[A-Z0-9]+\.js$/.test(f)).replace(dir + '/', '');
+  const css = FACE + translateText(readFileSync(`${dir}/style.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), `${id}/public/style.css`, dict, miss).replaceAll('Noto Sans TC', 'Figtree') + CSS_EXTRA[id];
+  writeFileSync(`${dir}/style.css`, css);
+  let html = translateText(readFileSync(`${dir}/index.html`, 'utf8'), `${id}/public/index.html`, dict, miss);
+  html = htmlEn(html).replace(/<link[^>]*fonts\.(googleapis|gstatic)\.com[^>]*>\n?/g, '').replace('src="app.js"', `src="${app}"`).replace('href="style.css"', `href="style.css?v=${hash(css)}"`);
+  if (!html.includes('rel="icon"')) html = html.replace('</head>', '<link rel="icon" href="/img/icon.svg" type="image/svg+xml">\n</head>');
+  const T = html.match(/<title>(.*?)<\/title>/)[1], D = html.match(/name="description" content="([^"]*)"/)[1];
+  html = html.replace('</head>', `${LINK}
+<link rel="canonical" href="${SITE}${id}/">
+<meta property="og:title" content="${T}"><meta property="og:description" content="${D}"><meta property="og:type" content="website"><meta property="og:url" content="${SITE}${id}/"><meta property="og:image" content="${SITE}img/${id}.webp"><meta name="twitter:card" content="summary_large_image">
+<meta name="app-version" content="${VERSION}">\n</head>`);
+  writeFileSync(`${dir}/index.html`, html);
+  if (id === 'bingo') { rmSync(`${dir}/tv.html`); rmSync(`${dir}/tv.css`); }
+  console.log(id, app);
+}
+await game('blocks', { worker: true }); await game('wild'); await game('bingo');
+
+// 大廳
+cpSync('en/lobby', OUT, { recursive: true });
+const lj = await esbuild.build({ entryPoints: ['en/lobby/app.js'], bundle: true, format: 'esm', minify: true, target: ['es2020'], write: false, define: { __VERSION__: JSON.stringify(VERSION) } });
+const code = lj.outputFiles[0].text, lcss = readFileSync('en/lobby/style.css', 'utf8');
+rmSync(`${OUT}/app.js`); rmSync(`${OUT}/games.js`); writeFileSync(`${OUT}/app-${hash(code)}.js`, code);
+for (const f of ['index.html', 'privacy.html', '404.html']) writeFileSync(`${OUT}/${f}`, readFileSync(`en/lobby/${f}`, 'utf8').replace('src="/app.js"', `src="/app-${hash(code)}.js"`).replace('href="/style.css"', `href="/style.css?v=${hash(lcss)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
+writeFileSync(`${OUT}/version.txt`, VERSION + '\n');
+writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
+writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'wild/', 'bingo/', 'blocks/', 'privacy.html'].map(p => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
+
+// 後台（給站長看的，維持中文）：https://duskplay.web.app/admin/
+cpSync('portal/admin', `${OUT}/admin`, { recursive: true });
+for (const f of ['auth.js', 'inapp.js', 'club-track.js', 'club-gate.js']) cpSync(`portal/${f}`, `${OUT}/${f}`);
+writeFileSync(`${OUT}/admin/index.html`, readFileSync(`${OUT}/admin/index.html`, 'utf8').replaceAll('桌遊俱樂部', 'DuskPlay'));
+
+{ // 英文大廳沒有登入按鈕，後台自己放一個；也不連大富翁
+  const f = `${OUT}/admin/admin.js`; let s = readFileSync(f, 'utf8');
+  for (const [a, z] of [
+    ["import { initAuth, clubIO, isLocal }", "import { initAuth, clubIO, isLocal, signIn }"],
+    ["'<div class=\"card\">請先到 <a href=\"../\">桌遊俱樂部大廳</a> 用 Google 登入，再回到這一頁。</div>'; return; }", "'<div class=\"card\"><p>站長請用 Google 登入。</p><button class=\"btn\" id=\"ownerIn\" type=\"button\">用 Google 登入</button><p class=\"err\" id=\"ownerErr\"></p></div>'; $('ownerIn').onclick = () => signIn().then(() => location.reload()).catch(e => { $('ownerErr').textContent = e.message || e; }); return; }"],
+    ["async function monoConnect(interactive) {", "async function monoConnect(interactive) {\n  return { state: 'local' };"],
+  ]) { if (!s.includes(a)) throw new Error('後台修改點找不到了：' + a.slice(0, 60)); s = s.replace(a, () => z); }
+  writeFileSync(f, s.replaceAll('桌遊俱樂部', 'DuskPlay').replaceAll('rcj-boardgame-club.web.app', 'duskplay.web.app'));
+}
+
+// Firebase 設定與資料庫規則：英文站是獨立的 Firebase 專案，訪客（匿名）也能進房間
+const rules = JSON.parse(readFileSync('database.rules.json', 'utf8').replaceAll("(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous')", 'auth != null')).rules;
+for (const k of ['spotref', 'spotuse', 'users']) delete rules[k];
+for (const k of ['games', 'feedback']) for (const p of ['.write']) rules[k].$id[p] = rules[k].$id[p].replace(" && auth.token.firebase.sign_in_provider === 'google.com'", '');
+mkdirSync('dist-en-cfg', { recursive: true });
+writeFileSync('dist-en-cfg/database.rules.json', JSON.stringify({ rules }, null, 2));
+const cache = (source, v) => ({ source, headers: [{ key: 'Cache-Control', value: v }] });
+writeFileSync('firebase.en.json', JSON.stringify({
+  hosting: { public: 'dist-en', ignore: ['**/.DS_Store'], headers: [cache('**', 'no-cache'), cache('**/chunks/**', 'public, max-age=31536000, immutable'), cache('**/app-*.js', 'public, max-age=31536000, immutable'), cache('**/*.@(woff2|webp|mp3)', 'public, max-age=86400')] },
+  database: { rules: 'dist-en-cfg/database.rules.json' },
+}, null, 2));
+
+// ---- 檢查 ----
+let bad = false;
+if (miss.length) { bad = true; console.error('\n漏翻，請補到 en/dict.json：'); for (const m of new Map(miss.map(m => [m.file + m.key, m])).values()) console.error(` ${m.file}\t${m.key}${m.ex.length ? '\t⟸ ' + m.ex.join(' ¦ ').slice(0, 160) : ''}`); }
+PATCHES.forEach((p, i) => { if (!used.has(i)) { bad = true; console.error('沒有用到的修改點：', p[0], String(p[1]).slice(0, 60)); } });
+const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}/${e.name}`) : `${d}/${e.name}`));
+const OWNER = new Set(['admin/index.html', 'admin/admin.js', 'admin/admin.css', 'auth.js', 'inapp.js', 'club-track.js', 'club-gate.js'].map(f => `${OUT}/${f}`));
+for (const f of walk(OUT)) if (!OWNER.has(f) && /\.(js|html|css|json)$/.test(f)) { const s = readFileSync(f, 'utf8').replace(/\/\[[^\n/]*?\]\//g, ''); const m = s.match(/.{0,30}[\u3400-\u9fff]+.{0,30}/); if (m) { console.error('成品裡還有中文：', f, m[0]); bad = true; } }
+if (bad) process.exit(1);
+console.log('DuskPlay', VERSION);
