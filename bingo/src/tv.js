@@ -73,7 +73,8 @@ async function open() {
   }
   $('code').textContent = room.code.replace(/(\d{3})(\d{3})/, '$1 $2');
   const q = qrcode(0, 'M'); q.addData(joinUrl(room.code)); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-  room.on(w => {
+  room.on((w, x) => {
+    if (w === 'pre') preDraw(x);
     if (w === 'view') onView();
     if (w === 'members' || w === 'meta') paint();
     if (w === 'closed') { room = null; toast('房間關閉了，重新開房'); setTimeout(open, 1500); }
@@ -87,6 +88,7 @@ function onView() {
   const v = st(); if (!v) return; const key = v.gid + v.round, k = v.balls.length;
   if (key !== rkey) { const first = !rkey; rkey = key; shown = first ? k : 0; winKey = ''; $('win').hidden = true; if (globe) { globe.reset(v.balls.slice(0, shown)); globe.idle = 0; } }
   if (globe) globe.idle = v.phase === 'play' && !k ? 3.4 : v.phase === 'buy' ? 1.5 : 0;
+  if (k > shown && pre && pre.k === k) { shown = k; callPre(); }   // 電視自己先搖過了；最晚在球號送出的這一刻喊號
   if (k > shown && onView.k !== key + '_' + k) {
     onView.k = key + '_' + k; if (k - shown > 1) { shown = k - 1; if (globe) globe.reset(v.balls.slice(0, shown)); }
     const n = v.balls[k - 1], gap = G.GAPS[v.cfg.gap], shake = Math.max(950, gap - 3300); clearTimeout(revealT);
@@ -94,11 +96,22 @@ function onView() {
     if (live()) globe.draw(n, shake / 1000, Math.max(0.3, (gap - shake) / 1000 - REVEAL - TAIL - 0.1), done); else A.play('roll');
     revealT = setTimeout(done, live() ? shake + REVEAL * 1000 + 700 : 900);
   }
+  if (v.phase === 'end' && shown >= k && winKey !== rkey) { clearTimeout(onView.w); onView.w = setTimeout(showWin, 700); }
   paint();
+}
+// 電視是主持人：先搖球、喊號，喊號那一刻房間才把球號送給手機（手機收到就直接亮號）
+let pre = null;
+// 喊號（每顆只喊一次）：搖獎動畫跑完、或球號送出給手機，哪個先到就那時候喊
+function callPre() { if (!pre || pre.said) return; pre.said = true; clearTimeout(revealT); A.play('ball'); say(`${G.letter(pre.n)}，${pre.n} 號`); paint(); }
+function preDraw({ n, lead }) {
+  const v = st(); if (!v) return; const key = rkey, k = v.balls.length + 1; pre = { k, n }; clearTimeout(revealT);
+  const shake = Math.max(300, lead - REVEAL * 1000), done = () => { if (pre && pre.k === k && rkey === key) callPre(); };
+  if (live()) globe.draw(n, shake / 1000, 0.6, done); else A.play('roll');
+  revealT = setTimeout(done, lead + 400);
 }
 function reveal(k) {
   const v = st(), n = v.balls[k - 1]; shown = k; A.play('ball'); say(`${G.letter(n)}，${n} 號`); paint();
-  if (v.phase === 'end' && v.balls.length === k) setTimeout(() => { if (st() === v || (st() && st().gid + st().round === rkey)) showWin(); }, 1300);
+  if (v.phase === 'end' && v.balls.length === k) setTimeout(() => { if (st() === v || (st() && st().gid + st().round === rkey)) showWin(); }, 700);
 }
 
 // ---------- 畫面更新 ----------

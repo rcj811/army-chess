@@ -6,6 +6,8 @@ import * as G from './game.js';
 export class BgRoom {
   static T = { HB: 6000, STALE: 17000, PLAYER_STALE: 24000, GRACE: 3000, RETRY: 3000, BEAT: 250, DROP: 20000, AI: 2400, START: 1500, FIRST: 2500, LIST: 90000, DEAD: 600000 };
   static gap = null;
+  // 電視搖球動畫要多久（跟畫面上的搖獎機一樣：先搖 shake 秒，再 1.2 秒滾出來亮號）
+  static lead(st) { const gap = BgRoom.gap || G.GAPS[st.cfg.gap], shake = Math.max(950, gap - 3300); return Math.max(0, Math.min(gap - 300, shake + 1200)); }
   constructor(t, code, name) { Object.assign(this, { t, code, name, base: `bg/${code}`, meta: null, members: {}, seen: {}, view: null, st: null, connected: true, subs: [], cbs: new Set(), pend: null, closed: false, ep: 0 }); }
   get uid() { return this.t.uid; }
   get isHost() { return !!this.meta && this.meta.hostUid === this.uid; }
@@ -96,6 +98,7 @@ export class BgRoom {
   // ---------- 主持人 ----------
   tick(now) {
     const st = this.st, T = BgRoom.T; if (!st || !this.connected || !this.members[this.uid]) return; let ch = false; const mark = () => { this.since = now; ch = true; };
+    if (!!st.led !== !!this.tv) { st.led = !!this.tv; ch = true; }   // led：現在是電視帶頭開獎（手機收到球號就直接亮）
     // 名單：離開的人、斷線的人、新來的人
     for (const s of [...st.seats]) {
       if (s.ai) continue; const m = this.members[s.uid], out = !m && s.uid !== this.uid, off = out || !this.isOn(s.uid);
@@ -111,8 +114,17 @@ export class BgRoom {
     if (st.phase === 'buy') {
       for (const s of st.seats) if (s.ai && !s.cards.length) { const k = 'a' + st.round + '_' + s.id; this.pace[k] = this.pace[k] || now + T.AI * (0.25 + Math.random()); if (now > this.pace[k]) { G.aiBuy(st, s); ch = true; } }
       if (G.canStart(st)) { this.okAt = this.okAt || now; if (now - this.okAt > T.START) { st.phase = 'play'; this.okAt = 0; mark(); } } else this.okAt = 0;
-    } else if (st.phase === 'play') { if (now - this.since >= (st.k ? BgRoom.gap || G.GAPS[st.cfg.gap] : T.FIRST)) { G.draw(st); mark(); } }
-    else { const hs = G.humans(st).filter(s => !s.off); if (hs.length && hs.every(s => s.ready)) { G.newRound(st); this.pace = {}; mark(); } }
+    } else if (st.phase === 'play') {
+      const due = now - this.since >= (st.k ? BgRoom.gap || G.GAPS[st.cfg.gap] : T.FIRST);
+      if (this.tv) {
+        // 電視帶頭開獎：電視先自己搖球（下一顆早就洗好了），搖完、喊號的那一刻才把球號送出去，
+        // 手機收到就直接亮號 → 大家跟著電視的節奏，不會手機比電視快
+        if (!this.pend && due) { const lead = BgRoom.lead(st); this.pend = { k: st.k, n: st.deck[st.k], at: now + lead, start: now }; this.emit('pre', { n: this.pend.n, lead }); setTimeout(() => this.beat(), lead + 5); }
+        if (this.pend && now >= this.pend.at) { if (this.pend.k === st.k) { G.draw(st); this.since = this.pend.start; ch = true; } this.pend = null; }
+      } else if (due) { G.draw(st); mark(); }
+    }
+    else if (st.phase === 'end') { const hs = G.humans(st).filter(s => !s.off); if (hs.length && hs.every(s => s.ready)) { G.newRound(st); this.pace = {}; mark(); } }
+    if (st.phase !== 'play') this.pend = null;
     if (ch) this.flush(); this.lobby(now);
   }
   lobby(now, force) {

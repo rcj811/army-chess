@@ -20,8 +20,8 @@ title = ImageFont.truetype(F, 52 * S, index=3); sub = ImageFont.truetype(F, 20 *
 def text(xy, s, f, fill, shadow=None):
     if shadow: d.text((xy[0], xy[1] + 3 * S), s, font=f, fill=shadow)
     d.text(xy, s, font=f, fill=fill)
-text((22 * S, 38 * S), '夜市賓果', title, '#ffd25a', '#7a1d14')
-text((24 * S, 112 * S), '電視搖獎機', sub, '#fff6e8')
+text((22 * S, 38 * S), '賓果遊戲', title, '#ffd25a', '#7a1d14')
+text((24 * S, 112 * S), '電視開獎・手機對號', sub, '#fff6e8')
 for (cx, cy, c, n) in [(238, 140, '#1f6fd6', '7'), (276, 120, '#d8342b', '22'), (300, 152, '#178a4c', '49')]:
     cx *= S; cy *= S; r = 18 * S
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=c)

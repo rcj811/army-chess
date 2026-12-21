@@ -112,15 +112,17 @@ function onView() {
   if (globe) globe.idle = v.phase === 'play' && !k ? 3.4 : 0;
   if (k > shown && onView.k !== key + '_' + k) {
     { onView.k = key + '_' + k; if (k - shown > 1) { shown = k - 1; if (globe) globe.reset(v.balls.slice(0, shown)); }
+      // 電視帶頭開獎：電視已經搖完、喊號了，手機收到就直接亮號（不再自己搖一次，才不會比電視慢、也不會比電視快）
+      if (v.led) { clearTimeout(revealAt); if (globe) globe.reset(v.balls.slice(0, k)); reveal(k); } else {
       const n = v.balls[k - 1], gap = G.GAPS[v.cfg.gap], shake = Math.max(950, gap - 3300); clearTimeout(revealAt); const done = () => { clearTimeout(revealAt); if (room && rkey === key && shown < k) reveal(k); };
-      if (live()) globe.draw(n, shake / 1000, Math.max(0.3, (gap - shake) / 1000 - REVEAL - TAIL - 0.1), done); revealAt = setTimeout(done, live() ? shake + REVEAL * 1000 + 700 : document.hidden ? 250 : 900); if (!live()) A.play('roll'); } // 計時器是保險：分頁在背景時動畫不會跑
+      if (live()) globe.draw(n, shake / 1000, Math.max(0.3, (gap - shake) / 1000 - REVEAL - TAIL - 0.1), done); revealAt = setTimeout(done, live() ? shake + REVEAL * 1000 + 700 : document.hidden ? 250 : 900); if (!live()) A.play('roll'); } } // 計時器是保險：分頁在背景時動畫不會跑
   }
   paint();
 }
 function reveal(k) {
   const v = st(), n = v.balls[k - 1], before = myNear(hitSet()), old = hitSet(); shown = k; const h = hitSet(), m = room.me; A.play('ball'); A.say(`${G.letter(n)}，${n} 號`);
   if (m && m.cards.some(c => G.card(v.seed, c).includes(n) && !old.has(n))) setTimeout(() => A.play('mark'), 260); if (before > 1 && myNear(h) === 1) setTimeout(() => A.play('near'), 520);
-  paint(); if (v.phase === 'end' && v.balls.length === k) { const key = rkey; setTimeout(() => { if (room && rkey === key) openWin(); }, 1300); }
+  paint(); if (v.phase === 'end' && v.balls.length === k) { const key = rkey; setTimeout(() => { if (room && rkey === key) openWin(); }, v.led ? 700 : 1300); }
 }
 // 財神爺牽著得主出場；stage 0 走紅毯、1 亮出號碼和名字
 let god = null, stage = 1, godOK = true;
