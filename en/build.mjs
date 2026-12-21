@@ -1,4 +1,4 @@
-// 建置英文站 DuskPlay（輸出到 dist-en/）：node en/build.mjs
+// 建置英文站 Plankade（輸出到 dist-en/）：node en/build.mjs
 // 遊戲程式和中文站共用同一份，建置時換成英文；有漏翻就失敗並列出來。
 import * as esbuild from 'esbuild';
 import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'fs';
@@ -52,10 +52,10 @@ writeFileSync(`${OUT}/version.txt`, VERSION + '\n');
 writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'wild/', 'bingo/', 'blocks/', 'privacy.html'].map(p => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
 
-// 後台（給站長看的，維持中文）：https://duskplay.web.app/admin/
+// 後台（給站長看的，維持中文）：https://plankade.web.app/admin/
 cpSync('portal/admin', `${OUT}/admin`, { recursive: true });
 for (const f of ['auth.js', 'inapp.js', 'club-track.js', 'club-gate.js']) cpSync(`portal/${f}`, `${OUT}/${f}`);
-writeFileSync(`${OUT}/admin/index.html`, readFileSync(`${OUT}/admin/index.html`, 'utf8').replaceAll('桌遊俱樂部', 'DuskPlay'));
+writeFileSync(`${OUT}/admin/index.html`, readFileSync(`${OUT}/admin/index.html`, 'utf8').replaceAll('桌遊俱樂部', 'Plankade'));
 
 { // 英文大廳沒有登入按鈕，後台自己放一個；也不連大富翁
   const f = `${OUT}/admin/admin.js`; let s = readFileSync(f, 'utf8');
@@ -64,7 +64,7 @@ writeFileSync(`${OUT}/admin/index.html`, readFileSync(`${OUT}/admin/index.html`,
     ["'<div class=\"card\">請先到 <a href=\"../\">桌遊俱樂部大廳</a> 用 Google 登入，再回到這一頁。</div>'; return; }", "'<div class=\"card\"><p>站長請用 Google 登入。</p><button class=\"btn\" id=\"ownerIn\" type=\"button\">用 Google 登入</button><p class=\"err\" id=\"ownerErr\"></p></div>'; $('ownerIn').onclick = () => signIn().then(() => location.reload()).catch(e => { $('ownerErr').textContent = e.message || e; }); return; }"],
     ["async function monoConnect(interactive) {", "async function monoConnect(interactive) {\n  return { state: 'local' };"],
   ]) { if (!s.includes(a)) throw new Error('後台修改點找不到了：' + a.slice(0, 60)); s = s.replace(a, () => z); }
-  writeFileSync(f, s.replaceAll('桌遊俱樂部', 'DuskPlay').replaceAll('rcj-boardgame-club.web.app', 'duskplay.web.app'));
+  writeFileSync(f, s.replaceAll('桌遊俱樂部', 'Plankade').replaceAll('rcj-boardgame-club.web.app', 'plankade.web.app'));
 }
 
 // Firebase 設定與資料庫規則：英文站是獨立的 Firebase 專案，訪客（匿名）也能進房間
@@ -87,4 +87,4 @@ const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDire
 const OWNER = new Set(['admin/index.html', 'admin/admin.js', 'admin/admin.css', 'auth.js', 'inapp.js', 'club-track.js', 'club-gate.js'].map(f => `${OUT}/${f}`));
 for (const f of walk(OUT)) if (!OWNER.has(f) && /\.(js|html|css|json)$/.test(f)) { const s = readFileSync(f, 'utf8').replace(/\/\[[^\n/]*?\]\//g, ''); const m = s.match(/.{0,30}[\u3400-\u9fff]+.{0,30}/); if (m) { console.error('成品裡還有中文：', f, m[0]); bad = true; } }
 if (bad) process.exit(1);
-console.log('DuskPlay', VERSION);
+console.log('Plankade', VERSION);

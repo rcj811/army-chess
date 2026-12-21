@@ -20,8 +20,8 @@ button,input,select{font:inherit;color:inherit}
 .sea{position:absolute;inset:auto 0 0;height:88px;background:repeating-linear-gradient(#24505c 0 8px,#1f4450 8px 16px)}
 
 .top{max-width:1200px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 24px 48px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);gap:32px;align-items:start}
-.sign h1{font-size:clamp(56px,11vw,136px);line-height:.86;color:var(--lamp);text-shadow:0 .035em 0 var(--lamp2),0 .07em 0 #7d3a12}
-.sign h1 span{display:block}.sign h1 span+span{margin-left:.62em;color:var(--paper);text-shadow:0 .035em 0 #d8b98d,0 .07em 0 #7d3a12}
+.sign h1{font-size:clamp(56px,10vw,124px);line-height:.86;color:var(--lamp);text-shadow:0 .035em 0 var(--lamp2),0 .07em 0 #7d3a12}
+.sign h1 span{display:block}.sign h1 span+span{margin-left:1.24em;color:var(--paper);text-shadow:0 .035em 0 #d8b98d,0 .07em 0 #7d3a12}
 .sign p{margin:24px 0 0;font-size:20px;font-weight:700}
 
 .desk{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
@@ -79,7 +79,7 @@ body.plain{background:var(--night)}
 }
 @media(max-width:760px){
   .top{grid-template-columns:minmax(0,1fr);padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:32px;gap:24px;padding-left:16px;padding-right:16px}
-  .sign h1{font-size:clamp(56px,20vw,96px)}.sign p{margin-top:16px;font-size:18px}
+  .sign h1{font-size:clamp(52px,18vw,88px)}.sign p{margin-top:16px;font-size:18px}
   .sun{right:-40px;width:200px;height:200px}
   .arcade{grid-template-columns:minmax(0,1fr);padding:0 16px 40px;gap:32px}.arcade::before{top:180px}
   .cab h2,.c1 h2{font-size:24px}

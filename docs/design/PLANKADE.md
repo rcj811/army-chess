@@ -1,4 +1,4 @@
-# DuskPlay（英文站）設計規格
+# Plankade（英文站）設計規格
 
 - **給誰用**：國外玩家，跟朋友用連結一起玩，不想註冊。
 - **感覺**：黃昏海邊木棧道上的街機。天空是一條一條的平塗色帶，遊戲是站在棧道上的機台。不用漸層霧面、毛玻璃。
@@ -14,7 +14,7 @@
 美式英文、短句、不用行話。電腦對手一律叫 bot。按鈕寫具體動作（Play Hue Hustle、Copy invite link）。
 
 ## 名稱
-不用市售品牌名：Hue Hustle、Night Market Bingo、Block Turf。避開 UNO、Blokus、Tetris、Clash 等字。背景的方塊用五格方塊，不用四格方塊。
+不用市售品牌名：Hue Hustle、Night Market Bingo、Block Turf。避開 Dusk、Lark（遊戲類已有商標）、UNO、Blokus、Tetris、Clash 等字。背景的方塊用五格方塊，不用四格方塊。
 
 ## 加一款遊戲
 1. `en/lobby/games.js` 加一筆、`en/lobby/img/` 放 880×540 封面

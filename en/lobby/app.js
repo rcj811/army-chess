@@ -38,10 +38,10 @@ $('codeForm').onsubmit = e => {
   location.href = url($('codeGame').value, c);
 };
 $('share').onclick = async () => {
-  const u = 'https://duskplay.web.app/', text = 'Free party games in your browser. No sign-up, no download.';
-  if (navigator.share) { try { await navigator.share({ title: 'DuskPlay', text, url: u }); } catch { /* cancelled */ } return; }
+  const u = 'https://plankade.web.app/', text = 'Free party games in your browser. No sign-up, no download.';
+  if (navigator.share) { try { await navigator.share({ title: 'Plankade', text, url: u }); } catch { /* cancelled */ } return; }
   try { await navigator.clipboard.writeText(u); $('share').textContent = 'Link copied'; } catch { $('share').textContent = u; }
-  setTimeout(() => { $('share').textContent = 'Share DuskPlay'; }, 2500);
+  setTimeout(() => { $('share').textContent = 'Share Plankade'; }, 2500);
 };
 $('ver').textContent = __VERSION__;
 addEventListener('pageshow', () => { const n = load(); if (n && n !== nick && !isRude(n)) { nick = n; $('nick').value = n; } });

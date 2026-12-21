@@ -1,4 +1,4 @@
-name: DuskPlay 英文站
+name: Plankade 英文站
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: duskplay
+  group: plankade
   cancel-in-progress: false
 
 jobs:
@@ -30,7 +30,7 @@ jobs:
       - name: 上傳建置結果
         uses: actions/upload-artifact@v5
         with:
-          name: duskplay-web-${{ env.VER }}
+          name: plankade-web-${{ env.VER }}
           path: dist-en
       - name: 部署到 Firebase
         env:
@@ -41,9 +41,9 @@ jobs:
           PID=$(node -e "const j=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(!j.private_key||!j.project_id)process.exit(2);process.stdout.write(j.project_id)" "$RUNNER_TEMP/sa.json") || { echo '::error::FIREBASE_SERVICE_ACCOUNT_EN 不是有效的服務帳戶金鑰 JSON，請重新貼上整個 .json 檔內容'; exit 1; }
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           FB="npx --yes firebase-tools@13"
-          SITE=duskplay
-          # 第一次：登記網頁應用程式、建立 duskplay 這個網站
-          $FB apps:list WEB --project "$PID" --non-interactive --json | grep -q '"appId"' || $FB apps:create WEB DuskPlay --project "$PID" --non-interactive || echo '::warning::無法自動登記網頁應用程式，請到 Firebase 主控台新增一個網頁應用程式'
+          SITE=plankade
+          # 第一次：登記網頁應用程式、建立 plankade 這個網站
+          $FB apps:list WEB --project "$PID" --non-interactive --json | grep -q '"appId"' || $FB apps:create WEB Plankade --project "$PID" --non-interactive || echo '::warning::無法自動登記網頁應用程式，請到 Firebase 主控台新增一個網頁應用程式'
           if ! $FB hosting:sites:get "$SITE" --project "$PID" --non-interactive >/dev/null 2>&1; then
             $FB hosting:sites:create "$SITE" --project "$PID" --non-interactive || { echo "::error::無法建立網站 $SITE（名稱可能被別人用了）"; exit 1; }
           fi

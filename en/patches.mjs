@@ -1,6 +1,6 @@
 // 英文站和中文站「行為」不同的地方。每一條：[檔案, 找什麼, 換成什麼]。
 // 找不到要改的地方時建置會失敗（代表中文版程式改過了，這裡要跟著檢查）。
-export const SITE = 'https://duskplay.web.app/';
+export const SITE = 'https://plankade.web.app/';
 export const PATCHES = [
   // 訪客免登入：沒登入就自動給一個匿名身分（只認得這台裝置，用來保留座位）
   ['src/net.js', '  return a.currentUser;\n}', '  return a.currentUser || (await auth.signInAnonymously(a)).user;\n}'],
