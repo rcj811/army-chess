@@ -39,7 +39,7 @@ const errs = [], c = await b.newContext({ viewport: { width: 390, height: 844 } 
 const eng = async (p, w) => assert.deepEqual(await p.evaluate(() => document.body.innerText.match(/[\u3000-\u9fff\uff01-\uff60]+/g) || []), [], w + ' 還有中文');
 { // 大廳：四種寬度不能有橫向捲軸
   const p = await c.newPage(); for (const [w, h] of [[375, 812], [768, 1024], [1280, 800], [1920, 1080], [844, 390]]) { await p.setViewportSize({ width: w, height: h }); await p.goto(U + '/?net=local'); await p.waitForTimeout(250); assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + ' 橫向超出'); }
-  await eng(p, '大廳'); assert.equal(await p.getAttribute('.tip', 'href'), 'https://portaly.cc/rcj811/support'); await p.fill('#nick', 'Alice'); await p.click('.c1 .play'); await p.waitForSelector('#gSolo'); assert(p.url().includes('/wild/')); await p.close(); console.log('  ✓ 大廳');
+  assert.equal(await p.getAttribute('.bar .tip', 'href'), 'https://portaly.cc/rcj811/support'); assert.equal(await p.getAttribute('.lang', 'href'), 'https://rcj-boardgame-club.web.app/'); await p.evaluate(() => document.querySelector('.lang').remove()); await eng(p, '大廳'); await p.fill('#nick', 'Alice'); await p.click('.c1 .play'); await p.waitForSelector('#gSolo'); assert(p.url().includes('/wild/')); await p.close(); console.log('  ✓ 大廳');
 }
 const wait = (p, f, what, ms = 60000) => p.waitForFunction(f, null, { timeout: ms }).catch(() => { throw new Error('等太久：' + what); });
 { // 變色大戰：兩人連線（免登入）

@@ -24,6 +24,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="en" href="https://plankade.web.app/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="img/app-icon-192.png">
 </head>
@@ -31,6 +32,10 @@
 <div class="felt" aria-hidden="true"></div>
 <div class="props" id="props" aria-hidden="true"></div>
 
+<nav class="topbar" aria-label="切換網站與贊助">
+  <a class="langsw" href="https://plankade.web.app/" hreflang="en" lang="en"><svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg><span><b>English Games</b><small>Play on Plankade</small></span></a>
+  <a class="tipjar" href="https://portaly.cc/rcj811/support" target="_blank" rel="noopener" aria-label="贊助支持桌遊俱樂部（另開 Portaly 贊助頁）"><span class="tj-cup" aria-hidden="true">🧋</span><span class="tj-txt"><b>請我喝杯珍奶</b><small>贊助支持・讓新遊戲持續上架</small></span></a>
+</nav>
 <header class="hero">
   <div class="marquee">
     <div class="bulbs" id="bulbs" aria-hidden="true"></div>
@@ -47,7 +52,6 @@
   <section class="player" id="player" aria-live="polite"><div class="pl-loading">🎟️ 讀取會員資料中…</div></section>
   <div class="stats" id="stats"></div>
   <a class="lucky" href="#" id="lucky">🎰 今天玩什麼？隨機挑一款！</a>
-  <a class="tipjar" href="https://portaly.cc/rcj811/support" target="_blank" rel="noopener" aria-label="贊助支持桌遊俱樂部（另開 Portaly 贊助頁）"><span class="tj-cup" aria-hidden="true">🧋</span><span class="tj-txt"><b>請我喝杯珍奶</b><small>贊助支持・讓新遊戲持續上架</small></span></a>
   <a class="lucky appdl" id="appdl" hidden href="https://github.com/rcj811/army-chess/releases/latest/download/boardgame-club.apk">📱 下載 Android App（桌面一點就開）</a>
 </header>
 
