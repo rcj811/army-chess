@@ -65,3 +65,5 @@ PATCHES.push(['portal/club-track.js', '/登入/.test(', '/reload/.test(']);
 PATCHES.push(['wild/src/main.js', '/^[紅黃綠藍]/', '/^(Red|Yellow|Green|Blue) /']);
 PATCHES.push(['blocks/src/main.js', "let nick = store.get('nick', '');", "let nick = store.get('nick', '') || guestName();"]);
 PATCHES.push(['blocks/src/main.js', 'import { joinClub }', "import { guestName } from '../../en/src/guest.js';\nimport { joinClub }"]);
+// 訪客自動登入：載入時顯示「找房間中」，不要閃一下 Google 登入鈕
+PATCHES.push(['bingo/src/main.js', '`<p>登入後就能看到開著的房間。</p><button class="btn sm" data-a="login" type="button">用 Google 登入</button>`', "'<p>找房間中…</p>'"]);
