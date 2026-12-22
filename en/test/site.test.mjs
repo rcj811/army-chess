@@ -15,7 +15,14 @@ ok(db({}, guest('a')).write('/bglobby/123456', { h: 'a', t, name: 'Al' }), '訪�
 const D = { lobby: { 1: { h: 'a', t } }, rooms: { 1: { k: { meta: { hostUid: 'a' }, hostState: { json: 'x' }, views: { a: { json: 'x' }, b: { json: 'y' } } } } } };
 no(db(D, guest('b')).read('/rooms/1/k/hostState'), '偷看完整局面'); no(db(D, guest('b')).read('/rooms/1/k/views/a'), '偷看別人的牌'); ok(db(D, guest('b')).read('/rooms/1/k/views/b'), '看自己的牌'); no(db(D, guest('b')).write('/rooms/1/k/meta', { hostUid: 'b' }), '搶房主');
 ok(db({}, guest('a')).write('/feedback/x', { uid: 'a', text: 'hi', t }), '訪客留言'); no(db({}, guest('a')).read('/feedback'), '看別人留言'); no(db({}, guest('a')).write('/config/admin', 'a'), '訪客當管理員'); ok(db({}, google('a')).write('/config/admin', 'a'), '站長第一次登入'); no(db({ config: { admin: 'a' } }, google('b')).write('/config/admin', 'b'), '第二個人搶管理員');
-ok(db({}, guest('a')).write('/games/x', { uid: 'a', g: 'wild', t }), '對局紀錄'); console.log('  ✓ 資料庫規則');
+ok(db({}, guest('a')).write('/games/x', { uid: 'a', g: 'wild', t }), '對局紀錄'); { // 後台要讀寫的每一項，站長都要可以、其他人都不行
+  const src = fs.readFileSync('dist-en/admin/admin.js', 'utf8'), A = { config: { admin: 'boss' }, feedback: { x: { uid: 'a', text: 'hi', t } } };
+  const paths = [...new Set([...src.matchAll(/\bio\.(?:get|query)\('([^']+)'/g)].map(m => m[1]))]; assert(paths.length >= 8, '後台讀取項目：' + paths);
+  for (const p of paths) ok(db(A, google('boss')).read('/' + p), '站長讀 ' + p);
+  for (const p of ['games', 'visits', 'feedback', 'errors', 'users']) { no(db(A, google('b')).read('/' + p), '別人讀 ' + p); no(db(A, guest('a')).read('/' + p), '訪客讀 ' + p); ok(db(A, google('boss')).write('/' + p, null), '站長清除 ' + p); }
+  ok(db(A, google('boss')).write('/config/maxOnline', 50), '站長改人數上限'); no(db(A, guest('a')).write('/config/maxOnline', 50), '訪客改人數上限'); ok(db(A, google('boss')).write('/feedback/x/done', true), '站長標記已處理');
+}
+console.log('  ✓ 資料庫規則');
 
 { // 第一次來的訪客：同時要身分，只能登入一次、拿到同一個人
   const src = PATCHES.find(p => p[0] === 'src/net.js' && String(p[2]).includes('guestP'))[2]; let n = 0; const a = { currentUser: null };

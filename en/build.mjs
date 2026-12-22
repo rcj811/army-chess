@@ -69,7 +69,7 @@ writeFileSync(`${OUT}/admin/index.html`, readFileSync(`${OUT}/admin/index.html`,
 
 // Firebase 設定與資料庫規則：英文站是獨立的 Firebase 專案，訪客（匿名）也能進房間
 const rules = JSON.parse(readFileSync('database.rules.json', 'utf8').replaceAll("(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous')", 'auth != null')).rules;
-for (const k of ['spotref', 'spotuse', 'users']) delete rules[k];
+for (const k of ['spotref', 'spotuse']) delete rules[k];   // users 要留著：後台會讀
 for (const k of ['games', 'feedback']) for (const p of ['.write']) rules[k].$id[p] = rules[k].$id[p].replace(" && auth.token.firebase.sign_in_provider === 'google.com'", '');
 mkdirSync('dist-en-cfg', { recursive: true });
 writeFileSync('dist-en-cfg/database.rules.json', JSON.stringify({ rules }, null, 2));
