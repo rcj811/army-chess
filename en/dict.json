@@ -796,5 +796,6 @@
 "portal/club-track.js::電腦": "Computer",
 "portal/club-track.js::大廳": "Lobby",
 "選了": "Picked",
-"shared/online.js::玩家": "Players"
+"shared/online.js::玩家": "Players",
+"bingo/src/main.js::房間": " room"
 }
