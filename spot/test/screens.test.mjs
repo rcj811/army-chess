@@ -3,7 +3,7 @@
 import { chromium } from 'playwright-core';
 import * as esbuild from 'esbuild';
 import { createServer } from 'http';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, cpSync, rmSync } from 'fs';
+import { readFileSync, existsSync, mkdirSync, cpSync, rmSync } from 'fs';
 import { join, extname } from 'path';
 import { tmpdir } from 'os';
 const CHROME = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(p => p && existsSync(p));
@@ -11,10 +11,8 @@ if (!CHROME) { console.log('  （略過）找不到 Chrome，畫面量測沒有�
 const SHOTS = '/tmp/spot-screens'; mkdirSync(SHOTS, { recursive: true });
 const root = join(tmpdir(), 'spot-screens-site'); rmSync(root, { recursive: true, force: true }); mkdirSync(join(root, 'spot'), { recursive: true });
 cpSync('spot/public', join(root, 'spot'), { recursive: true });
-// 照片很多，測試只放前 12 張（加快）
-{ const ix = JSON.parse(readFileSync('spot/public/photos/index.json', 'utf8')).slice(0, 12); writeFileSync(join(root, 'spot/photos/index.json'), JSON.stringify(ix)); }
 await esbuild.build({ entryPoints: ['spot/src/main.js'], bundle: true, format: 'esm', outfile: join(root, 'spot/app.js'), define: { __VERSION__: '"v1.test"' }, logLevel: 'error' });
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webp': 'image/webp' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const srv = createServer((q, r) => { const f = join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' }); r.end(readFileSync(f)); });
 await new Promise(ok => srv.listen(0, ok)); const URL = `http://127.0.0.1:${srv.address().port}/spot/?net=local`;
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.error('✗', m); } };
@@ -52,7 +50,7 @@ for (const [w, h, name] of SIZES) {
   await page.screenshot({ path: `${SHOTS}/${w}x${h}-nudge.png` });
   // 點錯：找一個離所有不同處都很遠的點
   const t0 = await page.evaluate(() => __spot.run.time);
-  const far = await page.evaluate(() => { const svg = document.querySelector('#pA svg'); for (let y = 40; y < 960; y += 50) for (let x = 40; x < 1280; x += 50) if (__spot.run.pz.diffs.every(d => Math.hypot(d.x - x, d.y - y) > d.r + 60)) { const q = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM()); return { x: q.x, y: q.y }; } return null; });
+  const far = await page.evaluate(() => { const svg = document.querySelector('#pA svg'); for (let y = 30; y < 600; y += 40) for (let x = 30; x < 800; x += 40) if (__spot.run.pz.diffs.every(d => Math.hypot(d.x - x, d.y - y) > d.r + 60)) { const q = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM()); return { x: q.x, y: q.y }; } return null; });
   if (far) { await page.mouse.click(far.x, far.y); await page.waitForTimeout(260); ok(await page.evaluate(t0 => __spot.run.time < t0 - 4.5, t0), `${name} 點錯沒扣秒`); }
   // 道具：小提示、放大鏡（在放大的圖裡點中）、告訴答案
   await page.click('.tool[data-t=hint]'); await page.waitForTimeout(200);

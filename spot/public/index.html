@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>找不同｜桌遊俱樂部</title>
-<meta name="description" content="兩張照片有 4～5 個地方不一樣，限時找出來！每一局的關卡都是隨機產生，夜市、店舖、街道、港口、動物、海中生物、稻田風景的真實照片，還有放大鏡、小提示、直接告訴答案三種道具。">
+<meta name="description" content="兩張照片有 5～7 個地方不一樣，限時找出來！每一局的關卡都是隨機產生，十種主題場景，還有放大鏡、小提示、直接告訴答案三種道具。">
 <meta name="theme-color" content="#3b200d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="sprites" aria-hidden="true"></div>
 
 <main id="menu">
   <article class="case">
     <span class="tag">CASE FILE</span>
     <h1>找不同<small>偵探放大鏡</small></h1>
-    <p class="lead">兩張照片有 <b>4～5 個</b>地方不一樣，在時間內全部找出來就過關。每一局的關卡都是<b>隨機產生</b>的，不會重複。</p>
+    <p class="lead">兩張照片有 <b>5～7 個</b>地方不一樣，在時間內全部找出來就過關。每一局的關卡都是<b>隨機產生</b>的，不會重複。</p>
     <ul class="howto">
       <li><span class="ti" data-i="zoom"></span><div><b>放大鏡</b><small>把有不同的那一區放大給你看</small></div></li>
       <li><span class="ti" data-i="bulb"></span><div><b>小提示</b><small>圈出大概的位置</small></div></li>
@@ -32,7 +33,7 @@
     <a href="../" id="toClub"><span class="ti" data-i="home"></span>回桌遊俱樂部</a>
     <a href="https://portaly.cc/rcj811/support" target="_blank" rel="noopener"><span class="ti" data-i="heart"></span>贊助支持</a>
   </nav>
-  <p class="credit">照片：Wikimedia Commons 各作者・<a href="#" id="bCredits">照片來源</a>・<span id="ver"></span></p>
+  <p class="credit">圖案：Twemoji（CC-BY 4.0）・<span id="ver"></span></p>
 </main>
 
 <div id="game" hidden>

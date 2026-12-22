@@ -1,6 +1,7 @@
 // 找不同：畫面與流程（單人闖關）
-import { hitTest, levelTime, rng } from './gen.js';
-import { pickLevel, PW as W, PH as H } from './photo.js';
+import { generate, hitTest, levelTime, rng } from './gen.js';
+import { THEMES, W, H } from './scenes.js';
+import { META } from './meta.js';
 import { makeRef } from './ref.js';
 import { joinClub } from '../../shared/club-gate-game.js';
 
@@ -69,13 +70,7 @@ function nudge(html, ms) { const e = $('nudge'); e.innerHTML = html; e.hidden = 
 function popAt(x, y, text, bad) { const e = document.createElement('div'); e.className = 'pop' + (bad ? ' bad' : ''); e.textContent = text; e.style.left = x - 20 + 'px'; e.style.top = y - 30 + 'px'; document.body.append(e); setTimeout(() => e.remove(), 950); }
 
 // ---------- 圖庫（Twemoji sprites）----------
-// ---------- 照片關卡清單（photos/index.json）----------
-const V = encodeURIComponent(VERSION.slice(-7));
-let PHOTOS = [];
-const photosReady = fetch('photos/index.json?v=' + V).then(r => r.json()).then(j => { PHOTOS = j; }).catch(e => { console.error('照片清單載入失敗', e); toast('照片載入失敗，請重新整理'); });
-const purl = (id, part = '') => `photos/${id}${part}.webp?v=${V}`;
-// 先把圖片載好再開始計時（並預先載下一關）
-const preload = src => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = src; });
+const spritesReady = fetch('sprites.svg?v=' + encodeURIComponent(VERSION.slice(-7))).then(r => r.text()).then(t => { $('sprites').innerHTML = t; }).catch(e => { console.error('圖庫載入失敗', e); toast('圖片載入失敗，請重新整理'); });
 
 // ---------- 道具券 ----------
 let coupons = 0;
@@ -87,10 +82,15 @@ const ref = makeRef(s => {
 });
 
 // ---------- 畫場景 ----------
-// A 圖 = 原圖；B 圖 = 原圖 + 這關挑中的改動貼片（從拼圖裡用 viewBox 裁出來）
-function sceneHTML(pz, withEdits, marks) {
-  let s = `<image href="${purl(pz.photo)}" x="0" y="0" width="${W}" height="${H}"/>`;
-  if (withEdits) for (const e of pz.edits) s += `<svg x="${e.x}" y="${e.y}" width="${e.w}" height="${e.hgt}" viewBox="${e.ax} ${e.ay} ${e.w} ${e.hgt}"><image href="${purl(pz.photo, '-p')}" width="${pz.aw}" height="${pz.ah}"/></svg>`;
+let uid = 0;
+const themeOf = id => THEMES.find(t => t.id === id);
+function sceneHTML(list, P, theme, marks) {
+  let s = `<defs><filter id="${P}h" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="180"/><feColorMatrix type="saturate" values="1.35"/></filter></defs>`;
+  s += theme.bg(P);
+  for (const o of list) {
+    const m = META[o.e]; if (!m) continue;
+    s += `<use href="#t${m[0]}" x="${(o.x - o.s / 2).toFixed(1)}" y="${(o.y - o.s / 2).toFixed(1)}" width="${o.s}" height="${o.s}"${o.hue ? ` filter="url(#${P}h)"` : ''}/>`;
+  }
   return s + `<g class="marks">${marks}</g>`;
 }
 function marksHTML() {
@@ -104,15 +104,15 @@ function marksHTML() {
     s += `<circle class="mk found2" cx="${d.x}" cy="${d.y}" r="${d.r}"/><circle class="mk ${f === 2 ? 'tool' : 'found'}${isNew}" cx="${d.x}" cy="${d.y}" r="${d.r}"/>`;
   });
   if (run.hint) s += `<circle class="hintc" cx="${run.hint.x}" cy="${run.hint.y}" r="${run.hint.r}"/>`;
-  for (const x of run.xs) s += `<g class="xm" transform="translate(${x.x} ${x.y})"><path d="M-26 -26 L26 26 M26 -26 L-26 26"/></g>`;
+  for (const x of run.xs) s += `<g class="xm" transform="translate(${x.x} ${x.y})"><path d="M-16 -16 L16 16 M16 -16 L-16 16"/></g>`;
   return s;
 }
 function render() {
   if (!run) return;
-  const mk = marksHTML();
-  const draw = (svg, b, vb) => { svg.setAttribute('viewBox', vb || `0 0 ${W} ${H}`); svg.innerHTML = sceneHTML(run.pz, b, mk); };
-  draw($('pA').querySelector('svg'), false); draw($('pB').querySelector('svg'), true);
-  if (run.zoom) { draw($('zA'), false, run.zoom); draw($('zB'), true, run.zoom); }
+  const th = themeOf(run.pz.theme), mk = marksHTML();
+  const draw = (svg, list, vb) => { const P = 'p' + (uid++) + '_'; svg.setAttribute('viewBox', vb || `0 0 ${W} ${H}`); svg.innerHTML = sceneHTML(list, P, th, mk); };
+  draw($('pA').querySelector('svg'), run.pz.left); draw($('pB').querySelector('svg'), run.pz.right);
+  if (run.zoom) { draw($('zA'), run.pz.left, run.zoom); draw($('zB'), run.pz.right, run.zoom); }
   run.fresh = -1;
   const got = run.found.filter(Boolean).length, all = run.pz.diffs.length;
   $('dots').innerHTML = run.pz.diffs.map((_, i) => `<i class="${run.found[i] === 1 ? 'on' : run.found[i] === 2 ? 'by' : ''}"></i>`).join('') + `<b class="cnt">剩 <em>${all - got}</em> 處</b>`;
@@ -160,16 +160,13 @@ addEventListener('resize', () => { layout(); });
 // ---------- 遊戲流程 ----------
 let run = null, timer = 0, lastT = 0, busy = false;
 function newRun() {
-  run = { level: 1, score: 0, found: [], tools: { mag: TOOL_START, hint: TOOL_START, ans: TOOL_START }, recent: store.get('recent', []), xs: [], hint: null, zoom: null, reveal: false, fresh: -1, total: 1, time: 1, paused: true, foundAll: 0, used: 0, t0: Date.now() };
+  run = { level: 1, score: 0, found: [], tools: { mag: TOOL_START, hint: TOOL_START, ans: TOOL_START }, prevTheme: null, xs: [], hint: null, zoom: null, reveal: false, fresh: -1, total: 1, time: 1, paused: true, foundAll: 0, used: 0, t0: Date.now() };
   club.start({ mode: 'solo' });
 }
 async function startLevel() {
-  await photosReady;
-  if (!PHOTOS.length) { toast('照片載入失敗，請重新整理'); return; }
+  await spritesReady;
   const seed = (crypto.getRandomValues(new Uint32Array(1))[0] ^ Date.now()) >>> 0;
-  run.pz = pickLevel(PHOTOS, run.level, seed, run.recent);
-  run.recent = [run.pz.photo, ...run.recent.filter(x => x !== run.pz.photo)].slice(0, Math.min(60, Math.floor(PHOTOS.length * 0.7))); store.set('recent', run.recent);
-  busy = true; await Promise.all([preload(purl(run.pz.photo)), preload(purl(run.pz.photo, '-p'))]);
+  run.pz = generate(run.level, seed, run.prevTheme); run.prevTheme = run.pz.theme;
   run.found = run.pz.diffs.map(() => 0); run.total = run.time = levelTime(run.level);
   run.xs = []; run.hint = null; run.zoom = null; run.reveal = false; run.paused = true; busy = true;
   $('menu').hidden = true; $('game').hidden = false; $('zoom').hidden = true; layout(); render();
@@ -196,7 +193,7 @@ function found(i, how, cx, cy) {
   if (run.hint && Math.hypot(run.hint.dx - run.pz.diffs[i].x, run.hint.dy - run.pz.diffs[i].y) < 1) run.hint = null;
   render();
   const left = run.found.filter(f => !f).length;
-  if (!left) { $('nudge').hidden = true; levelClear(); }
+  if (!left) levelClear();
   else if (left === 1) nudge('還差最後 <em>1</em> 個！', 2200);
   else nudge(`還有 <em>${left}</em> 個`, 1500);
 }
@@ -228,7 +225,7 @@ function onTap(e) {
   const m = svg.getScreenCTM(); if (!m) return;
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
   const vbW = svg.viewBox.baseVal.width || W, scale = svg.getBoundingClientRect().width / vbW;   // 1 個畫面單位 = 幾個螢幕像素
-  const slack = 12 / Math.max(0.03, scale);   // 手指誤差：多給 12 個螢幕像素
+  const slack = 12 / Math.max(0.05, scale);   // 手指誤差：多給 12 個螢幕像素
   const i = hitTest(run.pz.diffs, run.found, p.x, p.y, slack);
   if (i >= 0) found(i, 1, e.clientX, e.clientY); else wrong(e.clientX, e.clientY, p.x, p.y);
 }
@@ -247,7 +244,7 @@ async function useTool(k) {
   if (k === 'ans') { found(i, 2); return; }
   sfx.tool();
   if (k === 'hint') {
-    const R = 190, a = r() * Math.PI * 2, off = r() * 70;
+    const R = 120, a = r() * Math.PI * 2, off = r() * 45;
     run.hint = { x: clamp(d.x + Math.cos(a) * off, R * 0.5, W - R * 0.5), y: clamp(d.y + Math.sin(a) * off, R * 0.5, H - R * 0.5), r: R, dx: d.x, dy: d.y };
     render(); const h = run.hint; setTimeout(() => { if (run && run.hint === h) { run.hint = null; render(); } }, 4500);
     return;
@@ -256,8 +253,8 @@ async function useTool(k) {
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function openZoom(d, r) {
-  const zw = 520, zh = zw * 3 / 4;
-  const cx = clamp(d.x + (r() - 0.5) * 190, zw / 2, W - zw / 2), cy = clamp(d.y + (r() - 0.5) * 140, zh / 2, H - zh / 2);
+  const zw = 330, zh = zw * 3 / 4;
+  const cx = clamp(d.x + (r() - 0.5) * 120, zw / 2, W - zw / 2), cy = clamp(d.y + (r() - 0.5) * 90, zh / 2, H - zh / 2);
   run.zoom = `${(cx - zw / 2).toFixed(1)} ${(cy - zh / 2).toFixed(1)} ${zw} ${zh}`;
   $('zoom').hidden = false; layout(); render(); $('zClose').focus();
 }
@@ -280,20 +277,9 @@ addEventListener('keydown', e => {
   if (!$('dlg').hidden) closeDlg(); else if (!$('zoom').hidden) closeZoom(); else if (run && !$('game').hidden && !busy) pauseDlg();
 });
 
-// 照片來源（CC 授權要標作者）
-const creditHTML = c => c ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc((c.title || '').replace(/^File:/, '').replace(/\.jpe?g$/i, ''))}</a>・${esc(c.artist || '佚名')}・${esc(c.license)}` : '';
-function creditsDlg() {
-  const wasPlaying = run && !run.paused && !busy; if (wasPlaying) pause();
-  dlg(`<h2>照片來源</h2><p class="sub">遊戲照片都來自 Wikimedia Commons，依各作者的授權使用（B 圖是遊戲改過的版本）。點標題可以看原圖和授權。</p>
-   <ol class="credits">${PHOTOS.map(p => `<li>${creditHTML(p.credit)}</li>`).join('')}</ol>
-   <div class="btns"><button class="btn ghost" id="cClose" type="button">關閉</button></div>`, { tag: 'CREDITS', onClose: () => { if (wasPlaying) resume(); } });
-  $('cClose').onclick = closeDlg;
-}
-$('bCredits').onclick = e => { e.preventDefault(); photosReady.then(creditsDlg); };
-
 function pauseDlg() {
   if (!run || busy) return; pause();
-  dlg(`<h2>暫停中</h2><p class="sub">第 ${run.level} 關・${esc(run.pz.name)}・分數 ${run.score}</p><p class="sub photo-credit">這張照片：${creditHTML(run.pz.credit)}</p>
+  dlg(`<h2>暫停中</h2><p class="sub">第 ${run.level} 關・${esc(run.pz.name)}・分數 ${run.score}</p>
    <div class="btns"><button class="btn pri" id="dGo" type="button">繼續找</button>
    <div class="row"><button class="btn ghost" id="dNew" type="button">${ti('redo')}重新開一局</button><button class="btn ghost" id="dEnd" type="button">結束這局</button></div>
    <a class="btn ghost" href="../">${ti('home')}回桌遊俱樂部</a></div>`, { tag: 'PAUSE', onClose: () => resume() });
@@ -311,7 +297,7 @@ function showResult() {
   club.end({ mode: 'solo', score: run.score, result: `過關：${cleared} 關`, secs: Math.round((Date.now() - run.t0) / 1000), won: cleared > 0 ? true : undefined });
   dlg(`<h2>這局結束</h2>${rec && run.score > 0 ? '<span class="newrec">新紀錄！</span>' : ''}
    <div class="stats"><div><small>過了</small><b>${cleared}</b><small>關</small></div><div><small>自己找到</small><b>${run.foundAll}</b><small>個</small></div><div><small>分數</small><b>${run.score}</b><small>最高 ${Math.max(best, run.score)}</small></div></div>
-   <p class="sub">每一局的關卡都是新的隨機題目，再來一局看看能不能過更多關！</p><p class="sub photo-credit">最後一張照片：${creditHTML(run.pz.credit)}</p>
+   <p class="sub">每一局的關卡都是新的隨機題目，再來一局看看能不能過更多關！</p>
    <div class="btns"><button class="btn pri" id="rAgain" type="button">再來一局</button>
    <div class="row"><button class="btn ghost" id="rShare" type="button">${ti('gift')}拿道具券</button><button class="btn ghost" id="rMenu" type="button">回首頁</button></div></div>`, { tag: 'RESULT' });
   $('rAgain').onclick = () => { onDlgClose = null; $('dlg').hidden = true; newRun(); startLevel(); };

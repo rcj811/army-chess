@@ -175,14 +175,14 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 
 ## 找不同（/spot/）
 
-單人限時闖關：兩張真實照片有 4～5 個不同處（每關其中 1～2 個比較難找），點錯扣 5 秒，全部找到過關、時間到結算。每關隨機抽一張最近沒玩過的照片，再從那張照片事先做好的「改動池」隨機挑改動。
+單人限時闖關：兩張照片有 5～7 個不同處（每關其中 2～3 個比較難找），點錯扣 5 秒，全部找到過關、時間到結算。每一局的關卡都是隨機產生（十種主題場景＋隨機擺放＋隨機改法）。
 
-- 照片：Wikimedia Commons 的精選／優質圖片（只收 CC0、CC BY、CC BY-SA、公有領域），夜市、店舖、街道、港口、海中生物、稻田風景；遊戲裡有「照片來源」頁列出作者與授權
-- 抓照片：GitHub Actions「找不同：抓照片（Wikimedia）」（`scripts/spot-fetch-photos.py`），存到 `spot-photos` 分支
-- 做改動：`scripts/spot-photo-ai.py`，用 YOLOv5＋SAM（找出完整物件）和 LaMa（抹掉後補背景）做「物件不見／多一個／換顏色」，再用模糊後色差檢查夠明顯；`scripts/spot-photo-index.py` 整理成 `spot/public/photos/`（原圖＋改動貼片拼圖＋index.json）
-- 玩的時候 B 圖 = 原圖 + 挑中的貼片（SVG 疊圖），所以每張照片只存一份
-- 道具：放大鏡、小提示、直接告訴答案，每局各 3 個；道具券：分享大廳連結，朋友登入後得 1 張（每位朋友一次、每次分享最多 3 位，`database.rules.json` 的 `spotref`、`spotuse`）
-- 測試：`node spot/test/photo.test.mjs`、`node spot/test/ref.test.mjs`、`node spot/test/screens.test.mjs`
+- 不同處只用明確的改法：整個物件不見、換成別的物件、顏色反轉、變大／縮小、多出一個；難找的點改在小物件上或換成顏色相近的東西
+- 道具：放大鏡（放大有不同的那一區）、小提示（圈出大概位置）、直接告訴答案，每局各 3 個
+- 道具券：遊戲裡按「分享大廳拿道具」產生帶分享代號的大廳連結；朋友點開登入後（`portal/club-ref.js`）分享人得 1 張券，每位朋友只算一次、每次分享最多 3 位（`database.rules.json` 的 `spotref`、`spotuse` 把關）
+- 檔案：`spot/src/scenes.js` 主題場景、`spot/src/gen.js` 出題、`spot/src/main.js` 畫面、`spot/src/ref.js` 道具券
+- 測試：`node spot/test/gen.test.mjs 2000`（大量出題檢查）、`node spot/test/ref.test.mjs`（券與規則）、`node spot/test/screens.test.mjs`（各螢幕實測）
+- 圖案：Twemoji（CC-BY 4.0，GitHub jdecked/twemoji、npm `@twemoji/svg`），用 `node scripts/spot-sprites.mjs <資料夾>` 產生 `spot/public/sprites.svg` 和 `spot/src/meta.js`
 
 ## Plankade 英文站（en/）
 
