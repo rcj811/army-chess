@@ -17,12 +17,12 @@ export function mount(G) {
   const VERSION = __VERSION__, P = new URLSearchParams(location.search), LOCAL = P.get('net') === 'local', Room = makeRoom(G), Host = makeHost(G);
   const store = { get(k, d) { try { const v = localStorage.getItem(`pk_${G.id}_${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(`pk_${G.id}_${k}`, JSON.stringify(v)); } catch { /* 無痕 */ } }, del(k) { try { localStorage.removeItem(`pk_${G.id}_${k}`); } catch { /* 無痕 */ } } };
   let nick = guestName(); setNick(nick); let invite = P.get('room'); if (P.has('room') || /club=/.test(location.hash)) history.replaceState(null, '', location.pathname + (LOCAL ? '?net=local' : ''));
-  const club = joinClub(G.id, VERSION, { back: '../', getNick: () => nick });
   const cfg = { ...G.defaults, ...store.get('cfg', {}) }, solo = { ...(G.soloDefaults || {}), ...store.get('solo', {}) }; A.set.on = store.get('snd', true);
   let room = null, host = null, view = null, prev = null, T = null, busy = false, due = 0, inGame = false, lobbyKey = '', connT = 0;
   function setNick(n) { nick = cleanName(n); try { localStorage.setItem('club_nick', JSON.stringify(nick)); } catch { /* 無痕 */ } }
   document.documentElement.style.setProperty('--g', G.color);
   document.body.innerHTML = `<div id="app"></div><div id="over" hidden></div><div id="dlg" hidden></div><div id="conn" role="status" hidden>Shaky connection. Reconnecting…</div><div id="toasts" role="status"></div>`;
+  const club = joinClub(G.id, VERSION, { back: '../', getNick: () => nick });   // 要在換掉 body 之後，意見標籤才不會被清掉
   addEventListener('pointerdown', A.init, { passive: true });
   const toast = (t, ms = 3200) => { const e = document.createElement('div'); e.textContent = t; $('toasts').append(e); setTimeout(() => e.remove(), ms); };
   const err = e => (/permission/i.test((e && e.message) || '') ? 'No access. The room may have closed.' : (e && e.message) || String(e));
@@ -113,8 +113,8 @@ export function mount(G) {
   function closeDlg() { $('dlg').hidden = true; $('dlg').innerHTML = ''; }
   function menu() {
     const r = room, others = r && r.isHost ? view.seats.filter(s => !s.ai && !s.kicked && s.uid !== r.uid) : [];
-    dlg(`<h2>${r ? `Room ${esc(r.code)}` : G.name}</h2><ol class="how">${G.how.map(x => `<li>${x}</li>`).join('')}</ol>${others.length ? `<div class="kicks">${others.map(s => `<button class="btn alt" data-out="${esc(s.uid)}" type="button">Remove ${esc(s.name)}</button>`).join('')}</div>` : ''}<div class="bts">${r ? `<button class="btn" id="dc" type="button">${icon('copy')}Copy invite link</button>` : ''}<button class="btn alt" id="dq" type="button">${r ? 'Leave room' : 'Quit'}</button><button class="btn alt" data-close type="button">Keep playing</button></div>`);
-    if ($('dc')) $('dc').onclick = () => shareLink(false); $('dq').onclick = () => { closeDlg(); if (r) leave(); else home(); }; $('dlg').querySelectorAll('[data-out]').forEach(b => { b.onclick = () => { r.kick(b.dataset.out).catch(e => toast(err(e))); closeDlg(); }; });
+    dlg(`<h2>${r ? `Room ${esc(r.code)}` : G.name}</h2><ol class="how">${G.how.map(x => `<li>${x}</li>`).join('')}</ol>${others.length ? `<div class="kicks">${others.map(s => `<button class="btn alt" data-out="${esc(s.uid)}" type="button">Remove ${esc(s.name)}</button>`).join('')}</div>` : ''}<div class="bts">${r ? `<button class="btn" id="dc" type="button">${icon('copy')}Copy invite link</button>` : ''}<button class="btn alt" id="dq" type="button">${r ? 'Leave room' : 'Quit'}</button><button class="btn alt" id="fb" type="button">Report a problem</button><button class="btn alt" data-close type="button">Keep playing</button></div>`);
+    if ($('dc')) $('dc').onclick = () => shareLink(false); $('fb').onclick = () => { closeDlg(); const t = $('clubFbTab'); if (t) t.click(); }; $('dq').onclick = () => { closeDlg(); if (r) leave(); else home(); }; $('dlg').querySelectorAll('[data-out]').forEach(b => { b.onclick = () => { r.kick(b.dataset.out).catch(e => toast(err(e))); closeDlg(); }; });
   }
   let tk = -1; setInterval(() => { const c = $('clock'); if (!c) return; const on = due && view && view.phase !== 'over'; c.hidden = !on; if (!on) return; const s = Math.max(0, Math.ceil((due - performance.now()) / 1000)); if (s !== tk) { tk = s; c.textContent = s; c.classList.toggle('hot', s <= 10); if (s <= 5 && s > 0) A.play('tick'); } }, 200);
   addEventListener('pagehide', () => { if (room) room.bye(); });
