@@ -7,7 +7,7 @@
 //   errors/{id}   程式錯誤：{ uid, g, ver, msg, stack, where, dev, ua, t }
 export const GAME_NAMES = {
   army: '陸軍棋', monopoly: '台灣大富翁', watermelon: '西瓜棋', xiangqi: '山水象棋', banqi: '山水暗棋', blocks: '方塊領地',
-  armor: '飛狼突擊隊', bingo: '夜市賓果', mahjong: '台灣麻將', wild: '變色大戰', sevens: '排7接龍', spot: '找不同', rampage: '怪獸拆樓', portal: '大廳',
+  armor: '飛狼突擊隊', bingo: '夜市賓果', mahjong: '台灣麻將', wild: '變色大戰', sevens: '排7接龍', spot: '找不同', rampage: '怪獸拆樓', four: '四子連線', sketch: '你畫我猜', smugglers: '猜詞間諜', portal: '大廳',
 };
 export const KINDS = { suggest: '👍 建議', bug: '🐞 問題回報', other: '💬 其他' };
 // 裝置與螢幕：給後台看大家用什麼螢幕玩，方便針對尺寸調整版面

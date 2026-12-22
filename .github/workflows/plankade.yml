@@ -26,7 +26,7 @@ jobs:
           node en/build.mjs
           echo "VER=$(cat dist-en/version.txt)" >> "$GITHUB_ENV"
       - name: 測試（暱稱過濾、資料庫規則、三款遊戲兩人連線）
-        run: node en/test/site.test.mjs
+        run: node en/test/games.test.mjs && node en/test/site.test.mjs
       - name: 上傳建置結果
         uses: actions/upload-artifact@v5
         with:

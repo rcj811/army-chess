@@ -41,6 +41,26 @@ async function game(id, { worker } = {}) {
   console.log(id, app);
 }
 await game('blocks', { worker: true }); await game('wild'); await game('bingo');
+// 直接用英文寫的遊戲：en/games/<代號>/{main.js,style.css}，共用 en/games/kit
+const NEW = {
+  four: ['Four Afloat: Online Four in a Row', 'Let your buoys float up and line up four to win. Play a friend with one link or take on a bot. Free, no sign-up.'],
+  sketch: ['Sketch Shanty: Draw and Guess Online', 'Draw a word while your friends race to guess it. 2 to 8 players, free in your browser, no sign-up.'],
+  smugglers: ['Word Smugglers: Team Word Game', 'Two crews, 25 crates and one-word signals. A free team word game for 4 to 10 friends. No sign-up.'],
+};
+async function newGame(id) {
+  const dir = `${OUT}/${id}`, [T, D] = NEW[id]; mkdirSync(dir);
+  const r = await esbuild.build({ bundle: true, format: 'esm', outdir: dir, minify: true, target: ['es2020'], legalComments: 'none', metafile: true, plugins, define: { __VERSION__: JSON.stringify(VERSION) }, entryPoints: { app: `en/games/${id}/main.js` }, splitting: true, chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]' });
+  const app = Object.keys(r.metafile.outputs).find(f => /\/app-[A-Z0-9]+\.js$/.test(f)).replace(dir + '/', ''), css = readFileSync('en/games/kit/style.css', 'utf8') + readFileSync(`en/games/${id}/style.css`, 'utf8');
+  writeFileSync(`${dir}/style.css`, css);
+  writeFileSync(`${dir}/index.html`, `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${T} | Plankade</title><meta name="description" content="${D}"><meta name="theme-color" content="#14222e">
+${LINK}<link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=${hash(css)}">
+<link rel="canonical" href="${SITE}${id}/"><meta property="og:title" content="${T}"><meta property="og:description" content="${D}"><meta property="og:type" content="website"><meta property="og:url" content="${SITE}${id}/"><meta property="og:image" content="${SITE}img/${id}.webp"><meta name="twitter:card" content="summary_large_image"><meta name="app-version" content="${VERSION}">
+</head><body><noscript>Turn on JavaScript to play.</noscript><script type="module" src="${app}"></script></body></html>`);
+  console.log(id, app);
+}
+for (const id of Object.keys(NEW)) await newGame(id);
 
 // 大廳
 cpSync('en/lobby', OUT, { recursive: true });
@@ -50,7 +70,7 @@ rmSync(`${OUT}/app.js`); rmSync(`${OUT}/games.js`); writeFileSync(`${OUT}/app-${
 for (const f of ['index.html', 'privacy.html', '404.html']) writeFileSync(`${OUT}/${f}`, readFileSync(`en/lobby/${f}`, 'utf8').replace('src="/app.js"', `src="/app-${hash(code)}.js"`).replace('href="/style.css"', `href="/style.css?v=${hash(lcss)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
 writeFileSync(`${OUT}/version.txt`, VERSION + '\n');
 writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
-writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'wild/', 'bingo/', 'blocks/', 'privacy.html'].map(p => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
+writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'sketch/', 'wild/', 'bingo/', 'four/', 'blocks/', 'smugglers/', 'privacy.html'].map(p => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
 
 // 後台（給站長看的，維持中文）：https://plankade.web.app/admin/
 cpSync('portal/admin', `${OUT}/admin`, { recursive: true });
@@ -71,6 +91,10 @@ writeFileSync(`${OUT}/admin/index.html`, readFileSync(`${OUT}/admin/index.html`,
 const rules = JSON.parse(readFileSync('database.rules.json', 'utf8').replaceAll("(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous')", 'auth != null')).rules;
 for (const k of ['spotref', 'spotuse']) delete rules[k];   // users 要留著：後台會讀
 for (const k of ['games', 'feedback']) for (const p of ['.write']) rules[k].$id[p] = rules[k].$id[p].replace(" && auth.token.firebase.sign_in_provider === 'google.com'", '');
+// 你畫我猜的即時筆跡：只有主持人指定的那個人（pen）可以畫，畫過的不能改；主持人負責清掉
+{ const H = "auth != null && root.child('mj').child($code).child($key).child('meta/hostUid').val() === auth.uid", k = rules.mj.$code.$key;
+  k.pen = { '.write': H, '.validate': 'newData.isString()' };
+  k.ink = { $pic: { '.read': 'auth != null', '.write': `${H} && !newData.exists()`, $op: { '.write': "auth != null && !data.exists() && newData.exists() && root.child('mj').child($code).child($key).child('pen').val() === auth.uid", '.validate': "newData.child('d').isString() && newData.child('d').val().length <= 6000" } } }; }
 mkdirSync('dist-en-cfg', { recursive: true });
 writeFileSync('dist-en-cfg/database.rules.json', JSON.stringify({ rules }, null, 2));
 const cache = (source, v) => ({ source, headers: [{ key: 'Cache-Control', value: v }] });
