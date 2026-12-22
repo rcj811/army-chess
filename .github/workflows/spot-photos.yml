@@ -6,6 +6,9 @@ on:
       per:
         description: 每一類抓幾張
         default: '45'
+      set:
+        description: 哪一批搜尋字（a / b）
+        default: 'a'
 
 permissions:
   contents: write
@@ -20,6 +23,8 @@ jobs:
           python-version: '3.12'
       - run: pip install pillow
       - run: python scripts/spot-fetch-photos.py /tmp/photos "${{ github.event.inputs.per }}"
+        env:
+          SET: ${{ github.event.inputs.set }}
       - name: 存到 spot-photos 分支（不會觸發部署）
         run: |
           git config user.name "github-actions"
@@ -31,4 +36,4 @@ jobs:
           cp -r /tmp/keep/raw raw
           git add raw
           git commit -qm "Wikimedia 照片 $(date +%F)"
-          git push -f origin HEAD:spot-photos
+          git push -f origin HEAD:spot-photos-${{ github.event.inputs.set }}

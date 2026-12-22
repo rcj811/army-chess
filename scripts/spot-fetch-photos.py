@@ -6,15 +6,29 @@ from PIL import Image
 
 OUT, PER = sys.argv[1], int(sys.argv[2] if len(sys.argv) > 2 else 45)
 UA = 'rcj811-boardgame-club-spot/1.0 (https://rcj-boardgame-club.web.app; github.com/rcj811)'
-THEMES = {
-    'scenery': ['mountain lake landscape', 'valley landscape autumn', 'waterfall forest', 'countryside village landscape', 'flower field landscape'],
-    'fruit': ['fruit market stall', 'fruits basket', 'fruit vegetables market', 'fruit display'],
-    'street': ['street city', 'old town street', 'market street', 'street night city lights', 'street cafe'],
-    'animal': ['animals farm', 'wildlife savanna', 'birds flock', 'zoo animals', 'deer meadow'],
-    'seaside': ['beach coast', 'harbour boats', 'seaside town', 'lighthouse coast', 'beach umbrellas'],
-    'paddy': ['rice terraces', 'rice paddy field', 'rice field village', 'rice harvest'],
-    'sealife': ['coral reef fish', 'underwater reef', 'reef fish school', 'sea turtle reef', 'aquarium fish'],
+SETS = {
+    'a': {
+        'scenery': ['mountain lake landscape', 'valley landscape autumn', 'waterfall forest', 'countryside village landscape', 'flower field landscape'],
+        'fruit': ['fruit market stall', 'fruits basket', 'fruit vegetables market', 'fruit display'],
+        'street': ['street city', 'old town street', 'market street', 'street night city lights', 'street cafe'],
+        'animal': ['animals farm', 'wildlife savanna', 'birds flock', 'zoo animals', 'deer meadow'],
+        'seaside': ['beach coast', 'harbour boats', 'seaside town', 'lighthouse coast', 'beach umbrellas'],
+        'paddy': ['rice terraces', 'rice paddy field', 'rice field village', 'rice harvest'],
+        'sealife': ['coral reef fish', 'underwater reef', 'reef fish school', 'sea turtle reef', 'aquarium fish'],
+    },
+    # 第二批：東西多、顏色多的畫面（店舖、夜市、攤位、港口、動物群…），比較好做出自然又明顯的不同處
+    'b': {
+        'market': ['night market', 'night market stalls', 'street food stall', 'flea market', 'christmas market', 'souvenir shop', 'market stall'],
+        'shop': ['shoe shop', 'shoes display', 'clothing store', 'clothes shop window', 'jewelry shop', 'jewellery display', 'toy shop', 'hat shop',
+                 'flower shop', 'bakery display', 'bookshop', 'candy shop', 'shop window display', 'pottery shop', 'spice shop', 'umbrella shop'],
+        'street': ['street market crowd', 'tram street', 'bicycles street', 'pedestrian street shops', 'colorful houses street', 'lanterns street'],
+        'seaside': ['fishing boats harbour', 'marina boats', 'beach people umbrellas', 'beach chairs', 'colorful boats'],
+        'animal': ['cattle herd pasture', 'sheep flock', 'horses pasture', 'flamingos', 'ducks pond', 'penguins colony', 'zebras herd', 'goats farm', 'pelicans', 'parrots'],
+        'sealife': ['aquarium tank fish', 'jellyfish aquarium', 'clownfish anemone', 'fish school reef diver'],
+        'room': ['cafe interior', 'kitchen shelves', 'library interior', 'workshop tools', 'toys collection', 'playground children', 'balloons festival', 'carnival parade'],
+    },
 }
+THEMES = SETS[os.environ.get('SET', 'a')]
 CATS = ['Featured_pictures_on_Wikimedia_Commons', 'Quality_images', 'Valued_images_sorted_by_promotion_date']
 OK_LIC = re.compile(r'^(cc0|cc[ -]by(-sa)?[ -]?[1-4]\.0|public domain|pd)', re.I)
 
