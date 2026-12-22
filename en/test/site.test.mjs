@@ -1,5 +1,6 @@
 // 英文站檢查（先跑 node en/build.mjs）：暱稱過濾、資料庫規則（訪客能開房、不能偷看或竄改）、實際打開網頁玩
 import assert from 'assert'; import fs from 'fs'; import http from 'http'; import path from 'path'; import targaryen from 'targaryen';
+import { PATCHES } from '../patches.mjs';
 import { isRude, cleanName, randomName } from '../src/guest.js';
 for (const n of ['fuck', 'Sh1tHead', 'f.u.c.k', 'biiitch', 'N1gg4']) assert(isRude(n), n);
 for (const n of ['Alice', 'Dickens', 'Grape', 'PeacockFan', 'Bob_99', 'Zoë', '小明', 'Cassandra']) assert(!isRude(n), n);
@@ -15,6 +16,13 @@ const D = { lobby: { 1: { h: 'a', t } }, rooms: { 1: { k: { meta: { hostUid: 'a'
 no(db(D, guest('b')).read('/rooms/1/k/hostState'), '偷看完整局面'); no(db(D, guest('b')).read('/rooms/1/k/views/a'), '偷看別人的牌'); ok(db(D, guest('b')).read('/rooms/1/k/views/b'), '看自己的牌'); no(db(D, guest('b')).write('/rooms/1/k/meta', { hostUid: 'b' }), '搶房主');
 ok(db({}, guest('a')).write('/feedback/x', { uid: 'a', text: 'hi', t }), '訪客留言'); no(db({}, guest('a')).read('/feedback'), '看別人留言'); no(db({}, guest('a')).write('/config/admin', 'a'), '訪客當管理員'); ok(db({}, google('a')).write('/config/admin', 'a'), '站長第一次登入'); no(db({ config: { admin: 'a' } }, google('b')).write('/config/admin', 'b'), '第二個人搶管理員');
 ok(db({}, guest('a')).write('/games/x', { uid: 'a', g: 'wild', t }), '對局紀錄'); console.log('  ✓ 資料庫規則');
+
+{ // 第一次來的訪客：同時要身分，只能登入一次、拿到同一個人
+  const src = PATCHES.find(p => p[0] === 'src/net.js' && String(p[2]).includes('guestP'))[2]; let n = 0; const a = { currentUser: null };
+  const auth = { signInAnonymously: async () => { const id = 'g' + ++n; await new Promise(r => setTimeout(r, 5)); return { user: (a.currentUser = { uid: id }) }; } };
+  const f = new Function('a', 'auth', 'let F; async function currentUser() {\n' + src + '\nreturn currentUser;')(a, auth);
+  const us = await Promise.all([f(), f(), f()]); assert.equal(n, 1); assert(us.every(u => u.uid === 'g1')); assert.equal((await f()).uid, 'g1'); console.log('  ✓ 訪客身分只建立一次');
+}
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg' };
 const srv = http.createServer((q, a) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join('dist-en', p); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(a); });

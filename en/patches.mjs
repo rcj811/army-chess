@@ -3,7 +3,7 @@
 export const SITE = 'https://plankade.web.app/';
 export const PATCHES = [
   // 訪客免登入：沒登入就自動給一個匿名身分（只認得這台裝置，用來保留座位）
-  ['src/net.js', '  return a.currentUser;\n}', '  return a.currentUser || (await auth.signInAnonymously(a)).user;\n}'],
+  ['src/net.js', '  return a.currentUser;\n}', '  if (a.currentUser) return a.currentUser;\n  guestP = guestP || auth.signInAnonymously(a).then(r => r.user);\n  try { return await guestP; } finally { guestP = null; }\n}\nlet guestP = null;   // 好幾個地方同時要身分時共用同一次，不然會拿到不同的訪客'],
   ['wild/src/main.js', 'if (u && !u.isAnonymous) return true; if (!ask) return false;', 'if (u) return true; if (!ask) return false;'],
   ['bingo/src/main.js', 'if (u && !u.isAnonymous) return true; if (!ask) return false;', 'if (u) return true; if (!ask) return false;'],
   ['shared/club-gate-game.js', "if (!u || u.isAnonymous) { if (sameSite() && location.hash !== '#auto') toLobby(); return null; }", 'if (!u) return null;'],
@@ -67,3 +67,4 @@ PATCHES.push(['blocks/src/main.js', "let nick = store.get('nick', '');", "let ni
 PATCHES.push(['blocks/src/main.js', 'import { joinClub }', "import { guestName } from '../../en/src/guest.js';\nimport { joinClub }"]);
 // 訪客自動登入：載入時顯示「找房間中」，不要閃一下 Google 登入鈕
 PATCHES.push(['bingo/src/main.js', '`<p>登入後就能看到開著的房間。</p><button class="btn sm" data-a="login" type="button">用 Google 登入</button>`', "'<p>找房間中…</p>'"]);
+PATCHES.push(['src/net.js', 'const user = a.currentUser || (await auth.signInAnonymously(a)).user;', 'const user = await currentUser();']);
