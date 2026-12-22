@@ -24,7 +24,7 @@ export function mount(G) {
   document.body.innerHTML = `<div id="app"></div><div id="over" hidden></div><div id="dlg" hidden></div><div id="conn" role="status" hidden>Shaky connection. Reconnecting…</div><div id="toasts" role="status"></div>`;
   const club = joinClub(G.id, VERSION, { back: '../', getNick: () => nick });   // 要在換掉 body 之後，意見標籤才不會被清掉
   addEventListener('pointerdown', A.init, { passive: true });
-  const toast = (t, ms = 3200) => { const e = document.createElement('div'); e.textContent = t; $('toasts').append(e); setTimeout(() => e.remove(), ms); };
+  const toast = (t, ms = 3200) => { const e = document.createElement('div'); e.textContent = t; $('toasts').append(e); setTimeout(() => e.remove(), ms); return e; };
   const err = e => (/permission/i.test((e && e.message) || '') ? 'No access. The room may have closed.' : (e && e.message) || String(e));
   const trans = async () => { if (!T) { if (!LOCAL) await currentUser(); T = LOCAL ? await localTransport() : await fbTransport(); } return T; };
   async function go(f) { if (busy) return; busy = true; document.body.classList.add('busy'); A.init(); try { await f(); } catch (e) { console.warn(e); toast(err(e), 5000); } busy = false; document.body.classList.remove('busy'); }
