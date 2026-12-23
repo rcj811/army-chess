@@ -20,7 +20,7 @@ const LV = { easy: { n: 3, exact: 0, e: 0, q: 2 }, normal: { n: 100, exact: 6, e
 function sim(H, T, tr, turn, left) { let n = 0, s = turn; T = [...T]; for (;;) { while (T.length < 4) { const c = pickQ(H, s, T, tr); H[s * 4 + suitOf(c)] &= ~(1 << rank(c)); T.push({ s, c }); s = (s + 1) & 3; } const w = winner(T, tr); if (!(w & 1)) n++; T = []; s = w; if (--left <= 0) return n; } }
 const touch = (sorted, block) => sorted.map(c => { let l = c; while (rank(l) && (sorted.includes(l - 1) || !block(l - 1))) l--; while (!sorted.includes(l)) l++; return l; }); // 相連的牌效果一樣，用最小那張代表
 /** 局面（只含這個人該知道的）：seat 出牌的位子、hands 看得到的手牌（看不到＝null）、cnt 每人剩幾張、voids[座位][花色]、min/max 每人點數範圍、len 長度、gone 已出的牌、past 每人已出的牌、by 莊家、need 莊家要幾墩、took 莊家方已拿幾墩 */
-export function decide({ seat, hands, cnt, trick, trump, voids, min, max, len, gone, past, by, need, took = 0, level = 'normal', ms = 1200 }) {
+export function decide({ seat, hands, cnt, trick, trump, voids, min, max, len, gone, past, by, need, took = 0, level = 'normal', ms = 900 }) {
   const mine = follow(hands[seat], trick); if (mine.length < 2) return mine[0]; const O = LV[level] || LV.normal, dl = by == null ? -1 : by & 1, end = Date.now() + ms, seen = new Set([...gone, ...trick.map(t => t.c), ...hands.flatMap(h => h || [])]), rest = [], sorted = [...mine].sort((a, b) => a - b); for (let c = 0; c < 52; c++) if (!seen.has(c)) rest.push(c);
   const out = new Set([...rest, ...hands.flatMap((h, s) => (h && s !== seat ? h : [])), ...trick.map(t => t.c)]), C = [...new Set(touch(sorted, c => out.has(c)))]; if (C.length < 2) return dress(C[0]);
   const hid = [0, 1, 2, 3].filter(s => !hands[s]), left = hands[seat].length, ns = !(seat & 1), exact = left <= O.exact, goal = by == null ? 0 : need - took, tot = C.map(() => 0); let n = 0, miss = 0;
@@ -30,7 +30,7 @@ export function decide({ seat, hands, cnt, trick, trump, voids, min, max, len, g
     const base = new Int32Array(16), row = []; [0, 1, 2, 3].forEach(s => (hands[s] || D[hid.indexOf(s)]).forEach(c => { base[s * 4 + suitOf(c)] |= 1 << rank(c); })); let guess = left >> 1; if (exact) begin(trump); // 同一副牌共用已算過的局面
     for (const c of C) {
       const h = base.slice(); h[seat * 4 + suitOf(c)] &= ~(1 << rank(c)); const T = [...trick, { s: seat, c }], nx = (seat + 1) & 3; let v = 0, m = 0; const add = t => { const d = dl ? left - t : t; v += ns ? t : left - t; if (dl >= 0) m += ((d >= goal) === (dl === (seat & 1)) ? 1 : 0); };
-      if (exact) { guess = solve(h, T, nx, left, guess, 3e5); if (guess < 0) break; add(guess); row.push(v + 3 * m); } else { const W = T.length < 4 ? sims(h, T, nx, left, trump, 4) : null; if (W) W.forEach(add); else for (let r = 0; r < 4; r++) add(sim(h.slice(), T, trump, nx, left)); row.push((v + 3 * m) / 4); }
+      if (exact) { guess = Date.now() > stop ? -1 : solve(h, T, nx, left, guess, 2e5); if (guess < 0) break; add(guess); row.push(v + 3 * m); } else { const W = T.length < 4 ? sims(h, T, nx, left, trump, 4) : null; if (W) W.forEach(add); else for (let r = 0; r < 4; r++) add(sim(h.slice(), T, trump, nx, left)); row.push((v + 3 * m) / 4); }
     } if (row.length < C.length) { if (++miss > 2 && miss > n) break; continue; } row.forEach((x, i) => { tot[i] += x; }); n++;
   } };
   if (exact) run(true, O.e, end); if (!n) run(false, Math.max(O.n, 40), Math.max(end, Date.now() + 150));
