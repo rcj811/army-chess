@@ -51,13 +51,15 @@ export function startClimb(GM) {
   // ---------- 畫面尺寸 ----------
   const stage = $('stage'); let W = 0, H = 0, inGame = false, view = null;
   stage.dataset.np = NP;
+  const tipHome = $('tip').nextElementSibling;   // 直拿時提示放在按鈕上方（#mid 裡），橫拿時放上面
   function layout() {
     W = innerWidth; H = innerHeight; const ls = W > H * 1.15; stage.classList.toggle('ls', ls); stage.classList.toggle('pt', !ls);
+    if (ls) stage.insertBefore($('tip'), tipHome); else $('mid').prepend($('tip'));
     const short = ls && H < 460; stage.classList.toggle('short', short);
     const nH = (view && view.hand.length) || (DD ? 20 : 13);
     // 手牌：寬度塞得下全部（疊著排），高度最多佔畫面兩成多
     // 牌的大小跟著螢幕：手機小、平板和電腦大（最大 150px 寬）
-    const hw = Math.max(34, Math.min(short ? 64 : 150, ls ? H * 0.135 : W * 0.15, (H * (short ? 0.3 : 0.2)) / 1.4, (W - 24) / (1 + (nH - 1) * (ls ? 0.42 : 0.36))));
+    const hw = Math.max(34, Math.min(short ? 64 : 150, ls ? H * (short ? 0.135 : 0.15) : W * 0.15, (H * (short ? 0.3 : 0.2)) / 1.4, (W - 24) / (1 + (nH - 1) * (ls ? 0.42 : 0.36))));
     stage.style.setProperty('--hw', hw.toFixed(1) + 'px');
     stage.style.setProperty('--pw', Math.max(30, Math.min(120, hw * (short ? 0.66 : 0.78))).toFixed(1) + 'px'); // 桌上出的牌
     if (view) { seats(); piles(); hand(); }
@@ -183,12 +185,16 @@ export function startClimb(GM) {
   function sorted(h) { const a = [...h]; return BT && pref.sort === 'suit' ? a.sort((x, y) => S(x) - S(y) || x - y) : a.sort((x, y) => x - y); }
   function hand(mode = '') {
     const v = view, el = $('hand'), h = sorted(v.hand), n = h.length, hw = parseFloat(stage.style.getPropertyValue('--hw')) || 60;
-    const avail = Math.min(W - 24 - hw * 0.6, n * hw * 0.62 + hw), step = n > 1 ? Math.min(hw * 0.62, (avail - hw) / (n - 1)) : 0, x0 = (W - (step * (n - 1) + hw)) / 2;
+    // 傘形（扇形）排列：每張牌的底邊中點排在一個大圓弧上，中間高、兩邊低，角度跟著圓弧轉
+    const short = stage.classList.contains('short'), rad = Math.PI / 180;
+    const th = n > 1 ? Math.min(short ? 11 : stage.classList.contains('ls') ? 16 : 20, (n - 1) * (short ? 1.2 : 2.2)) * rad : 0;   // 最邊邊那張的角度
+    const edge = hw * 0.5 * Math.cos(th) + hw * 1.64 * Math.sin(th);                          // 邊邊的牌轉了以後（含選起來彈高）往外凸多少
+    const half = Math.min((W - 16) / 2 - edge, (n - 1) * hw * 0.31), rr = th ? half / Math.sin(th) : 0;
+    const base = hw * 0.5 * Math.sin(th), sag = rr * (1 - Math.cos(th)) + base;               // 中間比兩邊高多少；按鈕跟著往上讓
+    stage.style.setProperty('--sag', sag.toFixed(1) + 'px');
     const my = v.phase === 'play' && v.turn === v.you;
-    // 扇形（像手上拿著一把牌）：每張以自己底邊為軸轉一點角度、越旁邊轉越多也放低一點，整把排成弧形但不會超出螢幕
-    const fanA = n > 1 ? Math.min(16, 3 + n * 0.8) : 0, mid = (n - 1) / 2 || 1;   // 最外側張開的角度
-    const fan = i => { const t = (i - mid) / mid; return `--a:${(t * fanA).toFixed(2)}deg;--dy:${(t * t * hw * 0.14).toFixed(1)}px`; };
-    el.innerHTML = h.map((k, i) => cardHTML(k, `${sel.has(k) ? 'sel' : ''} ${mode === 'deal' ? 'deal' : ''} ${my ? '' : 'idle'}`, `data-k="${k}" style="left:${(x0 + i * step).toFixed(1)}px;z-index:${i + 1};${fan(i)};animation-delay:${mode === 'deal' ? i * 40 : 0}ms" role="button" tabindex="0" aria-pressed="${sel.has(k)}" aria-label="${cardName(k)}"`)).join('');
+    const fan = i => { const t = n > 1 ? th * (2 * i / (n - 1) - 1) : 0; return `left:${(W / 2 + rr * Math.sin(t) - hw / 2).toFixed(1)}px;bottom:${(sag - rr * (1 - Math.cos(t))).toFixed(1)}px;--a:${(t / rad).toFixed(2)}deg`; };
+    el.innerHTML = h.map((k, i) => cardHTML(k, `${sel.has(k) ? 'sel' : ''} ${mode === 'deal' ? 'deal' : ''} ${my ? '' : 'idle'}`, `data-k="${k}" style="${fan(i)};z-index:${i + 1};animation-delay:${mode === 'deal' ? i * 40 : 0}ms" role="button" tabindex="0" aria-pressed="${sel.has(k)}" aria-label="${cardName(k)}"`)).join('');
   }
   const sw = { on: false, add: true, seen: new Set() };
   $('hand').addEventListener('pointerdown', e => {

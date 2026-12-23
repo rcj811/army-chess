@@ -61,7 +61,7 @@ button{font:inherit;cursor:pointer}
 .seat .cnt span{font:900 22px/1 Georgia,serif;color:#ffcf4a;min-width:28px}
 .seat.low .cnt span{color:#ff6b5e;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.35}}
-.seat.me{left:50%;bottom:calc(var(--hw)*1.84 + 86px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:4px 12px 4px 4px}
+.seat.me{left:50%;bottom:calc(var(--hw)*1.64 + var(--sag,0px) + 86px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:4px 12px 4px 4px}
 .seat.me .av{width:36px;height:36px}.seat.me .tm{width:44px;height:44px}
 .seat.top{left:50%;top:60px;transform:translateX(-50%)}
 .seat.left{left:12px;top:34%}
@@ -74,7 +74,7 @@ button{font:inherit;cursor:pointer}
 .pt[data-np="3"] .seat.left,.pt[data-np="3"] .seat.right{top:calc(56px + 52px + env(safe-area-inset-top))}
 .pt[data-np="3"] .pile.left,.pt[data-np="3"] .pile.right{top:calc(56px + 52px + 150px + env(safe-area-inset-top))}
 .pt .seat.me{display:none}
-.pt .pile.me{bottom:calc(var(--hw)*1.84 + 150px + env(safe-area-inset-bottom))}
+.pt .pile.me{bottom:calc(var(--hw)*1.64 + var(--sag,0px) + 150px + env(safe-area-inset-bottom))}
 @media (max-width:480px){#bar{gap:6px}#bar button{padding:6px 10px;font-size:13px}#label{display:none}}
 
 /* 出的牌 */
@@ -88,7 +88,7 @@ button{font:inherit;cursor:pointer}
 .pile .cn{padding:2px 10px;border-radius:999px;background:#ffcf4a;color:#2a1d12;font-size:13px;font-weight:900}
 .pile .ps{padding:6px 14px;border-radius:999px;background:rgba(20,12,6,.7);color:#e7d8b8;font-weight:800;font-size:15px}
 .pile .ps.bid{background:#fbf4e2;color:#c8322b}
-.pile.me{left:50%;bottom:calc(var(--hw)*1.4 + 130px + env(safe-area-inset-bottom));transform:translateX(-50%)}
+.pile.me{left:50%;bottom:calc(var(--hw)*1.4 + var(--sag,0px) + 130px + env(safe-area-inset-bottom));transform:translateX(-50%)}
 .pile.top{left:50%;top:128px;transform:translateX(-50%)}
 .pile.left{left:min(30vw,250px);top:34%}
 .pile.right{right:min(30vw,250px);top:34%}
@@ -120,7 +120,7 @@ button{font:inherit;cursor:pointer}
 #info .rule{background:#ffcf4a}
 
 /* 中間：狀態、按鈕、倒數 */
-#mid{position:absolute;left:0;right:0;bottom:calc(var(--hw)*1.84 + 26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:4;pointer-events:none}
+#mid{position:absolute;left:0;right:0;bottom:calc(var(--hw)*1.64 + var(--sag,0px) + 26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:4;pointer-events:none}
 #mid>*{pointer-events:auto}
 #say{padding:4px 14px;border-radius:999px;background:rgba(20,12,6,.7);font-size:15px;text-align:center;max-width:92vw}
 #say b{color:#ffcf4a}
@@ -134,11 +134,11 @@ button{font:inherit;cursor:pointer}
 .ls #say{order:0}.ls #acts{order:1}.ls #timer{order:2;flex-basis:100%;max-width:320px}
 
 /* 手牌 */
-#hand{position:absolute;left:0;right:0;bottom:calc(8px + var(--hw)*.22 + env(safe-area-inset-bottom));height:calc(var(--hw)*1.4 + 22px);z-index:4;touch-action:none}
-#hand .cd{--w:var(--hw);position:absolute;bottom:0;transition:transform .12s;cursor:pointer;transform-origin:50% 100%;transform:translateY(var(--dy,0px)) rotate(var(--a,0deg))}
-#hand .cd.sel{transform:translateY(calc(var(--dy,0px) - var(--hw)*.24)) rotate(var(--a,0deg));box-shadow:0 0 0 3px #ffcf4a,0 6px 14px rgba(0,0,0,.4)}
+#hand{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));height:calc(var(--hw)*1.4 + var(--sag,0px) + 22px);z-index:4;touch-action:none}
+#hand .cd{--w:var(--hw);position:absolute;transform-origin:50% 100%;transform:rotate(var(--a,0deg));transition:transform .12s;cursor:pointer}
+#hand .cd.sel{transform:rotate(var(--a,0deg)) translateY(calc(var(--hw)*-.24));box-shadow:0 0 0 3px #ffcf4a,0 6px 14px rgba(0,0,0,.4)}
 #hand .cd.deal{animation:deal .4s cubic-bezier(.2,1.2,.4,1) both}
-@keyframes deal{from{transform:translateY(-40vh) rotate(-20deg);opacity:0}to{transform:translateY(var(--dy,0px)) rotate(var(--a,0deg))}}
+@keyframes deal{from{transform:translateY(-40vh) rotate(-20deg);opacity:0}}
 #hand.shk{animation:shk .35s}
 @keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 
@@ -153,21 +153,32 @@ button{font:inherit;cursor:pointer}
 @keyframes boom{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}15%{transform:translate(-50%,-50%) scale(1.1);opacity:1}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
 #stage.shake{animation:shake .5s}
 @keyframes shake{20%{transform:translate(-6px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-1px)}}
-#tip{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:21;padding:8px 18px;border-radius:999px;background:#2a1d12;color:#fbf4e2;font-weight:700;font-size:15px;max-width:90vw;text-align:center;box-shadow:0 0 0 2px #ffcf4a}
+#tip{position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top));pointer-events:none;transform:translate(-50%,-50%);z-index:21;padding:8px 18px;border-radius:999px;background:#2a1d12;color:#fbf4e2;font-weight:700;font-size:15px;max-width:90vw;text-align:center;box-shadow:0 0 0 2px #ffcf4a}
 #conn{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:22;padding:16px 24px;border-radius:18px;background:rgba(20,12,6,.92);text-align:center;line-height:1.7}
 #toasts{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 #toasts>div{padding:8px 16px;border-radius:999px;background:rgba(20,12,6,.9);color:#fbf4e2;font-size:15px;font-weight:700;box-shadow:0 0 0 1px rgba(255,207,74,.5)}
 
 /* 矮的橫向螢幕（手機橫拿） */
 .short .seat.top{top:6px;left:auto;right:180px;transform:none}
-.short #info{top:auto;bottom:calc(var(--hw)*1.4 + 66px);left:12px;transform:none}
+.short #info{top:auto;bottom:calc(var(--hw)*1.4 + var(--sag,0px) + 66px);left:12px;transform:none}
 .short .pile.top{top:62px}
 .short .seat.left,.short .seat.right{top:26%}.short .pile.left,.short .pile.right{top:26%}
 .short .seat .av{width:36px;height:36px}.short .seat .tm{width:44px;height:44px}
 .short .seat.me{display:none}
-.short #mid{bottom:calc(var(--hw)*1.84 + 18px);gap:6px}
-.short .pile.me{bottom:calc(var(--hw)*1.4 + 92px)}
+.short #mid{bottom:calc(var(--hw)*1.64 + var(--sag,0px) + 18px);gap:6px}
+.short .pile.me{bottom:calc(var(--hw)*1.4 + var(--sag,0px) + 92px)}
 .short #say{font-size:13px}.short .btn{min-height:40px;padding:6px 14px;font-size:15px}
+
+/* 提示文字、訊息放上半部，不要蓋住桌上的牌、按鈕和手牌 */
+.pt #tip{position:static;transform:none;pointer-events:none;box-shadow:0 0 0 2px #ffcf4a}
+#tip{width:max-content}.ls[data-np="4"] #tip{top:calc(140px + env(safe-area-inset-top))}.short #tip,.short[data-np="4"] #tip{top:66px}
+.short[data-np="4"] .seat.top{right:262px}
+#stage:not([hidden])~#toasts{bottom:auto;top:calc(110px + env(safe-area-inset-top))}
+.pt:not([hidden])~#toasts{top:calc(310px + env(safe-area-inset-top))}
+.ls .heap,.ls .gone{top:36%}
+.ls #timer{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%)}
+.short[data-np="3"] #info{top:calc(10px + env(safe-area-inset-top));bottom:auto;left:50%;transform:translateX(-50%)}
+.pt[data-np="3"] .seat .nm{margin-top:7px}
 
 /* ---------- 結算 ---------- */
 #result{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(6,14,10,.78);padding:16px}
