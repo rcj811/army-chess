@@ -2,15 +2,16 @@
 #include <stdint.h>
 #define BITS 18
 #define SZ (1<<BITS)
-static int H[16],AL[4],KEY[SZ][5];static uint8_t VAL[SZ],BEST[SZ];static int TR=4,nodes,cap,late;static unsigned stampv;
+static int H[16],AL[4];typedef struct{uint32_t k,k2;uint8_t v,b;}E;static E TT[SZ];static int TR=4,nodes,cap,late;static unsigned stampv;
 int IN[64];int *in_ptr(void){return IN;}
 #define hib(m) (31-__builtin_clz(m))
 #define low(m) __builtin_ctz(m)
 #define pop(m) __builtin_popcount(m)
 static inline int min(int a,int b){return a<b?a:b;}
-static int quick(int s,int left){int p=s*4,a=((s+1)&3)*4,b=((s+3)&3)*4,P=((s+2)&3)*4,q=0,ta=TR<4?H[a+TR]:0,tb=TR<4?H[b+TR]:0;
- for(int u=0;u<4;u++){int m=H[p+u];if(!m)continue;int rest=AL[u],n=0;while(rest){int t=hib(rest);if(!(m>>t&1))break;rest&=~(1<<t);n++;}if(!n)continue;int la=pop(H[a+u]),lb=pop(H[b+u]);if(n>=la&&n>=lb&&n>=pop(H[P+u]))n=pop(m);if(u!=TR){if(ta&&la<n)n=la;if(tb&&lb<n)n=lb;}q+=n;}
- return q<left?q:left;}
+/* 領牌方現在就一定拿得到的墩：自己手上的大牌全部兌現，再從某一門過到夥伴手上兌現他的大牌 */
+static int quick(int s,int left){int p=s*4,a=((s+1)&3)*4,b=((s+3)&3)*4,P=((s+2)&3)*4,q=0,best=0,ta=TR<4?H[a+TR]:0,tb=TR<4?H[b+TR]:0;
+ for(int u=0;u<4;u++){int m=H[p+u];if(!m)continue;int t=1<<hib(AL[u]),me=m&t,src=me?p:P;if(!me&&!(H[P+u]&t))continue;int o=H[src+u],oth=H[(me?P:p)+u],rest=AL[u],n=0;while(rest){int x=1<<hib(rest);if(!(o&x))break;rest&=~x;n++;}int la=pop(H[a+u]),lb=pop(H[b+u]);if(n>=la&&n>=lb&&n>=pop(oth))n=pop(o);if(u!=TR){if(ta&&la<n)n=la;if(tb&&lb<n)n=lb;}if(me)q+=n;else if(n>best)best=n;}
+ if(q+best<=left)q+=best;return q<left?q:left;}
 static int suitKey(int u){int k=1;for(int m=AL[u];m;){int t=hib(m),b=1<<t;m&=~b;k=k<<2|(H[u]&b?0:H[4+u]&b?1:H[8+u]&b?2:3);}return k;}
 static int foll(int s,int k,int u,int w,int wu,int wr,int left,int need,int c0,int c1,int c2);
 static int lead(int s,int left,int need,int mv,int*bm);
@@ -18,10 +19,10 @@ static int top(int s,int left,int need){if(need<=0)return 1;if(need>left||late)r
  int q=quick(s,left);if(s&1){if(left-q<need)return 0;}else if(q>=need)return 1;
  if(TR<4&&AL[TR]){int t=1<<hib(AL[TR]),ns=((H[TR]|H[8+TR])&t)!=0;if(ns?need<=1:left-1<need)return ns;}
  if(left==1){int w=s,ws=-1,wr=-1;for(int i=0;i<4;i++){int x=(s+i)&3;for(int u=0;u<4;u++)if(H[x*4+u]){int r=hib(H[x*4+u]);if(ws<0||(u==ws?r>wr:u==TR)){w=x;ws=u;wr=r;}}}return !(w&1);}
- int k0=suitKey(0),k1=suitKey(1),k2=suitKey(2),k3=suitKey(3),k4=(int)(stampv<<2|s);uint32_t h=(uint32_t)k0*0x9E3779B1u^(uint32_t)k1*0x85EBCA6Bu^(uint32_t)k2*0xC2B2AE35u^(uint32_t)k3*0x27D4EB2Fu^(uint32_t)(s+1)*0x165667B1u;h^=h>>15;h*=0x2C1B3C6Du;int ix=(h^h>>13)&(SZ-1),*K=KEY[ix],mv=0;
- if(K[0]==k0&&K[1]==k1&&K[2]==k2&&K[3]==k3&&K[4]==k4){int v=VAL[ix],lo=v&15,hi=v>>4;if(lo>=need)return 1;if(hi<need)return 0;mv=BEST[ix];}
+ uint64_t h=(uint64_t)(stampv*4+s+1)*0x9E3779B97F4A7C15ull;for(int u=0;u<4;u++){h^=(uint32_t)suitKey(u);h*=0xD6E8FEB86659FD93ull;h^=h>>32;}E*e=&TT[h&(SZ-1)];uint32_t k=(uint32_t)(h>>20),k2=(uint32_t)(h>>32)*31u+(uint32_t)h;int mv=0;
+ if(e->k==k&&e->k2==k2){int lo=e->v&15,hi=e->v>>4;if(lo>=need)return 1;if(hi<need)return 0;mv=e->b;}
  int bm=0,r=lead(s,left,need,mv,&bm);if(late)return 0;
- if(K[0]==k0&&K[1]==k1&&K[2]==k2&&K[3]==k3&&K[4]==k4){int v=VAL[ix],lo=v&15,hi=v>>4;if(r){if(need>lo)lo=need;}else if(need-1<hi)hi=need-1;VAL[ix]=hi<<4|lo;}else{K[0]=k0;K[1]=k1;K[2]=k2;K[3]=k3;K[4]=k4;VAL[ix]=r?left<<4|need:(need-1)<<4;BEST[ix]=0;}if(bm)BEST[ix]=bm;return r;}
+ if(e->k==k&&e->k2==k2){int lo=e->v&15,hi=e->v>>4;if(r){if(need>lo)lo=need;}else if(need-1<hi)hi=need-1;e->v=hi<<4|lo;}else{e->k=k;e->k2=k2;e->v=r?left<<4|need:(need-1)<<4;e->b=0;}if(bm)e->b=bm;return r;}
 static int lead(int s,int left,int need,int mv,int*bm){int o=s*4,ns=!(s&1),L[14],n=0,p1=((s+1)&3)*4,p2=((s+2)&3)*4,p3=((s+3)&3)*4;
  for(int u=0;u<4;u++){int own=H[o+u];if(!own)continue;int pm=H[p2+u],a=H[p1+u],b=H[p3+u],hi=hib(AL[u]),top1=hib(own);for(int m=own;m;){int r=hib(m);m&=~(1<<r);int ab=AL[u]>>(r+1);if(ab&&(own>>(r+1)&(ab&-ab)))continue;int c=u*13+r,v;
   if(c+1==mv)v=990;else if(u==TR)v=r==hi?60:pm>>hi&1?50:10;else{if(r==hi)v=80;else if(pm>>hi&1)v=r==top1?50:70;else if(TR<4&&!pm&&H[p2+TR])v=70;else v=30+pop(own)*2;if(TR<4&&((!a&&H[p1+TR])||(!b&&H[p3+TR])))v-=40;if(r>8&&r!=hi&&!(pm>>hi&1))v-=5;}
@@ -34,8 +35,7 @@ static int go(int s,int k,int u,int cu,int r,int w,int wu,int wr,int left,int ne
 static inline int dup(int u,int own,int set,int bit){int be=AL[u]&(bit-1);if(!be)return 0;int hb=1<<hib(be);return (own&hb)&&(hb&set);}
 static int foll(int s,int k,int u,int w,int wu,int wr,int left,int need,int c0,int c1,int c2){int o=s*4,ns=!(s&1),f=H[o+u],mate=((w-s)&1)==0;
  if(f){int beat=wu==u?f>>(wr+1)<<(wr+1):0,lows=f&~beat;
-  if(k==3){if(beat&&(!mate||!lows)){int x=end_(s,u,low(beat),s,left,need,c0,c1,c2);if(x==ns||!lows)return x;return end_(s,u,low(lows),w,left,need,c0,c1,c2);}int x=end_(s,u,low(lows),w,left,need,c0,c1,c2);if(x==ns||!beat)return x;return end_(s,u,low(beat),s,left,need,c0,c1,c2);}
-  int tl=!beat||mate||k==1;if(tl&&lows)TRY(u,low(lows),w,wu,wr)
+  int tl=!beat||mate||k==1; /* 最後一家也要全試：有時得丟大牌解封 */if(tl&&lows)TRY(u,low(lows),w,wu,wr)
   for(int m=beat;m;){int bit=m&-m,r=low(bit);m&=~bit;if(dup(u,f,beat,bit))continue;TRY(u,r,s,u,r)}
   if(!tl&&lows)TRY(u,low(lows),w,wu,wr)
   for(int m=lows&(lows-1);m;){int bit=m&-m,r=low(bit);m&=~bit;if(dup(u,f,lows,bit))continue;TRY(u,r,w,wu,wr)}

@@ -11,6 +11,7 @@ import { G as D, options, totals, value } from '../games/dice/rules.js';
 import { G as BR, score as brScore } from '../games/bridge/rules.js';
 import { choose, legal, status } from '../games/bridge/bid.js';
 import { follow } from '../games/bridge/play.js';
+import * as oldBid from '../games/bridge/old.js';
 import { DRAW, NOUN } from '../games/words.js';
 import { isRude } from '../src/guest.js';
 const R = n => Math.floor(Math.random() * n), ppl = (n, z = () => '') => Array.from({ length: n }, (_, i) => ({ uid: 'u' + i, name: 'P' + i, z: z(i) }));
@@ -93,6 +94,18 @@ const bots = (n, level = 'normal') => Array.from({ length: n }, (_, i) => ({ ai:
       if (s.phase === 'show') { assert.equal(s.hist.length, s.c ? 13 : 0); assert.equal(s.tricks[0] + s.tricks[1], s.c ? 13 : 0); s.seats.forEach((x, i) => { if (!x.ai) c.h.action(i, { a: 'next' }); }); continue; } const me = Object.values(c.views)[0].act; if (me < 0 || s.seats[me].ai) { c.go(1000); continue; }
       if (s.phase === 'bid') { const b = choose(s.hands[s.turn], s.A, s.dealer); c.h.action((s.turn + 1) % 4, { a: 'bid', b: 'P', step }); assert.equal(st().step, step); c.h.action(me, { a: 'bid', b, step }); assert(st().step > step); } else { const h = s.hands[s.turn], F2 = follow(h, s.trick), bad = h.find(x => !F2.includes(x)); if (bad != null) { c.h.action(me, { a: 'card', c: bad, step }); assert.equal(st().step, step, '一定要跟花色'); } c.h.action(me, { a: 'card', c: F2[R(F2.length)], step }); assert(st().step > step); } }
     assert.equal(st().phase, 'over'); assert.equal(st().sheet.length, 4); c.end(); }
+}
+{ // 橋牌更新當下的舊牌局：叫牌中、出牌中、兩副之間各 20 個，都能打完；那一副沿用舊叫牌，下一副換新版
+  for (let g = 0; g < 60; g++) { const kind = g % 3, c = rig(BR, { deals: 2, level: 'easy', timer: 0, solo: true }, [ppl(1)[0], ...bots(3, 'easy')]), old = s => { delete s.sys; }; old(c.h.st); const st = () => c.h.st, want = 1 + R(kind ? 6 : 4); let k = 0, loaded = false, sys = null;
+    while (st().phase !== 'over' && k++ < 4000) { const s = st(); if (!loaded && ((kind === 0 && s.phase === 'bid' && s.A.length >= want) || (kind === 1 && s.phase === 'play' && s.hist.length >= want) || (kind === 2 && s.phase === 'show') || s.n > 0)) { const js = JSON.parse(JSON.stringify(s)); c.h.stop(); c.h.load(js); clearInterval(c.h.iv); loaded = true; continue; } if (s.n > 0) sys = s.sys;
+      if (s.phase === 'show') { c.h.action(0, { a: 'next' }); continue; } const v = c.views.u0; if (!v || v.act !== v.you || v.step !== s.step) { c.go(1000); continue; } if (s.phase === 'bid') { const m = s.sys >= 2 ? { choose } : oldBid; c.h.action(0, { a: 'bid', b: m.choose(s.hands[0], s.A, s.dealer), step: s.step }); } else if (s.phase === 'play') c.h.action(0, { a: 'card', c: follow(s.hands[s.turn], s.trick)[0], step: s.step }); if (st().step === s.step) c.go(1000); }
+    assert.equal(st().phase, 'over', '舊牌局要能打完'); assert.equal(sys, 2, '下一副換新版'); assert.equal(st().sheet.length, 2); c.end(); }
+}
+{ // 橋牌：真人當莊家、明手、防守方，夥伴真人或電腦；逾時由電腦代打，同一手不會做兩次
+  const seen = {}; for (let g = 0; g < 60; g++) { const n = 1 + g % 4, c = rig(BR, { deals: 1, level: 'easy', timer: 30 }, ppl(n)), st = () => c.h.st; let k = 0, last = st().step; while (st().phase !== 'over' && k++ < 3000) { const s = st(), step = s.step; if (s.phase === 'show') { if (s.c) s.seats.forEach((x, i) => { if (!x.ai) { const mate = s.seats[(i + 2) % 4].ai ? '電腦' : '真人', role = i === s.c.by ? '莊家' : i === (s.c.by + 2) % 4 ? '明手' : '防守'; seen[role + mate] = (seen[role + mate] || 0) + 1; } }); s.seats.forEach((x, i) => { if (!x.ai) c.h.action(i, { a: 'next' }); }); continue; }
+      const act = Object.values(c.views)[0].act; if (act < 0 || s.seats[act].ai) { c.go(1000); continue; } if (R(12) === 0) { const A = s.A.length, H = s.hands.flat().length; c.go(30400); assert(st().step > step, '逾時要代打'); assert(st().A.length + (52 - st().hands.flat().length) >= A + 52 - H + 1); c.h.action(act, s.phase === 'bid' ? { a: 'bid', b: 'P', step } : { a: 'card', c: s.hands[s.turn][0], step }); continue; }
+      const a = s.phase === 'bid' ? { a: 'bid', b: choose(s.hands[s.turn], s.A, s.dealer), step } : { a: 'card', c: follow(s.hands[s.turn], s.trick)[0], step }; c.h.action(act, a); const now = st().step; assert(now > step); c.h.action(act, a); assert.equal(st().step, now, '同一手只算一次'); assert(st().step >= last); last = st().step; }
+    assert.equal(st().phase, 'over'); c.end(); } for (const r of ['莊家', '明手', '防守']) for (const m of ['電腦', '真人']) assert((seen[r + m] || 0) >= 4, `${r}${m} 太少 ${seen[r + m]}`); console.log('  橋牌身分', JSON.stringify(seen));
 }
 { // 換主持人：兩台裝置時鐘差 9 分鐘、中斷 3 分鐘，剩餘時間不變，電腦照常出手
   const c = rig(C, { clock: '5+0', color: 'w' }, [ppl(1)[0], ...bots(1, 'easy')]); const m = moves(parse(START))[0]; c.go(60000); const left = c.h.st.due - c.t, js = JSON.stringify(c.h.st); c.h.stop(); c.t += 180000 - 540000; c.h.load(JSON.parse(js)); clearInterval(c.h.iv); assert(Math.abs(c.h.st.due - c.t - left) < 5500, '接手後時鐘要接續'); c.h.action(0, { a: 'move', f: CF(m), t: CT(m), step: c.h.st.step }); c.go(3000); assert.equal(c.h.st.hist.length, 2, '接手後電腦要會動'); c.end();
