@@ -96,11 +96,13 @@ export function weigh(hand, A, dealer, S, R, vul, K, tries, hint) {
     else v = avg((d, i) => at(l, s, i)) + (s === N && !m.so ? -5 : 0); if (l > 5) { if (avg((d, i) => T[i][s]) < l + TUNE.y) continue; v -= 30 - TUNE.z; } if (S.hi != null && game(S.hi) && ours && !mustF) v -= l > 5 ? 20 : 60; if (comp && l > 4 && l < 6) v -= TUNE.f; if (comp && game(b)) v -= TUNE.g; val.set(b, v);
   }
   if (gf[me & 1] || (open === ((me + 2) & 3) && ob === B(2, 0))) if (S.hi != null && !game(S.hi) && !theirs && pl && !pl.so && (gf[me & 1] || h >= 3)) val.delete('P');
-  if (hint != null && val.has(hint)) val.set(hint, val.get(hint) + (hint === 'P' ? 25 : 45)); let best = null, bv = -1e9; for (const [b, v] of val) if (v > bv) { bv = v; best = b; } weigh.val = val; weigh.info = { best, T: isB(best) ? avg((d, i) => T[i][st(best)]) : null, P: avg(d => d.p.h), O: avg(d => d.a.h) }; return best;
+  if (hint != null && val.has(hint)) val.set(hint, val.get(hint) + (hint === 'P' ? 25 : 45)); let best = null, bv = -1e9; for (const [b, v] of val) if (v > bv) { bv = v; best = b; } if (isB(best) && lv(best) === 6 && st(best) === ag[me & 1] && val.has(B(4, N)) && M.length && !M.some(m => m.bw)) best = B(4, N); weigh.val = val; // 要叫滿貫前先問 A
+  weigh.info = { best, T: isB(best) ? avg((d, i) => T[i][st(best)]) : null, P: avg(d => d.p.h), O: avg(d => d.a.h) }; return best;
 }
 export function choose(hand, A, dealer, { level = 'normal', vul = [false, false] } = {}) {
   const S = status(A, dealer), me = S.turn, R = read(A, dealer), { I } = R, P = I[(me + 2) % 4], my = I[me], pl = P.last, h = hcp(hand), L = lens(hand), a = hand.filter(c => rank(c) === 12).length, rhoPass = A.at(-1) === 'P', fits = b => b === 'P' || gap(read([...A, b], dealer).M.at(-1), h, L, a) <= (b === 'X' ? 0 : 0);
   if (S.end) return 'P'; if (pl && pl.bw && rhoPass) return B(5, [0, 1, 2, 3, 0][a]); if (pl && pl.stay && rhoPass) return L[2] > 3 ? B(2, 2) : L[3] > 3 ? B(2, 3) : B(2, 1);
+  if (pl && pl.qt && rhoPass && my.bids.length === 1 && lv(my.bids[0]) < 3) return h >= (lv(my.bids[0]) > 1 ? 21 : 17) || (lv(my.bids[0]) < 2 && h === 16 && Math.max(...L) > 4) ? B(6, N) : 'P';
   if (my.nt && P.stay && rhoPass && P.bids.at(-1) === B(3, N) && my.bids.at(-1) === B(2, 2) && L[3] > 3) return B(4, 3); if (pl && pl.to && rhoPass && !my.bids.length && lv(S.hi) < 4 && L[st(S.hi)] > 4 && hand.filter(c => suitOf(c) === st(S.hi)).reduce((q, c) => q + Math.max(0, rank(c) - 8), 0) > 4) return 'P'; // 對方花色又長又強：放著罰
   if (pl && pl.so && P.bids.length === 1 && lv(P.bids[0]) === 2 && my.nt && rhoPass && my.bids.length === 1) return 'P'; // 1NT–2♥：夥伴要停在這裡
   const hard = level === 'hard', b = book(hand, A, dealer, S, R), good = b != null && legal(A, dealer, b) && fits(b), K = hard ? 240 : 36, tr = hard ? 24 : 14, quiet = R.open < 0;
