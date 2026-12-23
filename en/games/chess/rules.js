@@ -1,14 +1,15 @@
 // Driftwood Chess：對局流程。seats[0]、[1] 是兩個玩家，white 記誰拿白棋
 import { START, parse, fen, moves, play, san, key, inCheck, dead, bare, think, F, T, P } from './engine.js';
 import { ask } from '../kit/brain.js';
-const C = c => (c.clock ? c.clock[0] * 60000 : 0), inc = c => (c.clock ? c.clock[1] * 1000 : 0), side = (st, i) => (i === st.white ? 1 : -1);
+// cfg.clock 是「分+加秒」的文字，off＝不計時（資料庫不能存空值，陣列也不好比對）
+const ck = c => (c.clock && c.clock !== 'off' ? String(c.clock).split('+').map(Number) : null), C = c => ck(c)[0] * 60000, inc = c => ck(c)[1] * 1000, side = (st, i) => (i === st.white ? 1 : -1);
 function end(st, w, why) { st.phase = 'over'; st.win = { s: w, why }; st.due = null; st.offer = -1; st.step++; if (w >= 0) st.wins[w] += 1; else { st.wins[0] += 0.5; st.wins[1] += 0.5; } }
 export const G = {
   id: 'chess', min: 1, max: 2, ownClock: true,
   newMatch(cfg, seats, prev) {
     seats = seats.slice(0, 2); while (seats.length < 2) seats.push({ ai: true, name: 'Bot', level: cfg.level || 'normal' }); const same = prev && prev.seats.every((s, i) => s.uid === seats[i].uid);
     const white = same && cfg.color !== 'w' && cfg.color !== 'b' ? 1 - prev.white : cfg.color === 'w' ? 0 : cfg.color === 'b' ? 1 : Math.floor(Math.random() * 2), now = Date.now();
-    return { seats, white, fen: START, seen: [key(parse(START))], hist: [], turn: white, phase: 'play', win: null, offer: -1, wins: same ? prev.wins : [0, 0], clock: cfg.clock ? [C(cfg), C(cfg)] : null, due: cfg.clock ? now + C(cfg) : null, at: now };
+    return { seats, white, fen: START, seen: [key(parse(START))], hist: [], turn: white, phase: 'play', win: null, offer: -1, wins: same ? prev.wins : [0, 0], clock: ck(cfg) ? [C(cfg), C(cfg)] : null, due: ck(cfg) ? now + C(cfg) : null, at: now };
   },
   reseat: st => st.seats.map(s => (s.off ? { ai: true, name: 'Bot', level: st.cfg.level } : s)),
   go(st, m, now) {
