@@ -1,0 +1,4 @@
+// 同一合約（舊版叫牌決定）只比出牌：node plays.mjs <版本:難度> <副數> <種子組> <out> [起始]，再用 loss.py 算每張牌的 DD 損失
+import fs from 'fs'; import { mkDeal, load, bidOut, playOut, seed, SEEDS } from './lib.mjs'; const [, , a, N, base, out, from = 0] = process.argv, [v, level] = a.split(':'), m = await load(v), o = await load('old'), T = [0, 1, 2, 3].map(() => ({ m, level })), O = T.map(() => ({ m: o, level: 'normal' })), R = []; let ms = [], k = 0;
+for (let i = +from; k < +N; i++) { const d = mkDeal(i, SEEDS[base]); seed(i); const { A, c } = bidOut(d, O); if (!c) continue; k++; seed(i * 7 + 1); const r = playOut(d, T, A, c, (S, s, x, t) => ms.push(t)); R.push(JSON.stringify({ h: d.hands, c, cards: r.cards, made: r.made })); }
+fs.writeFileSync(out, R.join('\n')); ms.sort((p, q) => p - q); console.log(a, 'ms avg', (ms.reduce((p, q) => p + q) / ms.length).toFixed(1), 'p95', ms[ms.length * 0.95 | 0].toFixed(0), 'max', ms.at(-1).toFixed(0));

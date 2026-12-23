@@ -1,0 +1,5 @@
+// 換座位對打：node match.mjs <A> <B> <副數> <種子組> [out.jsonl] [起始]；A、B＝版本:難度，例 new:hard old:normal
+import fs from 'fs'; import { mkDeal, load, table, imp, stat, SEEDS } from './lib.mjs'; const [, , a, b, N, base = 'dev', out, from = 0] = process.argv, mk = async x => { const [v, level] = x.split(':'); return { m: await load(v), level }; }, A = await mk(a), B = await mk(b), S = [], t = {}, rec = [];
+const onCard = (S, s, x, ms, lv) => { (t[lv] ||= []).push(ms); };
+for (let i = +from; i < +from + +N; i++) { const d = mkDeal(i, SEEDS[base]), x = table(d, [A, B, A, B], { onCard }), y = table(d, [B, A, B, A], { onCard }); S.push(imp(x.p - y.p)); if (out) fs.appendFileSync(out, JSON.stringify({ d, x, y, i: S.at(-1) }) + '\n'); }
+console.log(a, 'vs', b, 'IMP/副', JSON.stringify(stat(S)), Object.entries(t).map(([k, v]) => { v.sort((p, q) => p - q); return `${k} ms avg ${(v.reduce((p, q) => p + q) / v.length).toFixed(1)} p95 ${v[v.length * 0.95 | 0].toFixed(0)} max ${v.at(-1).toFixed(0)}`; }).join(' | '));
