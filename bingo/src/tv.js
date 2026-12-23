@@ -59,7 +59,7 @@ async function transport() {
   const { a, auth } = await getFirebase();
   if (a.authStateReady) await a.authStateReady();
   if (!a.currentUser) await auth.signInAnonymously(a);   // 電視不用登入：訪客身分
-  return fbTransport();
+  return fbTransport({ probe: 'bglobby/000000' });   // 訪客讀不到陸軍棋的 lobby，改用賓果的路徑確認連線
 }
 const joinUrl = code => `${location.origin}${location.pathname.replace(/tv\.html$/, '')}?${LOCAL ? 'net=local&' : ''}room=${code}`;
 async function open() {

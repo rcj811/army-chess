@@ -1,8 +1,8 @@
 // 資料傳輸層：正式用 Firebase；網址加 ?net=local 時改用同瀏覽器分頁互傳（測試用）
 import { getFirebase, broadcastTransport, memoryTransport, dbReady, kick } from '../../src/net.js';
-export async function fbTransport() {
+export async function fbTransport({ probe } = {}) {
   const { a, db, d } = await getFirebase();
-  await dbReady(db, d);
+  await dbReady(db, d, probe);
   const r = p => db.ref(d, p);
   return {
     uid: a.currentUser.uid,

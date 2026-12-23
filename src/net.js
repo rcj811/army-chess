@@ -32,7 +32,8 @@ function steady(db, d) {
   }, 1000);
 }
 // 剛登入的訪客，資料庫可能慢半拍才認得他；先確認讀得到再開始，第一次開房才不會被擋
-export async function dbReady(db, d) { for (let i = 0; ; i++) { try { await db.get(db.ref(d, 'lobby/000000')); return; } catch (e) { if (!/permission/i.test(e.message || '') || i > 12) throw e; await new Promise(r => setTimeout(r, 250)); } } }
+// probe：用來確認「登入身分已經生效」的讀取路徑。訪客（電視搖獎機）只能讀賓果，所以要換成 bglobby
+export async function dbReady(db, d, probe = 'lobby/000000') { for (let i = 0; ; i++) { try { await db.get(db.ref(d, probe)); return; } catch (e) { if (!/permission/i.test(e.message || '') || i > 12) throw e; await new Promise(r => setTimeout(r, 250)); } } }
 // ---------- Firebase 傳輸層 ----------
 let fbPromise = null;
 export function getFirebase() {
