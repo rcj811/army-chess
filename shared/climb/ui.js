@@ -307,14 +307,14 @@ export function startClimb(GM) {
     m.innerHTML = `<div class="home"><a class="homeback" href="../" aria-label="回桌遊俱樂部">←<span> 回桌遊俱樂部</span></a>
     <header class="sign"><h1>${esc(title)}</h1><p>${GM.summary}</p></header>
     <section class="play">${last ? `<button class="btn online" id="gBack" type="button">回到房間 ${esc(last.code)}</button>` : ''}
-    <div class="panel"><h3>跟 ${NP - 1} 位電腦玩</h3><div class="row"><label>電腦</label>${seg('level', LV, c.level)}</div><div class="row"><label>出牌秒數</label>${seg('timer', [[0, '不限'], ...TIMERS], c.timer)}</div>${extra(c)}<div class="bts"><button class="btn pri" id="gSolo" type="button">開始玩</button>${old ? '<button class="btn" id="gCont" type="button">繼續上次</button>' : ''}</div></div>
+    <div class="panel"><h3>跟 ${NP - 1} 位電腦玩</h3><div class="row"><label>電腦</label>${seg('level', LV, c.level)}</div><div class="row"><label>出牌秒數</label>${seg('timer', [[0, '不限'], ...TIMERS], c.timer)}</div>${extra(c)}<button class="btn pri go" id="gSolo" type="button">開始玩</button>${old ? '<button class="btn cont" id="gCont" type="button">繼續上次</button>' : ''}</div>
     <button class="btn room online" id="gOn" type="button">建立房間<small>跟朋友線上玩，${NP} 人一桌，不夠的由電腦補上</small></button></section>
     <section class="play"><div class="panel"><h3>你的角色</h3>${zodHTML()}<span class="fl">暱稱</span><input type="text" id="hNick" maxlength="12" value="${esc(nick)}"></div>
-    <div class="links"><button id="gRule" type="button">怎麼玩</button><button id="gSet" type="button">設定</button><button id="gCred" type="button">素材來源</button></div></section><div class="ver">${esc(VERSION)}</div></div>`;
+    <div class="links"><button id="gRule" type="button">怎麼玩</button><button id="gSet" type="button">設定</button></div></section><div class="ver">${esc(VERSION)}</div></div>`;
     bindZod(m); bindSeg(m, (k, val) => { c[k] = val; save(); });
     $('hNick').onchange = () => { const val = $('hNick').value.trim().slice(0, 12); if (val) { nick = val; store.set('nick', val); } };
     $('gSolo').onclick = () => solo(c); if ($('gCont')) $('gCont').onclick = () => solo(null); $('gOn').onclick = () => online(); if ($('gBack')) $('gBack').onclick = () => doJoin(last.code, last.pw);
-    $('gRule').onclick = rules; $('gSet').onclick = settings; $('gCred').onclick = credits;
+    $('gRule').onclick = rules; $('gSet').onclick = settings;
   }
 
   // ---------- 對話框 ----------
@@ -328,7 +328,6 @@ export function startClimb(GM) {
     all('[data-c]', $('dlg')).forEach(i => { i.onchange = () => { pref.snd[i.dataset.c] = i.checked; Object.assign(A.set, pref.snd); A.init(); A.music(); sndBtn(); save(); }; });
   }
   const rules = () => dlg(`<h2>怎麼玩</h2>${GM.rulesHTML}<p><b>操作：</b>點牌選起來（再點一次放下），手指<b>在牌上滑過</b>可以一次選好幾張。按「提示」會幫你挑能出的牌，連按換下一組。選好按「出牌」，壓不過就按「Pass」。</p>${OK}`);
-  const credits = () => dlg(`<h2>素材來源</h2>${GM.creditsHTML}<p><b>角色頭像：</b>與排7接龍、變色大戰相同的原創角色。牌面、特效、音效和配樂都由程式產生。</p>${OK}`);
   function gameMenu() {
     dlg(`<h2>${room ? `房間 ${esc(room.code)}` : '選單'}</h2>${room ? `<p>密碼：<b>${esc(pw)}</b></p>` : ''}<div style="display:grid;gap:12px">${room ? '<button class="btn" id="mI" type="button">複製邀請連結</button>' : ''}<button class="btn" id="mR" type="button">怎麼玩</button><button class="btn" id="mS" type="button">設定</button><button class="btn" id="mQ" type="button">${room ? '離開房間' : '回首頁（自動存檔）'}</button><button class="btn pri" data-close type="button">繼續玩</button></div>`);
     if ($('mI')) $('mI').onclick = () => copyInvite(); $('mR').onclick = rules; $('mS').onclick = settings;
