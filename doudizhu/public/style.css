@@ -1,0 +1,4 @@
+/* 鬥地主主題：曬穀場的傍晚。朱紅絨布、紅磚牆、金黃稻穗色的光 */
+:root{--bg0:#2a0f0a;--felt:#9a3a22;--felt2:#5e1e12;--wood:#6b3a14;--wood2:#3a1c08;--accent:#ffd34d;--glow:rgba(255,160,60,.7);--back1:#2f5d3a;--back2:#1f4228;
+--scene:radial-gradient(ellipse at 50% 0,rgba(255,196,90,.45),transparent 50%),linear-gradient(#4a1d10,#2a0f0a);
+--pattern:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,transparent 2px 28px),repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 2px,transparent 2px 64px)}

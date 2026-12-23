@@ -1,5 +1,7 @@
 // 桌遊俱樂部首頁：依 games.js 自動排出遊戲架
 import { GAMES, COMING, CATS } from './games.js';
+import { arrange } from './lobby-config.js';
+const ALL_GAMES = GAMES.slice();   // 後台可以調整排序、隱藏遊戲；這份保留 games.js 的原始清單
 import { initAuth, signIn, signOut, gameUrl, clubIO, isLocal } from './auth.js';
 import { captureRef, processRef } from './club-ref.js';
 captureRef();   // 找不同分享連結（?ref=&sid=）：先收起來，登入後幫分享人加道具券
@@ -44,6 +46,7 @@ async function enterClub() {
   if (!user || gate) return;
   const io = await clubIO().catch(e => { console.warn(e); return null; });
   if (!io) return;
+  io.get('config/lobby').then(v => { if (JSON.stringify(v ?? null) === JSON.stringify(store.get('lobbycfg', null))) return; store.set('lobbycfg', v ?? null); applyLobby(v); drawStats(); drawCats(); drawGrid(); drawRecent(); }).catch(e => console.warn('大廳排序', e));
   processRef(Object.assign(io, { local: isLocal }), user).then(m => { if (m) toast(m, 5000); }).catch(() => {});
   gate = clubGate(io, { uid: user.uid, onStatus: s => { if (s.admin && !admin) watchAdmin(io); } });
   // 大廳也記錄開啟次數和程式錯誤（後台看得到）
@@ -181,7 +184,10 @@ function props() {
 }
 
 // ===== 統計與分類 =====
-$('stats').innerHTML = [`<b>${GAMES.length}</b> 款遊戲`, '🤖 可跟電腦玩', '🌐 線上開房', '💯 完全免費'].map(t => `<div class="stat">${t}</div>`).join('');
+function drawStats() { $('stats').innerHTML = [`<b>${GAMES.length}</b> 款遊戲`, '🤖 可跟電腦玩', '🌐 線上開房', '💯 完全免費'].map(t => `<div class="stat">${t}</div>`).join(''); }
+// 後台的排序設定：先用上次記住的（畫面不會跳），登入後再讀最新的
+function applyLobby(raw) { GAMES.splice(0, GAMES.length, ...arrange(ALL_GAMES, raw)); }
+applyLobby(store.get('lobbycfg', null)); drawStats();
 let cat = 'all';
 function drawCats() {
   const used = new Set(GAMES.flatMap(g => g.cat || []));

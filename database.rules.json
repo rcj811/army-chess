@@ -86,6 +86,10 @@
       "admin": {
         ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous') && !data.exists() && auth.token.firebase.sign_in_provider === 'google.com'",
         ".validate": "newData.val() === auth.uid"
+      },
+      "lobby": {
+        ".write": "(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous') && root.child('config/admin').val() === auth.uid",
+        ".validate": "newData.isString() && newData.val().length < 8000"
       }
     },
     "users": {

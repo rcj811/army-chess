@@ -156,6 +156,22 @@ let svHtml = readFileSync('dist-portal/sevens/index.html', 'utf8');
 svHtml = svHtml.replace('src="app.js"', `src="${svApp}"`).replace('href="style.css"', `href="style.css?v=${sh('git hash-object sevens/public/style.css').slice(0, 8) || svApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
 writeFileSync('dist-portal/sevens/index.html', svHtml);
 console.log('排7接龍', svApp);
+// 大老二 /bigtwo/、鬥地主 /doudizhu/：共用 shared/climb 的畫面和樣式
+for (const [g, name] of [['bigtwo', '大老二'], ['doudizhu', '鬥地主']]) {
+  cpSync(`${g}/public`, `dist-portal/${g}`, { recursive: true });
+  cpSync('shared/climb/climb.css', `dist-portal/${g}/climb.css`);
+  const r = await esbuild.build({
+    define: { __VERSION__: JSON.stringify(VERSION) },
+    entryPoints: { app: `${g}/src/main.js` }, bundle: true, splitting: true, format: 'esm', outdir: `dist-portal/${g}`,
+    minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+  });
+  const app = Object.keys(r.metafile.outputs).find(f => new RegExp(`${g}/app-[A-Z0-9]+\\.js$`).test(f)).replace(`dist-portal/${g}/`, '');
+  const ver = f => sh(`git hash-object ${f}`).slice(0, 8) || app.match(/app-([A-Z0-9]+)/)[1];
+  writeFileSync(`dist-portal/${g}/index.html`, readFileSync(`dist-portal/${g}/index.html`, 'utf8').replace('src="app.js"', `src="${app}"`)
+    .replace('href="climb.css"', `href="climb.css?v=${ver('shared/climb/climb.css')}"`).replace('href="style.css"', `href="style.css?v=${ver(`${g}/public/style.css`)}"`)
+    .replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
+  console.log(name, app);
+}
 // 找不同 /spot/
 cpSync('spot/public', 'dist-portal/spot', { recursive: true });
 const sp = await esbuild.build({

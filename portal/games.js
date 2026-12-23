@@ -39,6 +39,20 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-09',
   },
   {
+    id: 'bigtwo', name: '大老二', sub: '台灣規則・鐵支壓單', icon: '🂡',
+    desc: '梅花 3 先出、2 最大、黑桃最大！葫蘆、鐵支、同花順輪番上陣，最先出完的人贏，剩越多扣越重。',
+    url: 'bigtwo/', img: 'img/bigtwo.webp', color: '#13615a',
+    cat: ['party', 'family', 'strategy'], players: '4 人', time: '5～10 分', modes: ['電腦對手', '線上房間', '提示出牌'],
+    badge: '新遊戲', added: '2026-12-24',
+  },
+  {
+    id: 'doudizhu', name: '鬥地主', sub: '叫分搶地主・炸彈翻倍', icon: '💣',
+    desc: '3 人一桌，叫分搶地主，兩個農民聯手對抗地主。飛機、連對、炸彈、王炸一出分數翻倍，春天再翻倍！',
+    url: 'doudizhu/', img: 'img/doudizhu.webp', color: '#9a3a22',
+    cat: ['party', 'family', 'strategy'], players: '3 人', time: '5～10 分', modes: ['電腦對手', '線上房間', '提示出牌'],
+    badge: '新遊戲', added: '2026-12-24',
+  },
+  {
     id: 'sevens', name: '排7接龍', sub: '大 7 王座', icon: '7️⃣',
     desc: '教室裡一群同學圍著看！從 7 開始往上往下接，能出一定要出，最先出完 13 張的人坐上大 7 王座。',
     url: 'sevens/', img: 'img/sevens.webp', color: '#c0392b',

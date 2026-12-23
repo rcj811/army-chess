@@ -2,6 +2,8 @@
 import { initAuth, clubIO, isLocal } from '../auth.js';
 import { GAME_NAMES, KINDS } from '../club-track.js';
 import { countOnline, maxOf } from '../club-gate.js';
+import { GAMES } from '../games.js';
+import { arrangeAll } from '../lobby-config.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -86,15 +88,15 @@ async function boot() {
 async function load() {
   $('main').innerHTML = '<div class="card">讀取資料中…</div>';
   try {
-    const [games, visits, feedback, errors, users, presence, maxOnline] = await Promise.all([
+    const [games, visits, feedback, errors, users, presence, maxOnline, lobbyCfg] = await Promise.all([
       io.query('games', 4000), io.query('visits', 6000), io.query('feedback', 1500), io.query('errors', 1500),
-      io.get('users'), io.get('presence'), io.get('config/maxOnline'),
+      io.get('users'), io.get('presence'), io.get('config/maxOnline'), io.get('config/lobby').catch(() => null),
     ]);
     const list = (o, def, src) => Object.entries(o || {}).map(([id, v]) => ({ id, ...v, g: v.g || def, src }));
     const byT = a => a.sort((x, y) => (y.t || 0) - (x.t || 0));
     D = {
       games: list(games, 'army'), visits: list(visits, 'portal'), feedback: list(feedback, 'army').map(f => ({ ...f, kind: f.kind || 'other' })),
-      errors: list(errors, 'portal'), users: users || {}, online: countOnline(presence, Date.now(), null), max: maxOf(maxOnline), now: Date.now(),
+      errors: list(errors, 'portal'), users: users || {}, online: countOnline(presence, Date.now(), null), max: maxOf(maxOnline), lobby: lobbyCfg ?? null, now: Date.now(),
     };
     // 大富翁的資料（另一個專案）
     if (mono.state !== 'ok') mono = await monoConnect(false);
@@ -243,6 +245,7 @@ function draw() {
       ${ps.map(p => `<tr><td>${esc(p.name || '（未知）')}</td><td class="small">${esc(p.email || '')}</td><td class="num">${p.opens}</td><td class="num">${p.plays}</td><td>${Object.entries(p.games).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g, n]) => `${esc(gname(g))} ${n}`).join('、')}</td><td>${Object.keys(p.dev).join('、')}</td><td>${dstr(p.first === Infinity ? 0 : p.first)}</td><td>${dstr(p.last)}</td></tr>`).join('')}</table></div>`;
   }
   if (tab === 'settings') {
+    h += lobbyHTML();
     h += `<div class="card"><h2>🎪 同時在線上限</h2><p class="small">整個桌遊俱樂部（大廳＋所有遊戲）一起算。超過上限時，新來的人會看到「客滿」，有人離開才能進來；你（管理員）不受限制。</p>
       <div class="row">目前在線 <b>${D.online}</b> 人　同時上限 <input type="number" id="mx" min="1" max="1000" value="${D.max}" style="width:6em"> 人 <button class="btn" id="mxs" type="button">儲存</button></div>
       ${mono.state === 'ok' ? `<h3>🎲 大富翁（自己的資料庫，另外算）</h3><div class="row">目前在線 <b>${D.monoOnline}</b> 人　同時上限 <input type="number" id="mmx" min="1" max="1000" value="${D.monoMax}" style="width:6em"> 人 <button class="btn" id="mmxs" type="button">儲存</button></div>` : '<p class="small">大富翁的上限要先在「總覽」連結大富翁才能設定。</p>'}</div>
@@ -359,6 +362,7 @@ function bind() {
     const gs = groupErrors(D.errors.filter(e => !pick.egame || e.g === pick.egame));
     document.querySelectorAll('[data-fix]').forEach(b => { b.onclick = async () => { const x = gs[+b.dataset.fix]; b.disabled = true; b.textContent = '清除中…'; await Promise.all(x.items.map(e => ioOf(e).remove(`errors/${e.id}`))); D.errors = D.errors.filter(e => !x.items.includes(e)); draw(); }; });
   }
+  bindLobby();
   on('mxs', 'onclick', async () => {
     const v = Math.floor(+$('mx').value);
     if (!(v >= 1 && v <= 1000)) { alert('上限要在 1～1000 之間'); return; }
@@ -384,3 +388,27 @@ function bind() {
 
 if (isLocal) document.title = '（本機測試）' + document.title;
 boot();
+
+// ===== 大廳遊戲排列：上下移動、顯示／隱藏，存到 config/lobby（大廳登入後就照這個排） =====
+let lob = null; // 編輯中的清單 [{ g, hidden }]
+function lobbyHTML() {
+  if (!lob) lob = arrangeAll(GAMES, D.lobby);
+  const rows = lob.map((x, i) => `<div class="lrow ${x.hidden ? 'off' : ''}"><span class="no">${i + 1}</span>${x.g.img ? `<img src="../${esc(x.g.img)}" alt="">` : `<span class="ic">${esc(x.g.icon || '🎲')}</span>`}<b>${esc(x.g.name)}</b><span class="small">${esc(x.g.sub || '')}</span><span class="sp"></span>
+    <button class="btn ghost" data-lm="${i}" data-d="-1" type="button" ${i ? '' : 'disabled'} aria-label="往上移">▲</button><button class="btn ghost" data-lm="${i}" data-d="1" type="button" ${i < lob.length - 1 ? '' : 'disabled'} aria-label="往下移">▼</button>
+    <label class="lsw"><input type="checkbox" data-lh="${i}" ${x.hidden ? '' : 'checked'}><span>${x.hidden ? '隱藏' : '顯示'}</span></label></div>`).join('');
+  return `<div class="card"><h2>🎛️ 大廳遊戲排列</h2><p class="small">調整大廳裡遊戲的順序，或把遊戲先隱藏起來（隱藏只是大廳看不到，網址還是能進）。之後新加的遊戲會自動排在最前面。按「儲存」後，玩家下次打開大廳就會照新的順序。</p>
+    <div class="lob">${rows}</div><div class="row"><button class="btn" id="lobSave" type="button">儲存</button><button class="btn ghost" id="lobReset" type="button">恢復預設（games.js 的順序、全部顯示）</button><span class="small" id="lobMsg"></span></div></div>
+    <style>.lob{display:grid;gap:6px;margin:8px 0}.lrow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.04)}.lrow.off{opacity:.5}.lrow img{width:72px;height:44px;object-fit:cover;border-radius:6px}.lrow .ic{width:72px;text-align:center;font-size:24px}.lrow .no{width:24px;text-align:right;color:#888}.lrow .sp{flex:1}.lrow .btn{min-width:44px;min-height:40px;padding:4px 10px}.lsw{display:flex;align-items:center;gap:6px;min-width:84px;min-height:40px}.lsw input{width:20px;height:20px}@media(max-width:600px){.lrow .small{display:none}.lrow img{width:52px;height:32px}}</style>`;
+}
+function bindLobby() {
+  const on = (id, ev, f) => { const el = $(id); if (el) el[ev] = f; };
+  const redraw = () => { draw(); };
+  document.querySelectorAll('[data-lm]').forEach(b => { b.onclick = () => { const i = +b.dataset.lm, j = i + +b.dataset.d; if (j < 0 || j >= lob.length) return; [lob[i], lob[j]] = [lob[j], lob[i]]; redraw(); }; });
+  document.querySelectorAll('[data-lh]').forEach(c => { c.onchange = () => { lob[+c.dataset.lh].hidden = !c.checked; redraw(); }; });
+  on('lobReset', 'onclick', () => { lob = GAMES.map(g => ({ g, hidden: false })); redraw(); const m = $('lobMsg'); if (m) m.textContent = '已恢復預設，記得按「儲存」'; });
+  on('lobSave', 'onclick', async () => {
+    const v = JSON.stringify({ order: lob.map(x => x.g.id), hidden: lob.filter(x => x.hidden).map(x => x.g.id) });
+    if (!lob.some(x => !x.hidden)) { alert('至少要留一款遊戲顯示'); return; }
+    try { await io.set('config/lobby', v); D.lobby = v; const m = $('lobMsg'); if (m) m.textContent = '已儲存 ✔ 大廳重新整理就會看到'; } catch (e) { alert('儲存失敗：' + (e.message || e)); }
+  });
+}

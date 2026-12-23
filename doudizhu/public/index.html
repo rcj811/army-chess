@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>鬥地主｜桌遊俱樂部</title>
+<meta name="description" content="3 人一桌的鬥地主：叫分搶地主，兩個農民聯手對抗地主。炸彈、王炸翻倍，春天再翻倍！跟電腦或朋友線上開房。">
+<meta name="theme-color" content="#5a1f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="climb.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-game="doudizhu">
+<div id="bg" aria-hidden="true"></div>
+<div id="stage" hidden>
+  <div id="bar"><button id="bMenu" type="button">選單</button><span id="label"></span><span class="sp"></span><button id="bSort" type="button" hidden>依點數</button><button id="bSnd" type="button"></button><button id="bAuto" type="button">託管</button></div>
+  <div id="info"></div>
+  <div id="seats"></div>
+  <div id="piles"></div>
+  <div id="mid"><div id="say" role="status"></div><div id="acts"></div><div id="timer"><i id="timebar"></i></div></div>
+  <div id="hand" aria-label="你的手牌"></div>
+  <div id="fly"></div>
+  <div id="tip" hidden role="status"></div>
+  <div id="conn" hidden></div>
+</div>
+<div id="result" hidden></div>
+<main id="menu"></main>
+<div id="dlg" hidden></div>
+<div id="toasts" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
