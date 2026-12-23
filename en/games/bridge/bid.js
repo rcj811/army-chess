@@ -103,8 +103,8 @@ export function choose(hand, A, dealer, { level = 'normal', vul = [false, false]
   if (S.end) return 'P'; if (pl && pl.bw && rhoPass) return B(5, [0, 1, 2, 3, 0][a]); if (pl && pl.stay && rhoPass) return L[2] > 3 ? B(2, 2) : L[3] > 3 ? B(2, 3) : B(2, 1);
   if (my.nt && P.stay && rhoPass && P.bids.at(-1) === B(3, N) && my.bids.at(-1) === B(2, 2) && L[3] > 3) return B(4, 3); if (pl && pl.to && rhoPass && !my.bids.length && lv(S.hi) < 4 && L[st(S.hi)] > 4 && hand.filter(c => suitOf(c) === st(S.hi)).reduce((q, c) => q + Math.max(0, rank(c) - 8), 0) > 4) return 'P'; // 對方花色又長又強：放著罰
   if (pl && pl.so && P.bids.length === 1 && lv(P.bids[0]) === 2 && my.nt && rhoPass && my.bids.length === 1) return 'P'; // 1NT–2♥：夥伴要停在這裡
-  const hard = level === 'hard', b = book(hand, A, dealer, S, R), good = b != null && legal(A, dealer, b) && fits(b), K = hard ? 110 : 36, tr = hard ? 24 : 14, quiet = R.open < 0;
-  if (good && (quiet || (b !== 'P' && !hard) || (b !== 'P' && !(game(b) || I[me].bids.length)))) return b; const w = weigh(hand, A, dealer, S, R, vul, K, tr, good ? b : null);
+  const hard = level === 'hard', b = book(hand, A, dealer, S, R), good = b != null && legal(A, dealer, b) && fits(b), K = hard ? 240 : 36, tr = hard ? 24 : 14, quiet = R.open < 0;
+  if (good && (quiet || b !== 'P' || (my.bids.length === 1 && R.open === me && lv(R.ob) > 1))) return b; const w = weigh(hand, A, dealer, S, R, vul, K, tr, good ? b : null);
   if (w != null && legal(A, dealer, w)) return w; if (good) return b; // 夥伴要我一定要回答，但沒有完全合適的：找意思最接近的
   const must = pl && pl.f && rhoPass; if (!must) return 'P'; let x = 'P', e = 1e9; for (let c = S.hi == null ? 0 : S.hi + 1; c < 20; c++) { const q = gap(read([...A, c], dealer).M.at(-1), h, L, a) + (c - (S.hi ?? 0)) * 0.15 + (st(c) === N && ![0, 1, 2, 3].every(u => ![1, 3].some(d => I[(me + d) % 4].bids.some(z => st(z) === u)) || stopIn(hand, u)) ? 2 : 0); if (q < e) { e = q; x = c; } } return x;
 }

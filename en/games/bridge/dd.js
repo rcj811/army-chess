@@ -1,6 +1,6 @@
 // 雙明手解牌：四家牌都知道時，雙方都打最好，南北（座位 0、2）還能拿幾墩。全部用位元運算，存過的局面不重算
 const H = new Int32Array(16), AL = new Int32Array(4), BITS = 18, SZ = 1 << BITS, KEY = new Int32Array(SZ * 5), VAL = new Uint8Array(SZ), BEST = new Uint8Array(SZ);
-let TR = 4, nodes = 0, stamp = 0, STOP = 1 / 0, late = false; // late＝超過時間，這次的答案作廢
+let TR = 4, nodes = 0, stamp = 0, STOP = 1 / 0, CAP = 1 / 0, late = false; // late＝超過時間，這次的答案作廢
 const hib = m => 31 - Math.clz32(m), pop = m => { m -= m >> 1 & 0x5555; m = (m & 0x3333) + (m >> 2 & 0x3333); m = m + (m >> 4) & 0x0f0f; return m + (m >> 8) & 31; };
 /** 不用再試就知道拿得到的墩：領牌的人從手上直接兌現 */
 function quick(s, left) {
@@ -12,7 +12,7 @@ function quick(s, left) {
 function suitKey(u) { let k = 1; for (let m = AL[u]; m;) { const t = hib(m), b = 1 << t; m &= ~b; k = k << 2 | (H[u] & b ? 0 : H[4 + u] & b ? 1 : H[8 + u] & b ? 2 : 3); } return k; }
 /** 輪到 s 領牌、還有 left 墩，南北能不能至少再拿 need 墩 */
 function top(s, left, need) {
-  if (need <= 0) return true; if (need > left || late) return false; if (!(++nodes & 2047) && Date.now() > STOP) { late = true; return false; }
+  if (need <= 0) return true; if (need > left || late) return false; if (!(++nodes & 2047) && (nodes > CAP || Date.now() > STOP)) { late = true; return false; }
   const q = quick(s, left); if (s & 1) { if (left - q < need) return false; } else if (q >= need) return true;
   if (TR < 4 && AL[TR]) { const t = 1 << hib(AL[TR]), ns = (H[TR] | H[8 + TR]) & t; if (ns ? need <= 1 : left - 1 < need) return !!ns; }
   if (left === 1) { let w = s, ws = -1, wr = -1; for (let i = 0; i < 4; i++) { const x = s + i & 3; for (let u = 0; u < 4; u++) if (H[x * 4 + u]) { const r = hib(H[x * 4 + u]); if (ws < 0 || (u === ws ? r > wr : u === TR)) { w = x; ws = u; wr = r; } } } return !(w & 1); }
@@ -55,7 +55,7 @@ function end(s, cu, r, w, wu, wr, left, need, c0, c1, c2) { // 一墩結束
 }
 /** 換手牌但沿用已算過的局面（同王牌） */
 export function place(h16) { H.set(h16); }
-export function setup(h16, trump, stop = 1 / 0) { STOP = stop; late = false; H.set(h16); TR = trump; stamp = stamp + 1 & 0xfffffff; }
+export function setup(h16, trump, stop = 1 / 0, most = 1 / 0) { STOP = stop; CAP = nodes + most; late = false; H.set(h16); TR = trump; stamp = stamp + 1 & 0xfffffff; }
 /** 目前這墩已出 trick（[{s,c}]，已從手牌移除），輪到 s；南北從這墩起（含這墩）能不能拿 need 墩 */
 export function atLeast(trick, s, left, need) {
   if (need <= 0) return true; if (need > left) return false; for (let u = 0; u < 4; u++) AL[u] = H[u] | H[4 + u] | H[8 + u] | H[12 + u]; if (!trick.length) return top(s, left, need); for (const t of trick) AL[t.c / 13 | 0] |= 1 << t.c % 13;

@@ -77,4 +77,4 @@ export function gap(m, h, L, a = 0) {
 }
 const list = m => m.l.map(([u, n]) => `${n}+ ${SUIT[u]}`).join(', ');
 /** 給玩家看的一句話 */
-export function explain(m, b) { if (!m || b === 'P') return ''; const q = m.max >= 37 ? (m.min > 0 ? `${m.min}+ points` : '') : `${m.min}–${m.max} points`, p = m.no || !q || /\d/.test(m.t || '') && !m.stay ? '' : q + (m.sp ? ' (counting shape)' : ''), a = [m.t, p, list(m), m.bal && !m.t ? 'even shape' : ''].filter(Boolean); return a.join(', ') || (m.so ? 'To play' : 'Natural: I like this spot'); }
+export function explain(m, b) { if (!m || b === 'P') return ''; const q = m.max >= 37 ? (m.min > 0 ? `${m.min}+ points` : '') : `${m.min}–${m.max} points`, p = m.no || !q || /\d/.test(m.t || '') && !m.stay ? '' : q + (m.sp ? ' (counting shape)' : ''), a = [m.t, p, m.t && /spades|hearts|major/.test(m.t) ? '' : list(m), m.bal && !m.t ? 'even shape' : ''].filter(Boolean); return a.join(', ') || (m.so ? 'To play' : 'Natural: I like this spot'); }
