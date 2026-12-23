@@ -1,12 +1,10 @@
 // Lantern Bridge：合約橋牌（芝加哥式計分）。座位 0、2 一組，1、3 一組
 import { status, legal, declarer, read, choose, lv, st as strain, suitOf } from './bid.js';
 import { decide, follow, winner } from './play.js';
+import { score } from './score.js';
 import { ask } from '../kit/brain.js';
+export { score };
 export const NAMES = ['Bot Ollie', 'Bot Marge', 'Bot Finn', 'Bot Pearl'];
-export function score(c, made) { // c {lv,st,dbl,vul}，made＝實際拿到的墩；回傳莊家方得分
-  const need = c.lv + 6, o = made - need, V = c.vul; if (o < 0) { const d = -o; if (c.dbl === 1) return -d * (V ? 100 : 50); let p = 0; for (let k = 1; k <= d; k++) p += V ? (k === 1 ? 200 : 300) : k === 1 ? 100 : k < 4 ? 200 : 300; return -p * c.dbl / 2; }
-  const per = c.st < 2 ? 20 : 30, base = (c.lv * per + (c.st === 4 ? 10 : 0)) * c.dbl; let s = base + (base >= 100 ? (V ? 500 : 300) : 50); if (c.lv === 6) s += V ? 750 : 500; if (c.lv === 7) s += V ? 1500 : 1000; if (c.dbl > 1) s += 25 * c.dbl; return s + o * (c.dbl === 1 ? per : c.dbl * (V ? 100 : 50));
-}
 const T = c => (c.timer ? c.timer * 1000 : 0), bot = s => s.ai || s.gone || s.kicked;
 export const pilot = (S, d) => (!bot(S[d]) ? d : !bot(S[(d + 2) % 4]) ? (d + 2) % 4 : d); // 莊家是電腦、夢家是真人時，讓真人打
 const who = (st, s) => (st.c && !((s - st.c.by) & 1) ? pilot(st.seats, st.c.by) : s);
