@@ -39,13 +39,13 @@ export const G = {
     return false;
   },
   tick(st, now) {
-    if (st.seats.filter(on).length < 2) { st.lone = st.lone || now; if (now - st.lone > 20000) { st.phase = 'over'; st.due = null; st.step++; return true; } } else st.lone = 0;
+    if (st.seats.filter(on).length < 2) { st.lone = st.lone || now; if (now - st.lone > 60000) { st.phase = 'over'; st.due = null; st.step++; return true; } } else st.lone = 0;
     const late = now >= st.due;
-    if (st.phase === 'pick') { if (!on(st.seats[st.who]) && now > st.due - (PICK - 4) * 1000) { note(st, { k: 'sys', t: `${st.seats[st.who].name} is away` }); nextTurn(st, now); return true; } if (late) { choose(st, 0, now); return true; } return false; }
+    if (st.phase === 'pick') { if (!on(st.seats[st.who]) && late) { note(st, { k: 'sys', t: `${st.seats[st.who].name} is away` }); nextTurn(st, now); return true; } if (late) { choose(st, 0, now); return true; } return false; }
     if (st.phase === 'reveal') { if (late) { nextTurn(st, now); return true; } return false; }
     if (st.phase !== 'draw') return false;
     if (late || all(st)) { finish(st, now, late ? 'time' : 'all'); return true; }
-    if (!on(st.seats[st.who])) { st.gone = st.gone || now; if (now - st.gone > 6000) { st.gone = 0; finish(st, now, 'gone'); return true; } } else st.gone = 0;
+    if (!on(st.seats[st.who])) { st.gone = st.gone || now; if (now - st.gone > 15000) { st.gone = 0; finish(st, now, 'gone'); return true; } } else st.gone = 0;
     const f = 1 - (st.due - now) / (st.cfg.secs * 1000), L = [...st.word].map((c, i) => [c, i]).filter(([c]) => c !== ' ').map(x => x[1]), want = !st.cfg.hints ? 0 : Math.min(Math.floor(L.length / 2), Math.floor(Math.max(0, f - 0.4) / 0.6 * (L.length / 2 + 1)));
     if (st.open.length < want) { st.open.push(shuffle(L.filter(i => !st.open.includes(i)))[0]); return true; } return false;
   },

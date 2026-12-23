@@ -12,6 +12,27 @@ async function loadConfig() {
 }
 
 import { blockInApp, popupFailed, IN_APP_ERROR } from '../portal/inapp.js';
+// 網路不穩時自動再試幾次。真的進不去（fatal：房間沒了、密碼錯、滿了）或沒有權限就不試
+export const fatal = m => Object.assign(new Error(m), { fatal: true });
+export async function retry(fn, waits = [500, 1500, 3000, 5000]) {
+  for (let i = 0; ; i++) { try { return await fn(); } catch (e) { if (e.fatal || i >= waits.length || /permission/i.test(e.message || '')) throw e; await new Promise(r => setTimeout(r, waits[i])); } }
+}
+// Firebase 預設的重連對遊戲太慢：WebSocket 只要失敗過（連開頁 30 秒內重新整理也算），下次就先走很慢的長輪詢；連不上時重試間隔會拉長到 5 分鐘。
+// 這裡改成：這台裝置用 WebSocket 連上過，就固定用 WebSocket；斷線超過 8 秒就主動重連一次。
+// 一直連不上才退回長輪詢（少數公司、學校的網路會擋 WebSocket）。
+const WS_OK = 'fb_ws_ok', ls = f => { try { return f(localStorage); } catch { return null; } };
+let kickAt = 0;
+export function kick(db, d, gap = 4000) { const n = Date.now(); if (n - kickAt < gap) return; kickAt = n; db.goOffline(d); setTimeout(() => db.goOnline(d), 60); }
+function steady(db, d) {
+  const polled = () => performance.getEntriesByType('resource').some(e => e.name.includes('/.lp?')); let down = Date.now(), ever = false, n = 0, ws = !!ls(l => l.getItem(WS_OK)); if (ws) db.forceWebSockets();
+  db.onValue(db.ref(d, '.info/connected'), s => { if (!s.val()) { down = down || Date.now(); return; } down = 0; n = 0; ever = true; if (!ws && !polled()) { ws = true; ls(l => l.setItem(WS_OK, '1')); db.forceWebSockets(); } });
+  setInterval(() => {
+    if (!down || Date.now() - down < 8000 * Math.min(3, n + 1) || (typeof navigator !== 'undefined' && navigator.onLine === false)) return; down = Date.now(); n++;
+    if (n === 4 && !ever && ws) { ws = false; ls(l => l.removeItem(WS_OK)); db.forceLongPolling(); } kick(db, d);
+  }, 1000);
+}
+// 剛登入的訪客，資料庫可能慢半拍才認得他；先確認讀得到再開始，第一次開房才不會被擋
+export async function dbReady(db, d) { for (let i = 0; ; i++) { try { await db.get(db.ref(d, 'lobby/000000')); return; } catch (e) { if (!/permission/i.test(e.message || '') || i > 12) throw e; await new Promise(r => setTimeout(r, 250)); } } }
 // ---------- Firebase 傳輸層 ----------
 let fbPromise = null;
 export function getFirebase() {
@@ -21,7 +42,8 @@ export function getFirebase() {
     ]);
     if (!cfg.databaseURL) throw new Error('Firebase 專案還沒建立 Realtime Database');
     const app = initializeApp(cfg);
-    return { app, auth, db, a: auth.getAuth(app), d: db.getDatabase(app) };
+    const d = db.getDatabase(app); steady(db, d);
+    return { app, auth, db, a: auth.getAuth(app), d };
   })();
   fbPromise.catch(() => { fbPromise = null; });
   return fbPromise;
@@ -48,6 +70,7 @@ export async function firebaseTransport() {
   const { a, auth, db, d } = await getFirebase();
   if (a.authStateReady) await a.authStateReady();
   const user = a.currentUser || (await auth.signInAnonymously(a)).user;
+  await dbReady(db, d);
   const r = p => db.ref(d, p);
   return {
     uid: user.uid,
@@ -170,17 +193,18 @@ export class Room {
     return room;
   }
 
-  static async join(t, code, password, name, game = 'army-chess') {
+  static join(t, code, password, name, game) { return retry(() => Room.join1(t, code, password, name, game)); }
+  static async join1(t, code, password, name, game = 'army-chess') {
     code = String(code).trim();
-    if (!/^\d{6}$/.test(code)) throw new Error('房號是 6 位數字');
+    if (!/^\d{6}$/.test(code)) throw fatal('房號是 6 位數字');
     const lobby = await t.get(`lobby/${code}`);
-    if (!lobby) throw new Error('找不到這個房號');
+    if (!lobby) throw fatal('找不到這個房號');
     const key = await roomKey(code, password);
     const room = new Room(t, code, key, name);
     const meta = await t.get(room.base + '/meta');
-    if (!meta) throw new Error('密碼錯誤');
+    if (!meta) throw fatal('密碼錯誤');
     const kind = (meta.settings && meta.settings.game) || 'army-chess';
-    if (kind !== game) throw new Error(`這個房號是「${GAME_NAMES[kind] || kind}」的房間，請到那個遊戲加入`);
+    if (kind !== game) throw fatal(`這個房號是「${GAME_NAMES[kind] || kind}」的房間，請到那個遊戲加入`);
     await room.enter();
     return room;
   }
@@ -227,7 +251,7 @@ export class Room {
   }
   // 房號是否還有效（給首頁「回到上次的房間」用）
   static async alive(t, code) {
-    try { const v = await t.get(`lobby/${code}`); return !!v && !v.over && Date.now() - (v.t || 0) < ABANDON_MS; } catch { return false; }
+    const v = await retry(() => t.get(`lobby/${code}`)); return !!v && !v.over && Date.now() - (v.t || 0) < ABANDON_MS;   // 查不到（網路斷）會丟出錯誤，不當成「房間沒了」
   }
 
   async rename(name) {

@@ -31,7 +31,7 @@ export const G = {
   },
   act(st, i, a, now) { return a.a === 'drop' && a.step === st.step && i === st.turn && a.c >= 0 && a.c < W ? G.drop(st, a.c, now) : false; },
   tick(st, now, h) {
-    const s = st.seats[st.turn], late = st.due && now >= st.due; st.at = st.at || now; if (!(s.ai || s.off || late)) return false; if (!late && now - st.at < (s.off && !s.ai ? 3000 : 900) * h.speed) return false;
+    const s = st.seats[st.turn], late = st.due && now >= st.due; st.at = st.at || now; if (!(s.ai || s.gone || late)) return false; if (!late && now - st.at < (s.ai ? 900 : 1500) * h.speed) return false;
     return G.drop(st, think(st.board, st.turn + 1, s.level || (late ? 'easy' : 'normal')), now);
   },
   viewFor: st => ({ board: st.board, moves: st.moves, turn: st.turn, first: st.first, win: st.win, wins: st.wins }),

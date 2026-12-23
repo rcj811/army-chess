@@ -322,7 +322,7 @@ export function createOnline(o) {
       if (!(await Room.alive(tt, last.code))) { store.del('last'); return false; }
       const r = await Room.join(tt, last.code, last.pw, o.getNick() || '玩家', o.game);
       pw = last.pw; dropRoomParam(); enterRoom(r); return true;
-    } catch { store.del('last'); return false; }
+    } catch (e) { if (e.fatal) store.del('last'); else if (o.onToast) o.onToast('網路不穩，等一下再按「回到房間」'); return false; }
   }
 
   // ---------- 房主：開局、驗證每一步 ----------

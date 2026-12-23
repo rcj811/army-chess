@@ -20,7 +20,7 @@ const G = {
   close() { if (ro) ro.disconnect(); ro = null; },
   info: v => `${v.cfg.solo ? 'You vs Bot' : 'Four Afloat'}<small>${v.wins[0]} : ${v.wins[1]} in games</small>`,
   paint(v, p, c) {
-    const q = s => c.root().querySelector(s); q('.sides').innerHTML = v.seats.map((s, i) => `<div class="side ${v.phase === 'play' && v.turn === i ? 'on' : ''}" style="--c:${C[i]}">${buoy(i + 1)}<b>${esc(s.name)}${i === v.you ? ' (you)' : ''}</b><small>${s.off ? 'Offline, bot playing' : v.phase === 'play' && v.turn === i ? (i === v.you ? 'Your turn' : 'Thinking…') : `${v.wins[i]} won`}</small></div>`).join('');
+    const q = s => c.root().querySelector(s); q('.sides').innerHTML = v.seats.map((s, i) => `<div class="side ${v.phase === 'play' && v.turn === i ? 'on' : ''}" style="--c:${C[i]}">${buoy(i + 1)}<b>${esc(s.name)}${i === v.you ? ' (you)' : ''}</b><small>${s.gone ? 'Away, bot playing' : s.off ? 'Reconnecting…' : v.phase === 'play' && v.turn === i ? (i === v.you ? 'Your turn' : 'Thinking…') : `${v.wins[i]} won`}</small></div>`).join('');
     const news = p && v.moves.length === p.moves.length + 1 ? v.moves.at(-1) : -1, g = q('.grid'), win = new Set(v.win ? v.win.cells : []);
     g.innerHTML = v.board.map((b, i) => `<i class="${win.has(i) ? 'win' : ''} ${i === v.moves.at(-1) ? 'last' : ''}">${b ? buoy(b, i === news ? 'up' : '') : ''}</i>`).join(''); if (news >= 0) { g.children[news].style.setProperty('--n', H - Math.floor(news / W)); c.play('bubble'); setTimeout(() => c.play('splash'), 380); }
     const mine = v.phase === 'play' && v.turn === v.you; if (wait && (mine || v.phase === 'over')) { wait.remove(); wait = null; }

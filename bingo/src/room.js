@@ -2,6 +2,7 @@
 // 房主的裝置負責搖球。房主不見了，其他人的裝置自動接手，球的順序存在資料庫、只有主持人讀得到。
 // 全部的人都離開，房間就關閉；全部斷線超過 10 分鐘也會被清掉。
 import * as G from './game.js';
+import { retry, fatal } from '../../src/net.js';
 
 export class BgRoom {
   static T = { HB: 6000, STALE: 17000, PLAYER_STALE: 24000, GRACE: 3000, RETRY: 3000, BEAT: 250, DROP: 20000, AI: 2400, START: 1500, FIRST: 2500, LIST: 90000, DEAD: 600000 };
@@ -23,12 +24,13 @@ export class BgRoom {
     await t.set(r.base + '/meta', { hostUid: t.uid, epoch: 1, hide });
     await r.enter(); return r;
   }
-  static async join(t, code, name) {
-    code = String(code).trim(); if (!/^\d{6}$/.test(code)) throw new Error('房號是 6 位數字');
+  static join(t, code, name) { return retry(() => BgRoom.join1(t, code, name)); }
+  static async join1(t, code, name) {
+    code = String(code).trim(); if (!/^\d{6}$/.test(code)) throw fatal('房號是 6 位數字');
     const [l, meta] = await Promise.all([t.get(`bglobby/${code}`), t.get(`bg/${code}/meta`)]);
-    if (!l || !meta || Date.now() - l.t > BgRoom.T.DEAD) throw new Error('找不到這個房間，可能大家都離開、已經關閉了');
+    if (!l || !meta || Date.now() - l.t > BgRoom.T.DEAD) throw fatal('找不到這個房間，可能大家都離開、已經關閉了');
     const ms = (await t.get(`bg/${code}/members`)) || {};
-    if (!ms[t.uid] && l.c >= l.n) throw new Error(`這間房已經滿了（${l.n} 人）`);
+    if (!ms[t.uid] && l.c >= l.n) throw fatal(`這間房已經滿了（${l.n} 人）`);
     const r = new BgRoom(t, code, name); r.joinAt = ms[t.uid] && ms[t.uid].join; await r.enter(); return r;
   }
   static listen(t, cb) { return t.on('bglobby', v => cb(Object.entries(v || {}).filter(([, x]) => !x.hide && x.n && Date.now() - x.t < BgRoom.T.LIST).map(([code, x]) => ({ code, ...x })).sort((a, b) => (a.c >= a.n) - (b.c >= b.n) || b.t - a.t))); }
@@ -51,8 +53,8 @@ export class BgRoom {
     );
     setTimeout(() => { this.chatReady = true; }, 1500);
     this.lastHb = this.lastBeat = Date.now(); this.iv = setInterval(() => this.beat(), BgRoom.T.BEAT);
-    this.wake = () => { if (document.hidden) return; this.fresh(); if (!this.connected && t.reconnect) t.reconnect(); this.hello().catch(() => {}); };
-    if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', this.wake); addEventListener('online', this.wake); }
+    this.wake = () => { if (this.closed || document.hidden) return; this.fresh(); if (!this.connected && t.reconnect) t.reconnect(); this.hello().catch(() => {}); };
+    if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', this.wake); addEventListener('online', this.wake); addEventListener('pageshow', this.wake); }
   }
   fresh() { const now = Date.now(); for (const s of Object.values(this.seen)) s.at = now; this.freshAt = now; }
   isOn(uid) { if (uid === this.uid) return true; const m = this.members[uid], s = this.seen[uid]; return !!(m && m.online && s && Date.now() - s.at < BgRoom.T.PLAYER_STALE); }
@@ -61,7 +63,8 @@ export class BgRoom {
   beat() {
     if (this.closed) return; const now = Date.now(), T = BgRoom.T;
     if (now - this.lastBeat > 5000) this.fresh(); this.lastBeat = now; // 計時器被系統暫停過（手機鎖屏）
-    if (now - this.lastHb >= T.HB && this.connected) { this.lastHb = now; this.hello().catch(() => {}); }
+    if (now - this.lastHb >= T.HB && this.connected) { this.lastHb = now; this.ackAt = this.ackAt || now; const ok = () => { this.ackAt = 0; }; this.hello().then(ok, ok); }
+    if (this.connected && this.ackAt && now - this.ackAt > 9000 && this.t.reconnect) { this.ackAt = 0; this.t.reconnect(); } // 看起來連著但沒有回音：自己重建連線
     if (!this.connected && this.downAt && now - this.downAt > 8000 && this.t.reconnect) { this.downAt = now; this.t.reconnect(); }
     if (this.pend && now - this.pend.at > T.RETRY && this.connected) this.push(this.pend);
     if (this.isHost) this.tick(now); else this.watchHost(now);
@@ -162,7 +165,7 @@ export class BgRoom {
   act(a) { this.q = Math.max(Date.now(), (this.q || 0) + 1); a = { ...a, q: this.q, r: this.view.round, ph: this.view.phase }; if (this.isHost && this.st) return this.action(this.uid, a); this.pend = { a }; this.push(this.pend); }
   push(p) { p.at = Date.now(); if (this.isHost && this.st) { this.pend = null; this.action(this.uid, p.a); } else this.t.push(this.base + '/actions', { uid: this.uid, a: p.a }).catch(() => {}); }
   say(text) { this.t.push(this.base + '/chat', { uid: this.uid, text }).catch(() => {}); }
-  stop() { this.closed = true; clearInterval(this.iv); if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake); } if (this.unAct) this.unAct(); this.subs.forEach(u => u && u()); this.subs = []; }
+  stop() { this.closed = true; clearInterval(this.iv); if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); } if (this.unAct) this.unAct(); this.subs.forEach(u => u && u()); this.subs = []; }
   async leave() {
     if (this.closed) return; const { t, st, meta } = this, host = this.isHost, next = this.online()[0], now = Date.now();
     // 剛斷線不到一分鐘的人可能馬上回來，先不關房

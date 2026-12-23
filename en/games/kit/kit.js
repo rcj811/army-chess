@@ -2,10 +2,10 @@
 import { makeRoom, makeHost } from './host.js';
 import { MjRoom } from '../../../mahjong/src/room.js';
 import { fbTransport, localTransport } from '../../../mahjong/src/transport.js';
-import { currentUser } from '../../../src/net.js';
+import { currentUser, retry } from '../../../src/net.js';
 import { joinClub } from '../../../shared/club-gate-game.js';
 import { yourTurn } from '../../../shared/your-turn.js';
-import { cleanName, guestName, isRude } from '../../src/guest.js';
+import { cleanName, guestName, isRude, trackLive } from '../../src/guest.js';
 import * as A from './audio.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +18,7 @@ export function mount(G) {
   const store = { get(k, d) { try { const v = localStorage.getItem(`pk_${G.id}_${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(`pk_${G.id}_${k}`, JSON.stringify(v)); } catch { /* 無痕 */ } }, del(k) { try { localStorage.removeItem(`pk_${G.id}_${k}`); } catch { /* 無痕 */ } } };
   let nick = guestName(); setNick(nick); let invite = P.get('room'); if (P.has('room') || /club=/.test(location.hash)) history.replaceState(null, '', location.pathname + (LOCAL ? '?net=local' : ''));
   const cfg = { ...G.defaults, ...store.get('cfg', {}) }, solo = { ...(G.soloDefaults || {}), ...store.get('solo', {}) }; A.set.on = store.get('snd', true);
-  let room = null, host = null, view = null, prev = null, T = null, busy = false, due = 0, inGame = false, lobbyKey = '', connT = 0;
+  let room = null, host = null, view = null, prev = null, T = null, busy = false, due = 0, inGame = false, lobbyKey = '', connT = 0, down = false;
   function setNick(n) { nick = cleanName(n); try { localStorage.setItem('club_nick', JSON.stringify(nick)); } catch { /* 無痕 */ } }
   document.documentElement.style.setProperty('--g', G.color);
   document.body.innerHTML = `<div id="app"></div><div id="over" hidden></div><div id="dlg" hidden></div><div id="conn" role="status" hidden>Shaky connection. Reconnecting…</div><div id="toasts" role="status"></div>`;
@@ -46,10 +46,10 @@ export function mount(G) {
     if (G.solo) { const draw = () => { $('so').innerHTML = G.solo.options.map(o => seg(o.k, o.opts, solo[o.k], o.label)).join(''); bind($('so'), (k, v) => { solo[k] = v; store.set('solo', solo); draw(); }); }; draw(); $('sg').onclick = () => { A.init(); startSolo(); }; }
   }
   const join = code => go(async () => {
-    if (!/^\d{6}$/.test(code)) throw new Error('Room codes have 6 digits.');
-    try { bindRoom(await Room.join(await trans(), code, '', { name: nick, z: '' })); } catch (e) { if (store.get('last', null) === code) { store.del('last'); if (!inGame) home(); } throw /password/i.test(e.message) ? new Error('That code belongs to another game. Check which machine your friend is on.') : e; }
+    if (!/^\d{6}$/.test(code)) throw Object.assign(new Error('Room codes have 6 digits.'), { fatal: true });
+    try { bindRoom(await Room.join(await trans(), code, '', { name: nick, z: '' })); } catch (e) { if (e.fatal && store.get('last', null) === code) { store.del('last'); if (!inGame) home(); } throw /password/i.test(e.message) ? new Error('That code belongs to another game. Check which machine your friend is on.') : e; }
   });
-  function startSolo() { stopGame(); host = new Host({ send: (st, vs) => onView(JSON.parse(JSON.stringify(vs.me))) }); host.start({ ...G.defaults, ...solo, solo: true }, G.solo.seats(nick, solo)); }
+  function startSolo() { stopGame(); $('toasts').innerHTML = ''; host = new Host({ send: (st, vs) => onView(JSON.parse(JSON.stringify(vs.me))) }); host.start({ ...G.defaults, ...solo, solo: true }, G.solo.seats(nick, solo)); }
   function stopGame() { if (host) { host.stop(); host = null; } if (inGame && G.close) G.close(); inGame = false; view = prev = null; $('over').hidden = true; clearTimeout(connT); $('conn').hidden = true; }
 
   // ---------- 房間 ----------
@@ -68,7 +68,7 @@ export function mount(G) {
       if (w === 'meta' && r.meta) { if (r.meta.status === 'lobby') { if (inGame) stopGame(); lobby(); } else if (r.view && !inGame) onView(r.view); else if (!r.view) lobby(); else if (inGame) paintOver(); }
       if (w === 'members') { for (const [u, m] of Object.entries(r.members)) { if (u !== r.uid && inGame) { if (on[u] === true && !m.online) toast(`${m.name} dropped out`); if (on[u] === false && m.online) toast(`${m.name} is back`); } on[u] = !!m.online; } if (!inGame) lobby(); }
       if (w === 'host') { toast('The host left. You’re the host now.'); if (!inGame) { lobbyKey = ''; lobby(); } else paintOver(); }
-      if (w === 'conn') { clearTimeout(connT); if (r.connected) $('conn').hidden = true; else connT = setTimeout(() => { if (room === r && !r.connected) $('conn').hidden = false; }, 1500); }
+      if (w === 'conn') { clearTimeout(connT); if (r.connected) $('conn').hidden = true; else connT = setTimeout(() => { if (room === r && !r.connected) { $('conn').hidden = false; down = true; } }, 1500); if (r.connected && down) { down = false; toast('You’re back online.'); } }
     });
     if (r.view && r.meta && r.meta.status === 'playing') onView(r.view); else lobby();
   }
@@ -97,10 +97,12 @@ export function mount(G) {
     const r = room; if (!v) return; const fresh = !inGame || !view || view.gid !== v.gid; prev = fresh ? null : view; view = v; due = v.ms != null ? performance.now() + v.ms : 0;
     if (!inGame) {
       inGame = true; closeDlg(); document.body.className = 'game g-' + G.id;
-      $('app').innerHTML = `<header id="bar"><button class="ic" id="mn" type="button" aria-label="Menu">${icon('menu')}</button><div id="info"></div><div id="clock" hidden></div><button class="ic" id="sd" type="button" aria-label="Sound"></button></header><div id="stage"></div>`;
+      $('app').innerHTML = `<header id="bar"><button class="ic" id="mn" type="button" aria-label="Menu">${icon('menu')}</button><div id="info"></div><div id="clock" hidden></div><button class="ic" id="sd" type="button" aria-label="Sound"></button></header><div id="away" role="status" hidden></div><div id="stage"></div>`;
       const s = () => { $('sd').innerHTML = icon(A.set.on ? 'on' : 'off'); $('sd').setAttribute('aria-pressed', A.set.on); }; s(); $('sd').onclick = () => { A.set.on = !A.set.on; store.set('snd', A.set.on); A.init(); s(); }; $('mn').onclick = menu; G.open(ctx);
     }
     if (fresh) { $('over').hidden = true; $('over').innerHTML = ''; }
+    const aw = v.phase === 'over' ? [] : v.seats.filter((s, i) => s.off && !s.kicked && !s.ai && i !== v.you), nm = L => L.map(s => esc(s.name)).join(', '), gn = aw.filter(s => s.gone), wt = aw.filter(s => !s.gone); $('away').hidden = !aw.length;
+    $('away').innerHTML = [wt.length ? `${nm(wt)} lost connection. We’re holding their seat.` : '', gn.length ? (G.awayText || `A bot is playing for ${nm(gn)} until they’re back.`).replace('{0}', nm(gn)) : ''].filter(Boolean).join(' ');
     $('info').innerHTML = G.info(v, ctx); G.paint(v, prev, ctx);
     if (v.phase === 'over') { if (!prev || prev.phase !== 'over') { const o = G.result(v); try { club.round({ mode: r ? 'online' : 'ai', level: r ? undefined : v.cfg.level, np: v.seats.length, humans: v.seats.filter(s => !s.ai).length, won: o.won }, `${G.id}${v.gid}`); } catch (e) { console.warn(e); } setTimeout(() => { if (view && view.gid === v.gid && inGame) { if (o.snd) A.play(o.snd); paintOver(true); } }, o.wait || 900); } else paintOver(); }
   }
@@ -117,10 +119,25 @@ export function mount(G) {
     if ($('dc')) $('dc').onclick = () => shareLink(false); $('fb').onclick = () => { closeDlg(); const t = $('clubFbTab'); if (t) t.click(); }; $('dq').onclick = () => { closeDlg(); if (r) leave(); else home(); }; $('dlg').querySelectorAll('[data-out]').forEach(b => { b.onclick = () => { r.kick(b.dataset.out).catch(e => toast(err(e))); closeDlg(); }; });
   }
   let tk = -1; setInterval(() => { const c = $('clock'); if (!c) return; const on = due && view && !G.ownClock && view.phase !== 'over'; c.hidden = !on; if (!on) return; const s = Math.max(0, Math.ceil((due - performance.now()) / 1000)); if (s !== tk) { tk = s; c.textContent = s; c.classList.toggle('hot', s <= 10); if (s <= 5 && s > 0) A.play('tick'); } }, 200);
+  trackLive(G.id, () => room && room.code);
   addEventListener('pagehide', () => { if (room) room.bye(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
   home();
-  (async () => { if (invite) { const c = invite; invite = null; join(c); return; } const l = store.get('last', null); if (l) try { if (!(await Room.alive(await trans(), l))) { store.del('last'); const b = $('bk'); if (b) b.remove(); } } catch { /* 之後再手動進 */ } })();
+  // 重新整理、關掉分頁再打開：自動回到原來的房間，位子和進度都還在。網路還沒好就留著房號，恢復後自動再試
+  let back = false; async function comeBack() {
+    const l = store.get('last', null); if (!l || room || inGame || back) return; back = true;
+    $('app').insertAdjacentHTML('beforeend', `<div id="bkw" role="status"><p>Getting you back to room ${esc(l)}…</p><button class="btn alt" type="button">Not now</button></div>`); let stop = false; $('bkw').querySelector('button').onclick = () => { stop = true; const b = $('bkw'); if (b) b.remove(); };
+    const free = () => !stop && !room && !inGame;
+    for (let n = 0; free(); n++) {
+      try {
+        const T0 = await retry(trans); if (!(await Room.alive(T0, l))) { store.del('last'); if (free()) { home(); toast('Your last room has closed.'); } break; }
+        if (!free()) break; const r = await Room.join(T0, l, '', { name: nick, z: '' }); if (!free()) { r.leave(); break; } bindRoom(r); toast('You’re back in your room.'); break;
+      } catch (e) { console.warn(e); if (e.fatal || /permission/i.test(e.message || '')) { store.del('last'); if (free()) { home(); toast(err(e)); } break; } const q = $('bkw'); if (q) q.querySelector('p').textContent = `Still offline. Trying again to reach room ${l}…`; await new Promise(z => setTimeout(z, 2500)); }
+    }
+    back = false; const b = $('bkw'); if (b) b.remove();
+  }
+  addEventListener("online", () => setTimeout(comeBack, 800));
+  if (invite) { const c = invite; invite = null; join(c); } else comeBack();
   window.__pk = { G, Room, MjRoom, get view() { return view; }, get room() { return room; }, get host() { return host || (room && room.host); }, ctx };
 }
 export const hue = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };

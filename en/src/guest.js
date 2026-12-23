@@ -12,3 +12,9 @@ const A = ['Sunny', 'Lucky', 'Swift', 'Comet', 'Jolly', 'Minty', 'Brave', 'Fuzzy
 export const randomName = () => A[Math.floor(Math.random() * A.length)] + B[Math.floor(Math.random() * B.length)] + Math.floor(10 + Math.random() * 90);
 export function cleanName(s) { const n = String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12); return n && !isRude(n) ? n : 'Player' + Math.floor(100 + Math.random() * 900); }
 export function guestName() { try { return cleanName(JSON.parse(localStorage.getItem('club_nick') || 'null')); } catch { return 'Player'; } }
+
+// 記住「正在哪一款、哪一房」，大廳才能顯示回到遊戲。離開房間就清掉
+export function trackLive(id, code) {
+  const f = () => { try { const c = code(); if (c) localStorage.setItem('pk_live', JSON.stringify({ g: id, c, t: Date.now() })); else if ((JSON.parse(localStorage.getItem('pk_live') || 'null') || {}).g === id) localStorage.removeItem('pk_live'); } catch { /* 無痕 */ } };
+  setInterval(f, 10000); addEventListener('pagehide', f); document.addEventListener('visibilitychange', f);
+}

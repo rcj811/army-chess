@@ -5,6 +5,7 @@
 //  3. 出牌動作帶「第幾步」，沒收到回應會自動重送，重複送也只算一次。
 //  4. 網路卡住超過 8 秒會主動重建連線；手機切回來、網路恢復時立刻重連。
 import { Host } from './host.js';
+import { retry, fatal as no } from '../../src/net.js';
 
 const HB = 6000, STALE = 17000, PLAYER_STALE = 24000;
 async function sha(text) {
@@ -12,11 +13,12 @@ async function sha(text) {
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 24);
 }
 const clean = v => JSON.parse(JSON.stringify(v));
+// 真的進不去（房間沒了、密碼錯、滿了）才標記 fatal；其他錯誤多半是網路不穩，畫面會再試，不要把房號忘掉
 
 export class MjRoom {
   // 別的牌類遊戲共用這個房間時，繼承後換掉 Host（主持人）和 SALT（避免進錯遊戲的房間）
   static Host = Host; static SALT = 'mahjong';
-  static T = { HB, STALE, PLAYER_STALE, GRACE: 3000, LOBBY: 60000, RETRY: 3500, BEAT: 500 };
+  static T = { HB, STALE, PLAYER_STALE, GRACE: 3000, LOBBY: 60000, RETRY: 3500, BEAT: 500, ACK: 9000 };
   constructor(t, code, key, me) {
     Object.assign(this, { t, code, key, me, base: `mj/${code}/${key}`, meta: null, members: {}, view: null, connected: true, subs: [], cbs: new Set(), seen: {}, pend: null, host: null, closed: false });
   }
@@ -37,17 +39,18 @@ export class MjRoom {
     await t.set(r.base + '/meta', { hostUid: t.uid, epoch: 1, status: 'lobby', cfg, at: Date.now() });
     await r.enter(); return r;
   }
-  static async join(t, code, pw, me) {
-    code = String(code).trim(); if (!/^\d{6}$/.test(code)) throw new Error('房號是 6 位數字');
-    if (!(await t.get(`mjlobby/${code}`))) throw new Error('找不到這個房號（可能已經關閉）');
+  static join(t, code, pw, me) { return retry(() => this.join1(t, code, pw, me)); }
+  static async join1(t, code, pw, me) {
+    code = String(code).trim(); if (!/^\d{6}$/.test(code)) throw no('房號是 6 位數字');
+    if (!(await t.get(`mjlobby/${code}`))) throw no('找不到這個房號（可能已經關閉）');
     const r = new this(t, code, await sha(`${this.SALT}:${code}:${pw}`), me);
-    const meta = await t.get(r.base + '/meta'); if (!meta) throw new Error('密碼錯誤');
+    const meta = await t.get(r.base + '/meta'); if (!meta) throw no('密碼錯誤');
     const ms = (await t.get(r.base + '/members')) || {};
     const others = Object.entries(ms).filter(([u, m]) => u !== t.uid && (m.online || (meta.status === 'playing' && m.seated)));
-    if (!ms[t.uid] && others.length >= meta.cfg.n) throw new Error('這間房已經滿了');
+    if (!ms[t.uid] && others.length >= meta.cfg.n) throw no('這間房已經滿了');
     r.joinAt = ms[t.uid] && ms[t.uid].join; await r.enter(); return r;
   }
-  static async alive(t, code) { try { const v = await t.get(`mjlobby/${code}`); return !!v && Date.now() - v.t < 30 * 60000; } catch { return false; } }
+  static async alive(t, code) { const v = await retry(() => t.get(`mjlobby/${code}`)); return !!v && Date.now() - v.t < 30 * 60000; } // 網路斷會丟出錯誤，不當成「房間沒了」
   static async sweep(t) {
     try { for (const [c, v] of Object.entries((await t.get('mjlobby')) || {})) if (Date.now() - v.t > 31 * 60000) { await t.remove(`mj/${c}`); await t.remove(`mjlobby/${c}`); } } catch { /* 別人清過了 */ }
   }
@@ -70,13 +73,13 @@ export class MjRoom {
         for (const [u, m] of Object.entries(this.members)) { const s = this.seen[u] || (this.seen[u] = { hb: null, at: now, on: null }); if (s.hb !== m.hb) { s.hb = m.hb; s.at = now; } if (s.on !== m.online) { s.on = m.online; if (!m.online) s.off = now; } }
         if (this.isHost) this.adopt(); this.emit('members');
       }),
-      t.on(`${base}/views/${t.uid}`, v => { if (v && v.json) this.gotView(JSON.parse(v.json)); }),
+      t.on(`${base}/views/${t.uid}`, v => { if (!v || !v.json) return; this.rv = { v: JSON.parse(v.json), host: this.isHost }; this.gotView(JSON.parse(v.json)); }),
       t.onLast(base + '/chat', 1, (k, v) => { if (v && Date.now() - this.joinAt > 0 && this.chatReady) this.emit('chat', v); }),
     );
     setTimeout(() => { this.chatReady = true; }, 1500);
     this.iv = setInterval(() => this.beat(), MjRoom.T.BEAT); this.lastHb = Date.now(); this.lastBeat = Date.now();
-    this.wake = () => { if (typeof document !== 'undefined' && document.hidden) return; this.fresh(); if (!this.connected && t.reconnect) t.reconnect(); hello().catch(() => {}); if (this.pend) this.resend(); };
-    if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', this.wake); addEventListener('online', this.wake); }
+    this.wake = () => { if (this.closed || (typeof document !== 'undefined' && document.hidden)) return; this.fresh(); if (!this.connected && t.reconnect) t.reconnect(); hello().catch(() => {}); if (this.pend) this.resend(); };
+    if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', this.wake); addEventListener('online', this.wake); addEventListener('pageshow', this.wake); }
   }
   // 自己剛醒來／剛連上：先把大家當作都在，避免誤判別人斷線
   fresh() { const now = Date.now(); for (const s of Object.values(this.seen)) s.at = now; this.freshAt = now; }
@@ -88,8 +91,10 @@ export class MjRoom {
     if (this.closed) return; const now = Date.now(), T = MjRoom.T;
     if (now - this.lastBeat > 5000) this.fresh(); // 計時器被系統暫停過（手機鎖屏、切 App）
     this.lastBeat = now;
-    if (now - this.lastHb >= T.HB) { this.lastHb = now; if (this.connected) this.t.update(`${this.base}/members/${this.uid}`, { hb: this.t.stamp(), online: true }).catch(() => {}); if (this.isHost && this.connected && now - (this.lastLobby || 0) > 60000) { this.lastLobby = now; this.t.update(`mjlobby/${this.code}`, { t: now }).catch(() => {}); } }
-    if (!this.connected && this.downAt && now - this.downAt > 8000 && this.t.reconnect) { this.downAt = now; this.t.reconnect(); }
+    if (now - this.lastHb >= T.HB) { this.lastHb = now; if (this.connected) { this.ackAt = this.ackAt || now; const ok = () => { this.ackAt = 0; }; this.t.update(`${this.base}/members/${this.uid}`, { hb: this.t.stamp(), online: true }).then(ok, ok); } if (this.isHost && this.connected && now - (this.lastLobby || 0) > 60000) { this.lastLobby = now; this.t.update(`mjlobby/${this.code}`, { t: now }).catch(() => {}); } }
+    // 看起來連著、但報平安一直沒有回音（換基地台、進電梯常見）：不等系統發現，自己重建連線
+    if (this.connected && this.ackAt && now - this.ackAt > T.ACK && this.t.reconnect) { this.ackAt = 0; this.t.reconnect(); }
+    if (!this.connected && this.downAt && now - this.downAt > 8000 * Math.min(3, this.tries || 1) && this.t.reconnect) { this.downAt = now; this.tries = (this.tries || 1) + 1; this.t.reconnect(); } else if (this.connected) this.tries = 1;
     if (this.pend && now - this.pend.at > T.RETRY) this.resend();
     this.watchHost(now);
   }
@@ -120,8 +125,8 @@ export class MjRoom {
     this.emit('meta');
   }
   // 房間已被刪除：停掉計時器、監聽、斷線寫入，不再碰資料庫
-  shut() { this.closed = true; clearInterval(this.iv); if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake); } this.dropHost(); this.subs.forEach(u => u && u()); this.subs = []; if (this.t.onDisconnectCancel) this.t.onDisconnectCancel(`${this.base}/members/${this.uid}/online`); }
-  dropHost() { if (this.host) { this.host.stop(); this.host = null; } if (this.unAct) { this.unAct(); this.unAct = null; } this.hostEpoch = 0; this.wq = null; if (this.view) this.view.rev = -1; }
+  shut() { this.closed = true; clearInterval(this.iv); if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); } this.dropHost(); this.subs.forEach(u => u && u()); this.subs = []; if (this.t.onDisconnectCancel) this.t.onDisconnectCancel(`${this.base}/members/${this.uid}/online`); }
+  dropHost() { if (this.host) { this.host.stop(); this.host = null; } if (this.unAct) { this.unAct(); this.unAct = null; } this.hostEpoch = 0; this.wq = null; if (this.view) this.view.rev = -1; if (this.rv && this.rv.host) { const { v } = this.rv; this.rv = null; this.gotView(v); } } // 當主持人時斷線、別人已經接手：新畫面可能比「換主持人」先到，補套用，才不會停在舊畫面
   async beHost(epoch) {
     if (this.meta.status === 'playing' && !this.host) {
       let s = null; for (let i = 0; i < 4 && !s; i++) { try { s = await this.t.get(this.base + '/hostState'); } catch { await new Promise(r => setTimeout(r, 400)); } }
@@ -183,7 +188,7 @@ export class MjRoom {
   say(text) { this.t.push(this.base + '/chat', { uid: this.uid, text: String(text).slice(0, 60), t: Date.now() }).catch(() => {}); }
   async leave() {
     if (this.closed) return; this.closed = true; clearInterval(this.iv);
-    if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake); }
+    if (typeof document !== 'undefined') { document.removeEventListener('visibilitychange', this.wake); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); }
     const host = this.isHost, st = this.host && this.host.st, next = this.roster().find(m => m.uid !== this.uid && m.on);
     if (st && this.connected) { const i = st.seats.findIndex(s => s.uid === this.uid); if (i >= 0) st.seats[i].off = true; st.rev++; try { await this.t.update(this.base, { hostState: { json: JSON.stringify(st), rev: st.rev } }); } catch { /* 沒關係 */ } }
     const meta = this.meta; this.dropHost(); this.subs.forEach(u => u && u()); this.subs = [];

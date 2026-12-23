@@ -47,8 +47,8 @@ export const G = {
     let ch = false;
     for (const t of [0, 1]) { // 船長斷線太久就由隊友接手；一隊剩不到 2 人就結束
       const m = st.seats.filter(s => s.t === t && on(s)), c = m.find(s => s.cap); st.miss = st.miss || [0, 0]; st.few = st.few || [0, 0];
-      if (m.length < 2) { st.few[t] = st.few[t] || now; if (now - st.few[t] > 45000) { end(st, 1 - t, 'left'); return true; } } else st.few[t] = 0;
-      if (!c && m.length >= 2) { st.miss[t] = st.miss[t] || now; if (now - st.miss[t] > 15000) { st.seats.forEach(s => { if (s.t === t) s.cap = false; }); m[0].cap = true; st.miss[t] = 0; delete st.marks[m[0].uid]; ch = true; } } else st.miss[t] = 0;
+      if (m.length < 2) { st.few[t] = st.few[t] || now; if (now - st.few[t] > 120000) { end(st, 1 - t, 'left'); return true; } } else st.few[t] = 0;
+      if (!c && m.length >= 2) { st.miss[t] = st.miss[t] || now; if (now - st.miss[t] > 30000) { st.seats.forEach(s => { if (s.t === t) s.cap = false; }); m[0].cap = true; st.miss[t] = 0; delete st.marks[m[0].uid]; ch = true; } } else st.miss[t] = 0;
     }
     if (st.due && now >= st.due) { turn(st, 1 - st.team, now); return true; } return ch;
   },

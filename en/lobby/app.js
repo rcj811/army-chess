@@ -43,5 +43,12 @@ $('share').onclick = async () => {
   try { await navigator.clipboard.writeText(u); $('share').textContent = 'Link copied'; } catch { $('share').textContent = u; }
   setTimeout(() => { $('share').textContent = 'Share Plankade'; }, 2500);
 };
+// 上次的房間還在：最上面給一顆「回到遊戲」
+function liveGame() {
+  let v = null; try { v = JSON.parse(localStorage.getItem('pk_live') || 'null'); } catch { /* private mode */ }
+  const g = v && Date.now() - v.t < 30 * 60000 && GAMES.find(x => x.id === v.g), el = $('live'); el.hidden = !g; if (!g) return;
+  el.innerHTML = `<p><b>Your ${g.name} game is still on.</b> Room ${String(v.c).replace(/\D/g, '')}, seat saved.</p><a class="play" href="${url(g.id)}">Back to your game</a>`;
+}
+liveGame(); addEventListener('pageshow', liveGame);
 $('ver').textContent = __VERSION__;
 addEventListener('pageshow', () => { const n = load(); if (n && n !== nick && !isRude(n)) { nick = n; $('nick').value = n; } });

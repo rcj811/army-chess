@@ -5,7 +5,7 @@ import { ask } from '../kit/brain.js';
 const ck = c => (c.clock && c.clock !== 'off' ? String(c.clock).split('+').map(Number) : null), C = c => ck(c)[0] * 60000, inc = c => ck(c)[1] * 1000, side = (st, i) => (i === st.white ? 1 : -1);
 function end(st, w, why) { st.phase = 'over'; st.win = { s: w, why }; st.due = null; st.offer = -1; st.step++; if (w >= 0) st.wins[w] += 1; else { st.wins[0] += 0.5; st.wins[1] += 0.5; } }
 export const G = {
-  id: 'chess', min: 1, max: 2, ownClock: true,
+  id: 'chess', min: 1, max: 2, ownClock: true, grace: 60000,
   newMatch(cfg, seats, prev) {
     seats = seats.slice(0, 2); while (seats.length < 2) seats.push({ ai: true, name: 'Bot', level: cfg.level || 'normal' }); const same = prev && prev.seats.every((s, i) => s.uid === seats[i].uid);
     const white = same && cfg.color !== 'w' && cfg.color !== 'b' ? 1 - prev.white : cfg.color === 'w' ? 0 : cfg.color === 'b' ? 1 : Math.floor(Math.random() * 2), now = Date.now();
@@ -22,12 +22,12 @@ export const G = {
     if (a.a === 'resign') { end(st, 1 - i, 'resign'); return true; }
     if (a.a === 'draw') { if (st.seats[1 - i].ai || st.offer === i || st.hist.length < 2) return false; if (st.offer === 1 - i) end(st, -1, 'agree'); else st.offer = i; return true; }
     if (a.a === 'nodraw') { if (st.offer !== 1 - i) return false; st.offer = -1; return true; }
+    if (a.a === 'claim') { if (!st.seats[1 - i].gone) return false; end(st, i, 'left'); return true; }   // 對手斷線滿一分鐘，在場的人可以選擇算贏，也可以繼續等
     if (a.a === 'undo') { if (!st.cfg.solo || st.turn !== i || st.hist.length < 2) return false; const h = st.hist.splice(-2)[0]; st.fen = h.f; st.seen.splice(-2); st.step++; if (st.clock) { st.clock = h.c; st.due = now + st.clock[i]; } return true; }
     return false;
   },
   tick(st, now, h) {
     if (st.due && now >= st.due) { const w = 1 - st.turn; st.clock[st.turn] = 0; if (bare(parse(st.fen), side(st, w))) end(st, -1, 'timebare'); else end(st, w, 'time'); return true; }
-    for (const [k, s] of st.seats.entries()) if (!s.ai) { if (s.off) { st.gone = st.gone || {}; st.gone[k] = st.gone[k] || now; if (now - st.gone[k] > 60000) { end(st, 1 - k, 'left'); return true; } } else if (st.gone) delete st.gone[k]; }
     const s = st.seats[st.turn]; if (!s.ai || now - st.at < 700 * h.speed) return false;
     const m = ask(`c${st.gid}_${st.step}`, { fen: st.fen, seen: st.seen, level: s.level }, think); return m == null ? false : G.go(st, m, now);
   },

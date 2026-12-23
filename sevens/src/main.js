@@ -448,7 +448,7 @@ async function online(code = '', pass = '') {
 async function doJoin(code, pass, quiet) {
   const say = t => { if ($('err')) $('err').textContent = t; else if (!quiet) toast(t); }; say('連線中…');
   try { if (!(await login(!quiet))) { online(code, pass); return false; } const r = await Room.join(await trans(), code, pass, { name: nick, z: pref.z }); pw = pass; invite = null; bindRoom(r); return true; }
-  catch (e) { console.error(e); const l = store.get('last', null); if (l && l.code === String(code)) store.del('last'); if (!$('err')) online(code, pass); say(errMsg(e)); return false; }
+  catch (e) { console.error(e); const l = store.get('last', null); if (e.fatal && l && l.code === String(code)) store.del('last'); if (!$('err')) online(code, pass); say(errMsg(e)); return false; }
 }
 function bindRoom(r) {
   stopAll(); room = r; store.set('last', { code: r.code, pw }); const prevOn = {}; screenNow = ''; lobby.html = '';

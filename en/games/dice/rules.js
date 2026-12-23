@@ -24,7 +24,7 @@ export function advise(card, d, left, level = 'hard') { // 回傳要留下的骰
   for (let r = 1; r < left; r++) { v = T.subs.map(s => Math.max(...s.map(k => kv[k]))); kv = go(v); }
   const S = T.subs[T.idx[T.keyOf(d)]].map(k => ({ k, v: kv[k] + (level === 'easy' ? Math.random() * 9 : level === 'normal' ? Math.random() * 2.5 : 0) })).sort((a, b) => b.v - a.v); let K = T.keep[S[0].k]; if (K.length < 5 && kv[S[0].k] <= best(card, d).w) K = d; const need = [...K]; return d.map(x => { const j = need.indexOf(x); if (j < 0) return false; need.splice(j, 1); return true; });
 }
-const T = c => (c.timer ? c.timer * 1000 : 0), on = s => !s.off && !s.kicked;
+const T = c => (c.timer ? c.timer * 1000 : 0);
 function next(st, now) {
   for (let n = 0; n < st.seats.length; n++) { st.turn = (st.turn + 1) % st.seats.length; if (st.p[st.turn].card.some(x => x == null) && !st.seats[st.turn].kicked) { Object.assign(st, { dice: [1, 2, 3, 4, 5].map(() => 0), hold: Array(5).fill(false), rolls: 3, at: now, due: T(st.cfg) ? now + T(st.cfg) : null }); st.step++; return; } }
   st.phase = 'over'; st.due = null; st.step++; const S = st.p.map((p, i) => (st.seats[i].kicked ? -1 : totals(p).all)), m = Math.max(...S); st.win = S.map((x, i) => (x === m ? i : -1)).filter(i => i >= 0); st.win.forEach(i => { st.seats[i].uid && (st.tally[st.seats[i].uid] = (st.tally[st.seats[i].uid] || 0) + 1); });
@@ -45,7 +45,7 @@ export const G = {
     return false;
   },
   tick(st, now, h) {
-    const s = st.seats[st.turn]; if (s.kicked) { next(st, now); return true; } const late = st.due && now >= st.due; if (!s.ai && !late && on(s)) return false; const p = st.p[st.turn]; if (!late && now - st.at < (!s.ai ? 4000 : st.rolls === 3 ? 900 : 1700) * h.speed) return false;
+    const s = st.seats[st.turn]; if (s.kicked) { next(st, now); return true; } const late = st.due && now >= st.due; if (!s.ai && !late && !s.gone) return false; const p = st.p[st.turn]; if (!late && now - st.at < (st.rolls === 3 ? 900 : 1700) * h.speed) return false;
     if (st.rolls === 3) return G.act(st, st.turn, { a: 'roll', step: st.step }, now); if (late) return G.score(st, best(p.card, st.dice).k, now);
     if (st.rolls && !st.plan) { const k = advise(p.card, st.dice, st.rolls, s.level || 'normal'); if (!k.every(Boolean)) { st.plan = 1; st.hold = k; st.at = now - 700; return true; } } if (st.plan) { st.plan = 0; return G.act(st, st.turn, { a: 'roll', h: st.hold, step: st.step }, now); }
     return G.score(st, best(p.card, st.dice).k, now);

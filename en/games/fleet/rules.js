@@ -34,8 +34,8 @@ export const G = {
     if (a.a !== 'fire' || i !== st.turn || a.step !== st.step || !Array.isArray(a.c)) return false; const C = [...new Set(a.c)]; if (C.length !== a.c.length || C.length !== quota(st, i) || !C.every(x => Number.isInteger(x) && x >= 0 && x < S * S && !st.shots[1 - i][x])) return false; return G.fire(st, C, now);
   },
   tick(st, now, h) {
-    const both = st.seats.map(s => s.ai || s.off); if (st.phase === 'place') { let ch = false; if (now >= st.due || both.some((x, k) => x && !st.ready[k])) st.seats.forEach((s, k) => { if (!st.ready[k] && (now >= st.due || (both[k] && now - st.at > 8000))) { st.ready[k] = true; ch = true; } }); if (st.ready.every(Boolean)) { G.begin(st, now); return true; } return ch; }
-    const s = st.seats[st.turn], late = st.due && now >= st.due; if (!both[st.turn] && !late) return false; if (!late && now - st.at < (s.off && !s.ai ? 4000 : st.last && st.last.by === st.turn ? 1100 : 1500) * h.speed) return false;
+    const both = st.seats.map(s => s.ai || s.gone); if (st.phase === 'place') { let ch = false; if (now >= st.due || both.some((x, k) => x && !st.ready[k])) st.seats.forEach((s, k) => { if (!st.ready[k] && (now >= st.due || both[k])) { st.ready[k] = true; ch = true; } }); if (st.ready.every(Boolean)) { G.begin(st, now); return true; } return ch; }
+    const s = st.seats[st.turn], late = st.due && now >= st.due; if (!both[st.turn] && !late) return false; if (!late && now - st.at < (!s.ai ? 1500 : st.last && st.last.by === st.turn ? 1100 : 1500) * h.speed) return false;
     const C = []; for (let k = quota(st, st.turn); k > 0; k--) C.push(aim(st, st.turn, s.level || (late ? 'easy' : 'normal'), C)); return G.fire(st, C, now);
   },
   viewFor(st, i) {

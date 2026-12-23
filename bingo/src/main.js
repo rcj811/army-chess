@@ -84,7 +84,7 @@ let busy = false;
 async function go(f) { if (busy) return; busy = true; document.body.classList.add('busy'); A.init(); try { await f(); } catch (e) { console.error(e); toast(err(e), 4500); } busy = false; document.body.classList.remove('busy'); }
 const needLogin = async () => { if (!(await login(true))) throw new Error('要先登入 Google 才能進房間'); return trans(); };
 const create = () => go(async () => bind(await BgRoom.create(await needLogin(), nick, { n: pref.n, gap: pref.gap }, { hide: pref.hide })));
-const join = c => go(async () => { try { bind(await BgRoom.join(await needLogin(), c, nick)); invite = null; } catch (e) { if (store.get('last', null) === String(c)) { store.del('last'); menu(); } throw e; } });
+const join = c => go(async () => { try { bind(await BgRoom.join(await needLogin(), c, nick)); invite = null; } catch (e) { if (e.fatal && store.get('last', null) === String(c)) { store.del('last'); menu(); } throw e; } });
 const playSolo = () => go(async () => bind(await BgRoom.create(memTransport(memoryHub(), 'me'), nick, { n: pref.sn, gap: pref.sgap }, { fill: true }), true));
 
 // ---------- 房間 ----------

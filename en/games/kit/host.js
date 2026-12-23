@@ -4,6 +4,8 @@
 //   st.due：這個階段的截止時間（毫秒，主持人的時鐘），沒有就是不限時
 import { MjRoom } from '../../../mahjong/src/room.js';
 
+export const GRACE = 20000;
+const shift = (o, d) => { for (const k in o) { const v = o[k]; if (v && typeof v === 'object') shift(v, d); else if (typeof v === 'number' && v > 1e12 && v < 1e13 && k !== 'gid') o[k] = v + d; } };
 export function makeHost(G) {
   return class Host {
     constructor({ send, isOn = () => true, speed = 1, now = () => Date.now() }) { Object.assign(this, { send, isOn, speed, now, st: null, paused: false }); }
@@ -13,15 +15,20 @@ export function makeHost(G) {
     }
     start(cfg, seats) { this.load(this.begin(cfg, seats, null), true); }
     load(st, fresh) {
-      this.st = st; if (!fresh && st.left != null) st.due = this.now() + st.left;   // 換主持人：時鐘不同，用剩餘時間重算
+      // 換主持人（或大家都斷線後回來）：每台裝置的時鐘不一樣，把牌局裡記的時間全部平移到自己的時鐘，中斷的時間不算
+      this.st = st; if (!fresh && st.now) { shift(st, this.now() - st.now); for (const s of st.seats) if (s.off) s.offAt = this.now(); }
       this.at = this.now(); this.flush(); if (!this.iv) this.iv = setInterval(() => this.tick(), Math.max(10, 200 * Math.min(1, this.speed)));
     }
     stop() { clearInterval(this.iv); this.iv = null; this.st = null; }
     tick() {
       const st = this.st; if (!st || this.paused) return; let ch = false;
-      for (const s of st.seats) if (!s.ai) { const off = !this.isOn(s.uid) || !!s.kicked; if (!!s.off !== off) { s.off = off; ch = true; } }
+      // off：斷線了，位子先留著；gone：離開超過 grace，才讓電腦代打（回來馬上交還）
+      const now = this.now(); for (const s of st.seats) if (!s.ai) {
+        const off = !this.isOn(s.uid) || !!s.kicked; if (!!s.off !== off) { s.off = off; s.offAt = 0; ch = true; } if (off && !s.offAt) s.offAt = now;
+        const gone = off && (!!s.kicked || now - s.offAt >= (G.grace || GRACE) * this.speed); if (!!s.gone !== gone) { s.gone = gone; ch = true; }
+      }
       if (st.phase === 'over') ch = this.rematch() || ch; else if (G.tick(this.st, this.now(), this)) ch = true;
-      if (ch) this.flush();
+      if (ch || (this.st.due && this.now() - this.st.now > 5000)) this.flush();   // 有計時的局面每 5 秒存一次，突然換主持人時鐘才不會倒退太多
     }
     // 結束後，還在線上的真人都按「再來一局」就直接開始
     rematch() {
@@ -35,10 +42,10 @@ export function makeHost(G) {
     }
     kick(uid) { const s = this.st && this.st.seats.find(x => x.uid === uid); if (s) { s.kicked = s.off = true; this.flush(); } }
     flush() {
-      const st = this.st; if (!st) return; const now = this.now(); st.rev = (st.rev || 0) + 1; st.left = st.due ? Math.max(0, st.due - now) : null; const out = {};
+      const st = this.st; if (!st) return; const now = this.now(); st.now = now; st.rev = (st.rev || 0) + 1; st.left = st.due ? Math.max(0, st.due - now) : null; const out = {};
       st.seats.forEach((s, i) => {
         if (s.ai || s.kicked) return; const v = G.viewFor(st, i);
-        out[s.uid] = { ...v, you: i, gid: st.gid, rev: st.rev, step: st.step, phase: st.phase, cfg: st.cfg, ms: st.left, again: st.again, seats: v.seats || st.seats.map(({ uid, name, z, ai, off, kicked, level }) => ({ uid, name, z, ai, off, kicked, level })) };
+        out[s.uid] = { ...v, you: i, gid: st.gid, rev: st.rev, step: st.step, phase: st.phase, cfg: st.cfg, ms: st.left, again: st.again, seats: v.seats || st.seats.map(({ uid, name, z, ai, off, gone, kicked, level }) => ({ uid, name, z, ai, off, gone, kicked, level })) };
       });
       this.send(st, out);
     }

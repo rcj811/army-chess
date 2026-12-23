@@ -1,7 +1,8 @@
 // 資料傳輸層：正式用 Firebase；網址加 ?net=local 時改用同瀏覽器分頁互傳（測試用）
-import { getFirebase, broadcastTransport, memoryTransport } from '../../src/net.js';
+import { getFirebase, broadcastTransport, memoryTransport, dbReady, kick } from '../../src/net.js';
 export async function fbTransport() {
   const { a, db, d } = await getFirebase();
+  await dbReady(db, d);
   const r = p => db.ref(d, p);
   return {
     uid: a.currentUser.uid,
@@ -14,7 +15,7 @@ export async function fbTransport() {
     onDisconnectSet: (p, v) => db.onDisconnect(r(p)).set(v).catch(() => {}),
     onDisconnectCancel: p => db.onDisconnect(r(p)).cancel().catch(() => {}),
     onConnected: cb => db.onValue(r('.info/connected'), s => cb(!!s.val())),
-    reconnect: () => { db.goOffline(d); setTimeout(() => db.goOnline(d), 60); },
+    reconnect: () => kick(db, d),
   };
 }
 const extra = t => Object.assign(t, { local: true, stamp: () => Date.now(), onLast: t.onChildAddedLast });

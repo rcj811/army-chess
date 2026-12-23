@@ -13,7 +13,7 @@ export const PATCHES = [
   ['portal/club-entry.js', 'export function checkEntry() {\n', 'export function checkEntry() {\n  return true;\n'],
   // 暱稱：過濾不雅字
   ['wild/src/main.js', ".slice(0, 12); store.set('nick', nick);", ".slice(0, 12); nick = cleanName(nick); store.set('nick', nick);"],
-  ['wild/src/main.js', "import { joinClub }", "import { cleanName } from '../../en/src/guest.js';\nimport { joinClub }"],
+  ['wild/src/main.js', "import { joinClub }", "import { cleanName, trackLive } from '../../en/src/guest.js';\nimport { joinClub }"],
   ['mahjong/src/room.js', 'name: this.me.name, z: this.me.z', 'name: cleanName(this.me.name), z: this.me.z'],
   ['mahjong/src/room.js', "import { Host } from './host.js';", "import { Host } from './host.js';\nimport { cleanName } from '../../en/src/guest.js';"],
   ['src/net.js', 'await t.set(me, { name: this.name,', 'await t.set(me, { name: (this.name = cleanName(this.name)),'],
@@ -68,3 +68,7 @@ PATCHES.push(['blocks/src/main.js', 'import { joinClub }', "import { guestName }
 // 訪客自動登入：載入時顯示「找房間中」，不要閃一下 Google 登入鈕
 PATCHES.push(['bingo/src/main.js', '`<p>登入後就能看到開著的房間。</p><button class="btn sm" data-a="login" type="button">用 Google 登入</button>`', "'<p>找房間中…</p>'"]);
 PATCHES.push(['src/net.js', 'const user = a.currentUser || (await auth.signInAnonymously(a)).user;', 'const user = await currentUser();']);
+// 大廳的「回到遊戲」：三款移植的遊戲也記住目前的房間
+for (const g of ['wild', 'bingo']) PATCHES.push([`${g}/src/main.js`, "addEventListener('pagehide', () => { if (room) room.bye(); });", `trackLive('${g}', () => room && !(typeof solo === 'boolean' && solo) && room.code); addEventListener('pagehide', () => { if (room) room.bye(); });`]);
+PATCHES.push(['shared/online.js', "import { checkEntry } from", "import { trackLive } from '../en/src/guest.js';\nimport { checkEntry } from"], ['shared/online.js', "  // 關掉頁面時馬上標成離線", "  trackLive(o.game, () => room && room.code);\n  // 關掉頁面時馬上標成離線"]);
+PATCHES.push(['bingo/src/main.js', /^import /m, "import { trackLive } from '../../en/src/guest.js';\nimport "]);
