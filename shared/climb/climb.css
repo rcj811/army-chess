@@ -61,7 +61,7 @@ button{font:inherit;cursor:pointer}
 .seat .cnt span{font:900 22px/1 Georgia,serif;color:#ffcf4a;min-width:28px}
 .seat.low .cnt span{color:#ff6b5e;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.35}}
-.seat.me{left:50%;bottom:calc(var(--hw)*1.4 + 74px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:4px 12px 4px 4px}
+.seat.me{left:50%;bottom:calc(var(--hw)*1.64 + 86px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:4px 12px 4px 4px}
 .seat.me .av{width:36px;height:36px}.seat.me .tm{width:44px;height:44px}
 .seat.top{left:50%;top:60px;transform:translateX(-50%)}
 .seat.left{left:12px;top:34%}
@@ -74,7 +74,7 @@ button{font:inherit;cursor:pointer}
 .pt[data-np="3"] .seat.left,.pt[data-np="3"] .seat.right{top:calc(56px + 52px + env(safe-area-inset-top))}
 .pt[data-np="3"] .pile.left,.pt[data-np="3"] .pile.right{top:calc(56px + 52px + 150px + env(safe-area-inset-top))}
 .pt .seat.me{display:none}
-.pt .pile.me{bottom:calc(var(--hw)*1.4 + 150px + env(safe-area-inset-bottom))}
+.pt .pile.me{bottom:calc(var(--hw)*1.64 + 150px + env(safe-area-inset-bottom))}
 @media (max-width:480px){#bar{gap:6px}#bar button{padding:6px 10px;font-size:13px}#label{display:none}}
 
 /* 出的牌 */
@@ -95,6 +95,23 @@ button{font:inherit;cursor:pointer}
 .pt .pile.left{left:16px;top:calc(22% + 128px)}.pt .pile.right{right:16px;top:calc(22% + 128px)}.pt .pile.top{top:134px}
 .pt .pile .cd{margin-left:calc(var(--pw)*-.65)}
 
+/* 桌子中間亂丟的牌堆 */
+.heap,.gone{position:absolute;left:50%;top:46%;width:0;height:0}
+.short .heap,.short .gone{top:42%}
+.toss{position:absolute;left:0;top:0;transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(var(--r));display:flex;flex-direction:column;align-items:center;gap:4px;transition:opacity .3s}
+.toss.old .cd{filter:brightness(.86)}
+.toss .cards{display:flex}
+.toss .cd{--w:var(--pw);margin-left:calc(var(--pw)*-.55);box-shadow:0 3px 8px rgba(0,0,0,.45)}.toss .cd:first-child{margin-left:0}
+.toss.lead .cd{box-shadow:0 0 0 2px #ffcf4a,0 6px 14px rgba(0,0,0,.5)}
+.toss .cn{padding:2px 10px;border-radius:999px;background:#ffcf4a;color:#2a1d12;font-size:13px;font-weight:900;white-space:nowrap}
+.toss.fresh{animation:toss .38s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes toss{from{opacity:0;transform:translate(-50%,-50%) translate(calc(var(--x)*3),calc(var(--y)*4)) rotate(calc(var(--r) - 40deg)) scale(1.25)}}
+.gone{animation:swp .5s ease-in both}
+@keyframes swp{to{opacity:0;transform:translateX(30vw) scale(.6)}}
+/* 換你了 */
+.yt{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:900 clamp(44px,9vw,110px)/1 "Noto Sans TC",sans-serif;color:#ffcf4a;-webkit-text-stroke:3px #2a1d12;text-shadow:0 6px 0 #2a1d12,0 0 40px rgba(255,207,74,.8);white-space:nowrap;animation:yt 1.3s ease both;z-index:25}
+@keyframes yt{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}25%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
+.btn.pass{min-width:96px;letter-spacing:.04em}
 /* 鬥地主：底牌、倍數 */
 #info{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:8px;z-index:4}
 #info>div{white-space:nowrap;display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:rgba(251,244,226,.94);color:#2a1d12;font-size:13px;font-weight:800}
@@ -103,7 +120,7 @@ button{font:inherit;cursor:pointer}
 #info .rule{background:#ffcf4a}
 
 /* 中間：狀態、按鈕、倒數 */
-#mid{position:absolute;left:0;right:0;bottom:calc(var(--hw)*1.4 + 16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:4;pointer-events:none}
+#mid{position:absolute;left:0;right:0;bottom:calc(var(--hw)*1.64 + 26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:4;pointer-events:none}
 #mid>*{pointer-events:auto}
 #say{padding:4px 14px;border-radius:999px;background:rgba(20,12,6,.7);font-size:15px;text-align:center;max-width:92vw}
 #say b{color:#ffcf4a}
@@ -119,7 +136,7 @@ button{font:inherit;cursor:pointer}
 /* 手牌 */
 #hand{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));height:calc(var(--hw)*1.4 + 22px);z-index:4;touch-action:none}
 #hand .cd{--w:var(--hw);position:absolute;bottom:0;transition:transform .12s;cursor:pointer}
-#hand .cd.sel{transform:translateY(-22px);box-shadow:0 0 0 3px #ffcf4a,0 6px 14px rgba(0,0,0,.4)}
+#hand .cd.sel{transform:translateY(calc(var(--hw)*-.24));box-shadow:0 0 0 3px #ffcf4a,0 6px 14px rgba(0,0,0,.4)}
 #hand .cd.deal{animation:deal .4s cubic-bezier(.2,1.2,.4,1) both}
 @keyframes deal{from{transform:translateY(-40vh) rotate(-20deg);opacity:0}}
 #hand.shk{animation:shk .35s}
@@ -148,7 +165,7 @@ button{font:inherit;cursor:pointer}
 .short .seat.left,.short .seat.right{top:26%}.short .pile.left,.short .pile.right{top:26%}
 .short .seat .av{width:36px;height:36px}.short .seat .tm{width:44px;height:44px}
 .short .seat.me{display:none}
-.short #mid{bottom:calc(var(--hw)*1.4 + 30px);gap:6px}
+.short #mid{bottom:calc(var(--hw)*1.64 + 18px);gap:6px}
 .short .pile.me{bottom:calc(var(--hw)*1.4 + 92px)}
 .short #say{font-size:13px}.short .btn{min-height:40px;padding:6px 14px;font-size:15px}
 

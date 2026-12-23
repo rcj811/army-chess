@@ -56,9 +56,10 @@ export function startClimb(GM) {
     const short = ls && H < 460; stage.classList.toggle('short', short);
     const nH = (view && view.hand.length) || (DD ? 20 : 13);
     // 手牌：寬度塞得下全部（疊著排），高度最多佔畫面兩成多
-    const hw = Math.max(34, Math.min(short ? 60 : ls ? 92 : 74, (H * (short ? 0.3 : 0.2)) / 1.4, (W - 24) / (1 + (nH - 1) * (ls ? 0.42 : 0.36))));
+    // 牌的大小跟著螢幕：手機小、平板和電腦大（最大 150px 寬）
+    const hw = Math.max(34, Math.min(short ? 64 : 150, ls ? H * 0.135 : W * 0.15, (H * (short ? 0.3 : 0.2)) / 1.4, (W - 24) / (1 + (nH - 1) * (ls ? 0.42 : 0.36))));
     stage.style.setProperty('--hw', hw.toFixed(1) + 'px');
-    stage.style.setProperty('--pw', Math.max(26, Math.min(64, hw * (short ? 0.62 : 0.7))).toFixed(1) + 'px'); // 桌上出的牌
+    stage.style.setProperty('--pw', Math.max(30, Math.min(120, hw * (short ? 0.66 : 0.78))).toFixed(1) + 'px'); // 桌上出的牌
     if (view) { seats(); piles(); hand(); }
   }
   addEventListener('resize', () => { if (inGame) layout(); });
@@ -67,6 +68,7 @@ export function startClimb(GM) {
   const seatEl = s => document.querySelector(`.seat[data-s="${s}"]`);
 
   // ---------- 開局 ----------
+  let trick = [];   // 這一輪出過的牌，亂亂地疊在桌子中間（大家都 Pass 就掃掉）
   let host = null, room = null, pw = '', lastEv = 0, sel = new Set(), sent = '', deadline = 0, total = 1, shownEnd = '', ticked = -1, hintI = -1, hintKey = '';
   const timers = new Set();
   const later = (ms, f) => { const t = setTimeout(() => { timers.delete(t); if (view) f(); }, ms); timers.add(t); };
@@ -97,6 +99,8 @@ export function startClimb(GM) {
     const first = !view || view.gid !== v.gid, evs = v.ev.filter(e => e.i > (first ? 0 : lastEv));
     const gap = !first && evs.length > 4 && evs[0].i > lastEv + 1;
     const was = view; view = v; lastEv = v.evn;
+    if (first || gap) rebuildTrick(v);
+    else for (const e of evs) { if (e.t === 'play') trick.push(toss(e.s, e.ks, e.c, e.i)); if (e.t === 'clear' || e.t === 'deal' || e.t === 'redeal' || e.t === 'lord') sweep(); }
     if (first) { $('result').hidden = true; shownEnd = ''; sel = new Set(); $('label').textContent = room ? `房間 ${room.code}` : `電腦：${LEVELS[v.cfg.level] || ''}`; layout(); }
     for (const k of [...sel]) if (!v.hand.includes(k)) sel.delete(k);
     if (was && was.turn !== v.turn) hintI = -1;
@@ -106,7 +110,7 @@ export function startClimb(GM) {
     if (!gap) events(evs);
     status(); A.mood((v.phase === 'play') && v.cnt.some(c => c > 0 && c <= 2));
     const myTurn = (v.phase === 'play' || v.phase === 'bid') && v.turn === v.you;
-    if (myTurn && (!was || was.turn !== v.you || first || was.phase !== v.phase)) { A.play('turn', dealt ? 1.2 : 0.25); if (navigator.vibrate && document.hasFocus()) navigator.vibrate(30); }
+    if (myTurn && (!was || was.turn !== v.you || first || was.phase !== v.phase)) { A.play('turn', dealt ? 1.2 : 0.25); later(dealt ? 1200 : 250, () => yourTurn(v.phase === 'bid' ? '換你叫分！' : '換你了！')); if (navigator.vibrate && document.hasFocus()) navigator.vibrate(30); }
     if (v.phase === 'over' && shownEnd !== v.gid) { shownEnd = v.gid; later(gap ? 100 : 1300, result); }
   }
   function events(evs) {
@@ -123,9 +127,10 @@ export function startClimb(GM) {
         d += 0.12;
       }
       if (e.t === 'pass') { A.play('pass', d); d += 0.08; }
-      if (e.t === 'clear') later(d * 1000 + 300, () => { if (view.turn === view.you && view.phase === 'play') tip('大家都不要，換你自由出牌'); });
+      if (e.t === 'clear') later(d * 1000 + 300, () => { if (view.turn === view.you && view.phase === 'play') tip('大家都 Pass，換你自由出牌'); });
     }
   }
+  function yourTurn(t) { const d = document.createElement('div'); d.className = 'yt'; d.textContent = t; $('fly').append(d); setTimeout(() => d.remove(), 1300); }
   function bubble(s, t, cls = '') {
     const se = seatEl(s); if (!se) return; const r = se.getBoundingClientRect(), d = document.createElement('div'); d.className = 'bub ' + cls; d.textContent = t;
     d.style.left = Math.max(60, Math.min(W - 60, r.left + r.width / 2)) + 'px'; d.style.top = (s === view.you ? r.top - 30 : r.bottom + 8) + 'px';
@@ -146,17 +151,26 @@ export function startClimb(GM) {
       return `<div class="seat ${p} ${turn ? 'turn' : ''} ${c <= 2 && v.phase === 'play' ? 'low' : ''}" data-s="${i}"><div class="av"><img src="${pic(s.z)}" alt=""><svg class="tm" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"></circle></svg>${role}</div><div class="nm"><b>${esc(s.name)}${i === v.you ? '（你）' : ''}</b>${st ? `<small>${st}</small>` : ''}</div>${i !== v.you ? `<div class="cnt">${backHTML('mini')}<span>${+c | 0}</span></div>` : ''}</div>`;
     }).join('');
   }
-  // 每家這一輪出的牌（或「不要」）擺在自己座位前面
+  // 丟到桌子中間的牌：從出牌的人那個方向丟過來，位置和角度亂一點（同一手每次畫都一樣，不會跳）
+  function toss(s, ks, c, i) {
+    let x = (i * 2654435761) >>> 0; const r = () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296 - 0.5; };
+    const p = pos(s), dir = { me: [0, 1], top: [0, -1], left: [-1, 0], right: [1, 0] }[p];
+    return { s, ks, c, i, x: dir[0] * 0.07 + r() * 0.12, y: dir[1] * 0.06 + r() * 0.08, rot: r() * 44 };
+  }
+  function rebuildTrick(v) { trick = []; if (!v.last) return; for (let k = 1; k <= v.n; k++) { const s = (v.last.s + k) % v.n, x = v.tr[s]; if (Array.isArray(x)) trick.push(toss(s, x, s === v.last.s ? v.last.c : null, v.step * 7 + s)); } }
+  function sweep() { if (!trick.length) return; const old = $('piles').querySelector('.heap'); if (old) { old.classList.add('gone'); old.classList.remove('heap'); setTimeout(() => old.remove(), 500); } trick = []; }
+  // 每家這一輪的「Pass」（鬥地主叫分時是「幾分／不叫」）擺在自己座位前面；出的牌丟在桌子中間
   function piles(evs) {
     const v = view, fresh = new Set((evs || []).filter(e => e.t === 'play').map(e => e.s));
-    $('piles').innerHTML = v.seats.map((s, i) => {
-      const x = v.tr[i], p = pos(i), top = v.last && v.last.s === i;
-      let inner = '';
-      if (x === 'pass') inner = '<span class="ps">不要</span>';
-      else if (Array.isArray(x)) inner = `<div class="cards">${x.map((k, j) => cardHTML(k, '', `style="--j:${j}"`)).join('')}</div>${top && v.last.c ? `<span class="cn">${esc(comboText(v.last.c))}</span>` : ''}`;
+    const tags = v.seats.map((s, i) => {
+      const x = v.tr[i], p = pos(i); let inner = '';
+      if (x === 'pass') inner = '<span class="ps">Pass</span>';
       else if (DD && v.phase === 'bid' && v.bids[i] != null) inner = `<span class="ps bid">${v.bids[i] ? v.bids[i] + ' 分' : '不叫'}</span>`;
-      return `<div class="pile ${p} ${top ? 'lead' : ''} ${fresh.has(i) ? 'fresh' : ''}" data-s="${i}">${inner}</div>`;
+      return inner ? `<div class="pile ${p}" data-s="${i}">${inner}</div>` : '';
     }).join('');
+    const n = trick.length, heap = trick.map((t, j) => `<div class="toss ${j === n - 1 ? 'lead' : 'old'} ${fresh.has(t.s) && j === n - 1 ? 'fresh' : ''}" style="--x:${(t.x * 100).toFixed(1)}vw;--y:${(t.y * 100).toFixed(1)}vh;--r:${t.rot.toFixed(1)}deg;z-index:${j + 1}"><div class="cards">${t.ks.map((k, m) => cardHTML(k, '', `style="--j:${m}"`)).join('')}</div>${j === n - 1 && t.c ? `<span class="cn">${esc(t.s === v.you ? '你' : v.seats[t.s].name)}・${esc(comboText(t.c))}</span>` : ''}</div>`).join('');
+    const gone = [...$('piles').querySelectorAll('.gone')];
+    $('piles').innerHTML = tags + `<div class="heap">${heap}</div>`; gone.forEach(g => $('piles').append(g));
   }
   // 鬥地主：底牌和倍數；大老二：第一手提示
   function info() {
@@ -189,7 +203,7 @@ export function startClimb(GM) {
   function hint() {
     const v = view; if (!v || v.phase !== 'play' || v.turn !== v.you) return;
     const ms = BT ? G.moves(v.hand, v.last && v.last.c, v.opening, v.cfg.flush) : G.moves(v.hand, v.last && v.last.c);
-    if (!ms.length) { tip('沒有壓得過的牌，按「不要」'); A.play('no'); return; }
+    if (!ms.length) { tip('沒有壓得過的牌，按「Pass」'); A.play('no'); return; }
     // 由小到大：張數多的自由出牌型排前面，跟牌則照大小
     const key = stepKey(); if (hintKey !== key) { hintKey = key; hintI = -1; }
     const list = ms.sort((a, b) => (v.last ? (G.isBomb(a.c) - G.isBomb(b.c)) || a.c.key - b.c.key : (G.isBomb(a.c) - G.isBomb(b.c)) || a.c.key - b.c.key || b.ks.length - a.ks.length));
@@ -216,9 +230,9 @@ export function startClimb(GM) {
       if (my) { s.innerHTML = `<b>輪到你叫分</b>${v.bid ? `（目前 ${v.bid} 分）` : ''}：手上有大小王、2、炸彈就叫高一點`; b.innerHTML = v.opt.bid.map(x => `<button class="btn ${x ? 'pri' : ''}" data-bid="${x}" type="button">${x ? x + ' 分' : '不叫'}</button>`).join(''); all('[data-bid]', b).forEach(e => { e.onclick = () => bid(+e.dataset.bid); }); }
       else { s.textContent = `${v.seats[v.turn].name} 想要叫幾分…`; b.innerHTML = ''; }
     } else if (my) {
-      const lead = !v.last, txt = lead ? (BT && v.opening ? '<b>先出</b>：第一手要含梅花 3' : '<b>自由出牌</b>：出什麼牌型都可以') : `<b>輪到你</b>：壓過 ${esc(v.seats[v.last.s].name)} 的${esc(comboText(v.last.c))}，或按「不要」`;
+      const lead = !v.last, txt = lead ? (BT && v.opening ? '<b>先出</b>：第一手要含梅花 3' : '<b>自由出牌</b>：出什麼牌型都可以') : `<b>輪到你</b>：壓過 ${esc(v.seats[v.last.s].name)} 的${esc(comboText(v.last.c))}，或按「Pass」`;
       s.innerHTML = role + txt;
-      b.innerHTML = `${v.opt.pass ? '<button class="btn" id="bPass" type="button">不要</button>' : ''}<button class="btn" id="bHint" type="button">提示</button>${sel.size ? '<button class="btn" id="bClr" type="button">重選</button>' : ''}<button class="btn pri big" id="bPlay" type="button" ${sel.size ? '' : 'disabled'}>出牌${sel.size ? `（${sel.size}）` : ''}</button>`;
+      b.innerHTML = `${v.opt.pass ? '<button class="btn pass" id="bPass" type="button">Pass</button>' : ''}<button class="btn" id="bHint" type="button">提示</button>${sel.size ? '<button class="btn" id="bClr" type="button">重選</button>' : ''}<button class="btn pri big" id="bPlay" type="button" ${sel.size ? '' : 'disabled'}>出牌${sel.size ? `（${sel.size}）` : ''}</button>`;
       if ($('bPass')) $('bPass').onclick = pass; $('bHint').onclick = hint; $('bPlay').onclick = playSel; if ($('bClr')) $('bClr').onclick = () => setSel([]);
     } else { s.innerHTML = role + esc(`${v.seats[v.turn].name} 想牌中…`); b.innerHTML = ''; }
     const me = v.seats[v.you]; $('bAuto').textContent = me && me.auto ? '取消託管' : '託管'; $('bAuto').classList.toggle('on', !!(me && me.auto));
@@ -301,10 +315,10 @@ export function startClimb(GM) {
   const OK = '<div class="bts"><button class="btn pri" data-close type="button">好</button></div>';
   function settings() {
     const c = (k, t, on) => `<label class="chk"><input type="checkbox" data-c="${k}" ${on ? 'checked' : ''}><span>${t}</span></label>`;
-    dlg(`<h2>設定</h2>${c('sfx', '音效', pref.snd.sfx)}${c('music', '背景音樂', pref.snd.music)}<p class="small">電腦鍵盤：Enter 出牌、H 提示、P 不要。</p>${OK}`);
+    dlg(`<h2>設定</h2>${c('sfx', '音效', pref.snd.sfx)}${c('music', '背景音樂', pref.snd.music)}<p class="small">電腦鍵盤：Enter 出牌、H 提示、P 是 Pass。</p>${OK}`);
     all('[data-c]', $('dlg')).forEach(i => { i.onchange = () => { pref.snd[i.dataset.c] = i.checked; Object.assign(A.set, pref.snd); A.init(); A.music(); sndBtn(); save(); }; });
   }
-  const rules = () => dlg(`<h2>怎麼玩</h2>${GM.rulesHTML}<p><b>操作：</b>點牌選起來（再點一次放下），手指<b>在牌上滑過</b>可以一次選好幾張。按「提示」會幫你挑能出的牌，連按換下一組。選好按「出牌」，壓不過就按「不要」。</p>${OK}`);
+  const rules = () => dlg(`<h2>怎麼玩</h2>${GM.rulesHTML}<p><b>操作：</b>點牌選起來（再點一次放下），手指<b>在牌上滑過</b>可以一次選好幾張。按「提示」會幫你挑能出的牌，連按換下一組。選好按「出牌」，壓不過就按「Pass」。</p>${OK}`);
   const credits = () => dlg(`<h2>素材來源</h2>${GM.creditsHTML}<p><b>角色頭像：</b>與排7接龍、變色大戰相同的原創角色。牌面、特效、音效和配樂都由程式產生。</p>${OK}`);
   function gameMenu() {
     dlg(`<h2>${room ? `房間 ${esc(room.code)}` : '選單'}</h2>${room ? `<p>密碼：<b>${esc(pw)}</b></p>` : ''}<div style="display:grid;gap:12px">${room ? '<button class="btn" id="mI" type="button">複製邀請連結</button>' : ''}<button class="btn" id="mR" type="button">怎麼玩</button><button class="btn" id="mS" type="button">設定</button><button class="btn" id="mQ" type="button">${room ? '離開房間' : '回首頁（自動存檔）'}</button><button class="btn pri" data-close type="button">繼續玩</button></div>`);
