@@ -61,7 +61,7 @@ button{font:inherit;cursor:pointer}
 .seat .cnt span{font:900 22px/1 Georgia,serif;color:#ffcf4a;min-width:28px}
 .seat.low .cnt span{color:#ff6b5e;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.35}}
-.seat.me{left:50%;bottom:calc(var(--hw)*1.64 + 86px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:4px 12px 4px 4px}
+.seat.me{left:50%;bottom:calc(var(--hw)*1.84 + 86px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:4px 12px 4px 4px}
 .seat.me .av{width:36px;height:36px}.seat.me .tm{width:44px;height:44px}
 .seat.top{left:50%;top:60px;transform:translateX(-50%)}
 .seat.left{left:12px;top:34%}
@@ -74,7 +74,7 @@ button{font:inherit;cursor:pointer}
 .pt[data-np="3"] .seat.left,.pt[data-np="3"] .seat.right{top:calc(56px + 52px + env(safe-area-inset-top))}
 .pt[data-np="3"] .pile.left,.pt[data-np="3"] .pile.right{top:calc(56px + 52px + 150px + env(safe-area-inset-top))}
 .pt .seat.me{display:none}
-.pt .pile.me{bottom:calc(var(--hw)*1.64 + 150px + env(safe-area-inset-bottom))}
+.pt .pile.me{bottom:calc(var(--hw)*1.84 + 150px + env(safe-area-inset-bottom))}
 @media (max-width:480px){#bar{gap:6px}#bar button{padding:6px 10px;font-size:13px}#label{display:none}}
 
 /* 出的牌 */
@@ -120,7 +120,7 @@ button{font:inherit;cursor:pointer}
 #info .rule{background:#ffcf4a}
 
 /* 中間：狀態、按鈕、倒數 */
-#mid{position:absolute;left:0;right:0;bottom:calc(var(--hw)*1.64 + 26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:4;pointer-events:none}
+#mid{position:absolute;left:0;right:0;bottom:calc(var(--hw)*1.84 + 26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;z-index:4;pointer-events:none}
 #mid>*{pointer-events:auto}
 #say{padding:4px 14px;border-radius:999px;background:rgba(20,12,6,.7);font-size:15px;text-align:center;max-width:92vw}
 #say b{color:#ffcf4a}
@@ -134,11 +134,11 @@ button{font:inherit;cursor:pointer}
 .ls #say{order:0}.ls #acts{order:1}.ls #timer{order:2;flex-basis:100%;max-width:320px}
 
 /* 手牌 */
-#hand{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));height:calc(var(--hw)*1.4 + 22px);z-index:4;touch-action:none}
-#hand .cd{--w:var(--hw);position:absolute;bottom:0;transition:transform .12s;cursor:pointer}
-#hand .cd.sel{transform:translateY(calc(var(--hw)*-.24));box-shadow:0 0 0 3px #ffcf4a,0 6px 14px rgba(0,0,0,.4)}
+#hand{position:absolute;left:0;right:0;bottom:calc(8px + var(--hw)*.22 + env(safe-area-inset-bottom));height:calc(var(--hw)*1.4 + 22px);z-index:4;touch-action:none}
+#hand .cd{--w:var(--hw);position:absolute;bottom:0;transition:transform .12s;cursor:pointer;transform-origin:50% 100%;transform:translateY(var(--dy,0px)) rotate(var(--a,0deg))}
+#hand .cd.sel{transform:translateY(calc(var(--dy,0px) - var(--hw)*.24)) rotate(var(--a,0deg));box-shadow:0 0 0 3px #ffcf4a,0 6px 14px rgba(0,0,0,.4)}
 #hand .cd.deal{animation:deal .4s cubic-bezier(.2,1.2,.4,1) both}
-@keyframes deal{from{transform:translateY(-40vh) rotate(-20deg);opacity:0}}
+@keyframes deal{from{transform:translateY(-40vh) rotate(-20deg);opacity:0}to{transform:translateY(var(--dy,0px)) rotate(var(--a,0deg))}}
 #hand.shk{animation:shk .35s}
 @keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 
@@ -165,7 +165,7 @@ button{font:inherit;cursor:pointer}
 .short .seat.left,.short .seat.right{top:26%}.short .pile.left,.short .pile.right{top:26%}
 .short .seat .av{width:36px;height:36px}.short .seat .tm{width:44px;height:44px}
 .short .seat.me{display:none}
-.short #mid{bottom:calc(var(--hw)*1.64 + 18px);gap:6px}
+.short #mid{bottom:calc(var(--hw)*1.84 + 18px);gap:6px}
 .short .pile.me{bottom:calc(var(--hw)*1.4 + 92px)}
 .short #say{font-size:13px}.short .btn{min-height:40px;padding:6px 14px;font-size:15px}
 

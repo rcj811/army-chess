@@ -183,9 +183,12 @@ export function startClimb(GM) {
   function sorted(h) { const a = [...h]; return BT && pref.sort === 'suit' ? a.sort((x, y) => S(x) - S(y) || x - y) : a.sort((x, y) => x - y); }
   function hand(mode = '') {
     const v = view, el = $('hand'), h = sorted(v.hand), n = h.length, hw = parseFloat(stage.style.getPropertyValue('--hw')) || 60;
-    const avail = Math.min(W - 24, n * hw * 0.62 + hw), step = n > 1 ? Math.min(hw * 0.62, (avail - hw) / (n - 1)) : 0, x0 = (W - (step * (n - 1) + hw)) / 2;
+    const avail = Math.min(W - 24 - hw * 0.6, n * hw * 0.62 + hw), step = n > 1 ? Math.min(hw * 0.62, (avail - hw) / (n - 1)) : 0, x0 = (W - (step * (n - 1) + hw)) / 2;
     const my = v.phase === 'play' && v.turn === v.you;
-    el.innerHTML = h.map((k, i) => cardHTML(k, `${sel.has(k) ? 'sel' : ''} ${mode === 'deal' ? 'deal' : ''} ${my ? '' : 'idle'}`, `data-k="${k}" style="left:${(x0 + i * step).toFixed(1)}px;z-index:${i + 1};animation-delay:${mode === 'deal' ? i * 40 : 0}ms" role="button" tabindex="0" aria-pressed="${sel.has(k)}" aria-label="${cardName(k)}"`)).join('');
+    // 扇形（像手上拿著一把牌）：每張以自己底邊為軸轉一點角度、越旁邊轉越多也放低一點，整把排成弧形但不會超出螢幕
+    const fanA = n > 1 ? Math.min(16, 3 + n * 0.8) : 0, mid = (n - 1) / 2 || 1;   // 最外側張開的角度
+    const fan = i => { const t = (i - mid) / mid; return `--a:${(t * fanA).toFixed(2)}deg;--dy:${(t * t * hw * 0.14).toFixed(1)}px`; };
+    el.innerHTML = h.map((k, i) => cardHTML(k, `${sel.has(k) ? 'sel' : ''} ${mode === 'deal' ? 'deal' : ''} ${my ? '' : 'idle'}`, `data-k="${k}" style="left:${(x0 + i * step).toFixed(1)}px;z-index:${i + 1};${fan(i)};animation-delay:${mode === 'deal' ? i * 40 : 0}ms" role="button" tabindex="0" aria-pressed="${sel.has(k)}" aria-label="${cardName(k)}"`)).join('');
   }
   const sw = { on: false, add: true, seen: new Set() };
   $('hand').addEventListener('pointerdown', e => {
