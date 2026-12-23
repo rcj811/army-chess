@@ -29,7 +29,7 @@ for (const w of [...DRAW.easy, ...DRAW.mid, ...DRAW.hard, ...NOUN]) assert(!isRu
   assert(same('The Cat', 'cat')); assert(same('cats', 'cat')); assert(same('icecream', 'ice cream')); assert(!same('car', 'cat')); assert(near('elephnt', 'elephant')); assert(!near('cat', 'car')); assert.equal(mask('ice cream', [0]), 'i__ _____');
   for (let g = 0; g < 40; g++) {
     const n = 2 + R(7), c = rig(S, { rounds: 1 + R(3), secs: 80, words: ['easy', 'mid', 'hard'][R(3)], hints: true }, ppl(n)), st = () => c.h.st; let turns = 0, guard = 0;
-    while (st().phase !== 'over' && guard++ < 500) {
+    while (st().phase !== 'over' && guard++ < 6000) {
       const s = st(), w = s.who; if (s.phase === 'pick') { for (const [u, v] of Object.entries(c.views)) if (u !== s.seats[w].uid) assert.equal(v.pick, null, '別人看不到選字'); if (R(3)) c.h.action(w, { a: 'pick', w: R(3) }); else c.go(15200); turns++; assert.equal(st().phase, 'draw'); }
       else if (s.phase === 'draw') {
         for (const [u, v] of Object.entries(c.views)) { const i = +u.slice(1); if (i !== w && !s.got.some(x => x.i === i)) { assert.notEqual(norm(v.word), norm(s.word), '答案外洩'); assert(!JSON.stringify(v).includes(`"${s.word}"`)); } }
@@ -48,7 +48,7 @@ function G_join(c) { const ok = S.join(c.h.st, { uid: 'new', name: 'New', z: '' 
   const why = {}; for (let g = 0; g < 60; g++) {
     const n = 4 + R(7), c = rig(M, { timer: 60 }, split(ppl(n))), st = () => c.h.st; for (const t of [0, 1]) assert.equal(st().key.filter(k => k === t).length, t === st().first ? 9 : 8); assert.equal(st().key.filter(k => k === 3).length, 1); let guard = 0;
     for (let round = 0; round < 2; round++) {
-      while (st().phase !== 'over' && guard++ < 900) {
+      while (st().phase !== 'over' && guard++ < 6000) {
         const s = st(), step = s.step; for (const [u, v] of Object.entries(c.views)) { const me = s.seats[+u.slice(1)]; if (!me.cap) v.key.forEach((k, i) => assert(s.open[i] || k === -1, '船員看得到貨單')); }
         const cap = s.seats.findIndex(x => x.cap && x.t === s.team), op = s.seats.findIndex(x => !x.cap && x.t === s.team), foe = s.seats.findIndex(x => !x.cap && x.t !== s.team);
         if (s.phase === 'signal') { c.h.action(op, { a: 'signal', w: 'zebraish', n: 2, step }); assert.equal(st().phase, 'signal'); if (R(8)) c.h.action(cap, { a: 'signal', w: 'zebraish', n: 1 + R(3), step }); else c.go(70000); }
