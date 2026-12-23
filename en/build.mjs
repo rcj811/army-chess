@@ -43,13 +43,19 @@ async function game(id, { worker } = {}) {
 await game('blocks', { worker: true }); await game('wild'); await game('bingo');
 // 直接用英文寫的遊戲：en/games/<代號>/{main.js,style.css}，共用 en/games/kit
 const NEW = {
+  chess: ['Driftwood Chess: Free Online Chess', 'Play chess with a friend by sharing one link, or take on a bot at three levels. Free, no sign-up, no ratings.'],
+  fleet: ['Foghorn Fleet: Sea Battle Online', 'Hide five boats in the fog and sink your rival first. Play a friend with one link or battle a bot. Free, no sign-up.'],
+  dice: ['Dockside Dice: Free Five-Dice Game', 'Five dice, three rolls and thirteen lines to fill. Play solo, with bots or with up to 6 friends. Free, no sign-up.'],
+  bridge: ['Lantern Bridge: Free Contract Bridge', 'Contract bridge for 1 to 4 players. Bots take the empty seats and can explain every bid. Free, no sign-up.'],
   four: ['Four Afloat: Online Four in a Row', 'Let your buoys float up and line up four to win. Play a friend with one link or take on a bot. Free, no sign-up.'],
   sketch: ['Sketch Shanty: Draw and Guess Online', 'Draw a word while your friends race to guess it. 2 to 8 players, free in your browser, no sign-up.'],
   smugglers: ['Word Smugglers: Team Word Game', 'Two crews, 25 crates and one-word signals. A free team word game for 4 to 10 friends. No sign-up.'],
 };
 async function newGame(id) {
   const dir = `${OUT}/${id}`, [T, D] = NEW[id]; mkdirSync(dir);
-  const r = await esbuild.build({ bundle: true, format: 'esm', outdir: dir, minify: true, target: ['es2020'], legalComments: 'none', metafile: true, plugins, define: { __VERSION__: JSON.stringify(VERSION) }, entryPoints: { app: `en/games/${id}/main.js` }, splitting: true, chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]' });
+  let worker = '';
+  if (existsSync(`en/games/${id}/worker.js`)) { const w = await esbuild.build({ bundle: true, format: 'iife', outdir: dir, minify: true, target: ['es2020'], legalComments: 'none', metafile: true, plugins, entryPoints: [`en/games/${id}/worker.js`], define: { __WORKER__: '""' }, entryNames: '[name]-[hash]' }); worker = Object.keys(w.metafile.outputs)[0].split('/').pop(); }
+  const r = await esbuild.build({ bundle: true, format: 'esm', outdir: dir, minify: true, target: ['es2020'], legalComments: 'none', metafile: true, plugins, define: { __VERSION__: JSON.stringify(VERSION), __WORKER__: JSON.stringify(worker) }, entryPoints: { app: `en/games/${id}/main.js` }, splitting: true, chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]' });
   const app = Object.keys(r.metafile.outputs).find(f => /\/app-[A-Z0-9]+\.js$/.test(f)).replace(dir + '/', ''), css = readFileSync('en/games/kit/style.css', 'utf8') + readFileSync(`en/games/${id}/style.css`, 'utf8');
   writeFileSync(`${dir}/style.css`, css);
   writeFileSync(`${dir}/index.html`, `<!doctype html>
@@ -70,7 +76,7 @@ rmSync(`${OUT}/app.js`); rmSync(`${OUT}/games.js`); writeFileSync(`${OUT}/app-${
 for (const f of ['index.html', 'privacy.html', '404.html']) writeFileSync(`${OUT}/${f}`, readFileSync(`en/lobby/${f}`, 'utf8').replace('src="/app.js"', `src="/app-${hash(code)}.js"`).replace('href="/style.css"', `href="/style.css?v=${hash(lcss)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
 writeFileSync(`${OUT}/version.txt`, VERSION + '\n');
 writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
-writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'sketch/', 'wild/', 'bingo/', 'four/', 'blocks/', 'smugglers/', 'privacy.html'].map(p => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
+writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'sketch/', 'chess/', 'wild/', 'bingo/', 'fleet/', 'four/', 'dice/', 'bridge/', 'blocks/', 'smugglers/', 'privacy.html'].map(p => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
 
 // 後台（給站長看的，維持中文）：https://plankade.web.app/admin/
 cpSync('portal/admin', `${OUT}/admin`, { recursive: true });

@@ -56,7 +56,7 @@ button,input,select{font:inherit;color:inherit}
 .arcade::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:260px;bottom:0;background:repeating-linear-gradient(var(--wood) 0 44px,var(--wood2) 44px 48px);border-top:8px solid #7b5236}
 .cab{flex:1 1 28%;min-width:0;background:var(--g);color:var(--ink);border-radius:24px 24px var(--r1) var(--r1);padding:16px 16px 0;box-shadow:inset 0 0 0 4px rgba(0,0,0,.16),var(--lift);display:flex;flex-direction:column}
 .cab h2{background:var(--paper);color:var(--ink);text-align:center;border-radius:var(--r1);padding:12px 8px;font-size:clamp(20px,1.9vw,26px);box-shadow:0 0 0 3px var(--lamp),0 0 28px rgba(255,194,71,.55)}
-.c1,.c6{flex-grow:1.22;flex-basis:33%}.c1 h2,.c6 h2{font-size:clamp(22px,2.7vw,36px)}
+.c4,.c5,.c6,.c7{flex-basis:21%}.c4 h2,.c5 h2,.c6 h2,.c7 h2{font-size:clamp(17px,1.500vw,20px)}.c1,.c10{flex-grow:1.22;flex-basis:33%}.c1 h2,.c10 h2{font-size:clamp(22px,2.7vw,36px)}
 .screen{display:block;margin:16px 0 0;border:12px solid #17191c;border-bottom-width:16px;border-radius:var(--r2);overflow:hidden;background:#000}
 .screen img{display:block;width:100%;height:auto;aspect-ratio:880/540;object-fit:cover;transition:transform .35s}
 .cab:hover .screen img{transform:scale(1.04)}
@@ -83,7 +83,7 @@ footer small{color:#b9c8d2;width:100%}
 body.plain{background:var(--night)}
 
 @media(max-width:960px){
-  .cab{flex-basis:40%}.c1,.c6{flex-basis:100%}
+  .arcade .cab{flex:1 1 40%}.arcade .cab h2{font-size:22px}
   .ticket{padding:16px 24px}.ticket input{font-size:18px}.code .line{flex-wrap:wrap}.code button{flex:1 1 100%}
 }
 @media(max-width:760px){
@@ -91,8 +91,8 @@ body.plain{background:var(--night)}
   .top{grid-template-columns:minmax(0,1fr);padding-top:24px;padding-bottom:32px;gap:24px;padding-left:16px;padding-right:16px}
   .sign h1{font-size:clamp(52px,18vw,88px)}.sign p{margin-top:16px;font-size:18px}
   .sun{right:-40px;width:200px;height:200px}
-  .arcade{padding:0 16px 40px;gap:32px}.cab{flex-basis:100%}.arcade::before{top:180px}
-  .cab h2,.c1 h2,.c6 h2{font-size:24px}
+  .arcade{padding:0 16px 40px;gap:32px}.arcade .cab{flex-basis:100%}.arcade::before{top:180px}
+  .arcade .cab h2{font-size:24px}
   .how{padding:40px 16px}footer{padding-left:16px;padding-right:16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

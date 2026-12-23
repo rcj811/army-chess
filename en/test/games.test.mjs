@@ -4,6 +4,13 @@ import { makeHost } from '../games/kit/host.js';
 import { G as F, W, H, slot, won, think } from '../games/four/rules.js';
 import { G as S, same, near, mask, norm } from '../games/sketch/rules.js';
 import { G as M, badSignal, split } from '../games/smugglers/rules.js';
+import { G as C } from '../games/chess/rules.js';
+import { parse, perft, moves, F as CF, T as CT, P as CP, START, san, think as chessThink, dead, bare } from '../games/chess/engine.js';
+import { G as B, SHIPS, cells, valid, shuffle as ships, quota } from '../games/fleet/rules.js';
+import { G as D, options, totals, value } from '../games/dice/rules.js';
+import { G as BR, score as brScore } from '../games/bridge/rules.js';
+import { choose, legal, status } from '../games/bridge/bid.js';
+import { follow } from '../games/bridge/play.js';
 import { DRAW, NOUN } from '../games/words.js';
 import { isRude } from '../src/guest.js';
 const R = n => Math.floor(Math.random() * n), ppl = (n, z = () => '') => Array.from({ length: n }, (_, i) => ({ uid: 'u' + i, name: 'P' + i, z: z(i) }));
@@ -52,4 +59,39 @@ function G_join(c) { const ok = S.join(c.h.st, { uid: 'new', name: 'New', z: '' 
   } assert(why.kraken && why.all, JSON.stringify(why));
   { const c = rig(M, { timer: 0 }, split(ppl(6))), st = () => c.h.st, cap = st().seats.find(s => s.cap && s.t === st().team); c.off.add(cap.uid); c.go(16000); const now = st().seats.find(s => s.cap && s.t === st().team); assert.notEqual(now.uid, cap.uid, '船長斷線換人'); assert.equal(st().phase, 'signal'); st().seats.filter(s => s.t === now.t).forEach(s => c.off.add(s.uid)); c.go(46000); assert.equal(st().win.why, 'left'); c.end(); }
 }
-console.log('三款新遊戲規則測試通過'); process.exit(0);
+const bots = (n, level = 'normal') => Array.from({ length: n }, (_, i) => ({ ai: true, name: 'Bot' + i, level }));
+{ // 西洋棋：走法總數對標準答案
+  for (const [f, d, n] of [[START, 3, 8902], ['r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1', 3, 97862], ['8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1', 4, 43238], ['r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1', 3, 9467], ['rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8', 3, 62379]]) assert.equal(perft(parse(f), d), n, f);
+  assert(dead(parse('8/8/4k3/8/8/3NK3/8/8 w - - 0 1'))); assert(!dead(parse('8/8/4k3/8/8/3PK3/8/8 w - - 0 1'))); assert(bare(parse('8/8/4k3/8/8/3NK3/8/8 w - - 0 1'), 1));
+  const m1 = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1'; for (const level of ['normal', 'hard']) assert.equal(san(parse(m1), chessThink({ fen: m1, level, ms: 300 })), 'Rd8#');
+  const seq = (c, L) => { for (const s of L) { const st = c.h.st, p = parse(st.fen), m = moves(p).find(x => san(p, x) === s); assert(m != null, s); const i = st.turn; c.h.action(1 - i, { a: 'move', f: CF(m), t: CT(m), step: st.step }); assert.equal(c.h.st.turn, i, '沒輪到不能走'); c.h.action(i, { a: 'move', f: CF(m), t: CT(m), p: CP(m), step: st.step }); } };
+  { const c = rig(C, { clock: null, color: 'w' }, ppl(2)); seq(c, ['f3', 'e5', 'g4', 'Qh4#']); assert.deepEqual([c.h.st.phase, c.h.st.win.s, c.h.st.win.why], ['over', 1, 'mate']); c.end(); }
+  { const c = rig(C, { clock: null, color: 'w' }, ppl(2)); seq(c, ['Nf3', 'Nf6', 'Ng1', 'Ng8', 'Nf3', 'Nf6', 'Ng1', 'Ng8']); assert.equal(c.h.st.win.why, 'three'); assert.equal(c.h.st.win.s, -1); c.end(); }
+  { const c = rig(C, { clock: [5, 0], color: 'w' }, ppl(2)); seq(c, ['e4']); c.go(60000); seq(c, ['e5']); assert(Math.abs(c.h.st.clock[1] - 240000) < 500); assert(Math.abs(c.h.st.clock[0] - 300000) < 500); c.go(301000); assert.deepEqual([c.h.st.win.s, c.h.st.win.why], [1, 'time']); c.end(); }
+  { const c = rig(C, { clock: null, color: 'w' }, ppl(2)); seq(c, ['e4', 'e5']); c.h.action(0, { a: 'draw' }); assert.equal(c.h.st.phase, 'play'); c.h.action(1, { a: 'nodraw' }); c.h.action(1, { a: 'draw' }); c.h.action(0, { a: 'draw' }); assert.equal(c.h.st.win.why, 'agree'); c.h.action(0, { a: 'again' }); c.h.action(1, { a: 'again' }); assert.equal(c.h.st.phase, 'play'); c.off.add('u1'); c.go(61000); assert.deepEqual([c.h.st.win.s, c.h.st.win.why], [0, 'left']); c.end(); }
+  { const c = rig(C, { solo: true, color: 'w', level: 'easy', clock: null }, [ppl(1)[0], ...bots(1, 'easy')]); let n = 0; while (c.h.st.phase === 'play' && n++ < 400) { const st = c.h.st; if (st.turn === 0) { const L = moves(parse(st.fen)), m = L[R(L.length)]; c.h.action(0, { a: 'move', f: CF(m), t: CT(m), p: CP(m), step: st.step }); if (n === 3) { c.go(1000); const f = c.h.st.hist.at(-2).f; c.h.action(0, { a: 'undo' }); assert.equal(c.h.st.fen, f, '悔棋'); } } else c.go(800); } assert(n > 5); c.end(); }
+}
+{ // 海戰棋
+  for (let i = 0; i < 300; i++) assert(valid(ships())); assert(!valid([[0, 0], [0, 1], [20, 0], [30, 0], [40, 0]])); assert(!valid([[6, 0], [20, 0], [30, 0], [40, 0], [50, 0]])); assert(!valid([['x', 0]]));
+  for (let g = 0; g < 60; g++) {
+    const mode = ['one', 'again', 'salvo'][g % 3], c = rig(B, { mode, timer: 30, level: 'normal' }, ppl(2)), st = () => c.h.st; const L = ships(); c.h.action(0, { a: 'ready', L: [[0, 0]] }); assert(!st().ready[0]); c.h.action(0, { a: 'ready', L }); assert.deepEqual(st().ships[0].map(x => x[0]), L.map(x => x[0])); assert.equal(c.views.u1.theirs.length, 0); c.h.action(1, { a: 'ready', L: ships() }); assert.equal(st().phase, 'fire'); let n = 0;
+    while (st().phase === 'fire' && n++ < 400) { const s = st(), i = s.turn, o = 1 - i, before = i; c.views['u' + i].theirs.forEach((x, k) => assert(x === null || cells(k, ...s.ships[o][k]).every(y => s.shots[o][y]), '還沒沉的船位外洩')); assert(!JSON.stringify(c.views['u' + i]).includes('"ships"')); const q = quota(s, i), free = s.shots[o].map((x, j) => (x ? -1 : j)).filter(x => x >= 0), C2 = []; while (C2.length < q) { const x = free.splice(R(free.length), 1)[0]; C2.push(x); } if (n === 5) { c.go(31000); assert(st().step > 0); continue; } c.h.action(o, { a: 'fire', c: C2, step: s.step }); assert.equal(st().turn, before); c.h.action(i, { a: 'fire', c: C2, step: s.step }); C2.forEach(x => assert(st().shots[o][x])); if (st().phase === 'fire') assert.equal(st().turn, mode === 'again' && s.last.h[0] ? i : o); }
+    assert.equal(st().phase, 'over'); assert(SHIPS.every((_, k) => cells(k, ...st().ships[1 - st().win.s][k]).every(x => st().shots[1 - st().win.s][x]))); c.end();
+  }
+}
+{ // 骰子
+  assert.equal(value(8, [2, 2, 3, 3, 3]), 25); assert.equal(value(8, [3, 3, 3, 3, 3]), 0); assert.equal(value(9, [1, 2, 3, 4, 4]), 30); assert.equal(value(9, [1, 3, 4, 5, 6]), 30); assert.equal(value(10, [1, 2, 3, 4, 6]), 0); assert.equal(value(10, [2, 3, 4, 5, 6]), 40); assert.equal(value(7, [4, 4, 4, 4, 1]), 17);
+  { const e = Array(13).fill(null); e[11] = 50; let o = options(e, [4, 4, 4, 4, 4]); assert.equal(o.bonus, 100); assert.deepEqual(o.O.map((x, i) => (x == null ? -1 : i)).filter(x => x >= 0), [3]); e[3] = 12; o = options(e, [4, 4, 4, 4, 4]); assert.equal(o.O[8], 25); assert.equal(o.O[10], 40); assert.equal(o.O[0], null); e[11] = 0; assert.equal(options(e, [4, 4, 4, 4, 4]).bonus, 0); }
+  assert.equal(totals({ card: [3, 6, 9, 12, 15, 18, ...Array(7).fill(null)], extra: 100 }).all, 63 + 35 + 100);
+  for (let g = 0; g < 12; g++) { const n = 1 + R(4), c = rig(D, { bots: n < 2 ? 1 : R(2), level: 'normal', timer: 30 }, ppl(n)), st = () => c.h.st; let k = 0; while (st().phase === 'roll' && k++ < 6000) { const s = st(), i = s.turn, step = s.step; if (s.seats[i].ai) { c.go(1800); continue; } c.h.action((i + 1) % s.seats.length, { a: 'roll', step }); assert.equal(st().step, step, '別人不能擲'); if (s.rolls === 3) { c.h.action(i, { a: 'score', k: 12, step }); assert.equal(st().step, step, '沒擲不能計分'); if (g === 1 && k < 9) c.go(31000); else c.h.action(i, { a: 'roll', step }); } else if (s.rolls && R(2)) { const h = s.dice.map(() => R(2) > 0), d = [...s.dice]; if (h.every(Boolean)) continue; c.h.action(i, { a: 'roll', h, step }); h.forEach((x, j) => { if (x) assert.equal(st().dice[j], d[j], '留的骰子不能變'); }); } else { const O = options(s.p[i].card, s.dice).O.map((x, j) => (x == null ? -1 : j)).filter(x => x >= 0); c.h.action(i, { a: 'score', k: O[R(O.length)], step }); assert(st().step > step); } } assert.equal(st().phase, 'over'); assert(st().p.every(p => p.card.every(x => x != null))); assert(st().win.length); c.end(); }
+}
+{ // 橋牌
+  const S = (lv, st, dbl, vul, made) => brScore({ lv, st, dbl, vul }, made); assert.deepEqual([S(4, 3, 1, false, 10), S(3, 4, 1, true, 9), S(2, 2, 1, false, 9), S(6, 4, 1, false, 12), S(7, 3, 1, true, 13), S(4, 3, 2, false, 8), S(4, 3, 2, true, 7), S(2, 3, 2, false, 8), S(1, 4, 4, false, 7), S(1, 4, 2, false, 8)], [420, 600, 140, 990, 2210, -300, -800, 470, 560, 280]);
+  assert(legal([], 0, 0)); assert(!legal([], 0, 'X')); assert(legal([3], 0, 'X')); assert(!legal([3, 'P'], 0, 'X')); assert(legal([3, 'X'], 0, 'XX')); assert(!legal([10], 0, 9)); assert(status(['P', 'P', 'P', 'P'], 0).end); assert(!status(['P', 'P', 'P'], 0).end); assert(status([4, 'P', 'P', 'P'], 0).end);
+  for (let g = 0; g < 14; g++) { const n = 1 + g % 4, c = rig(BR, { deals: 4, level: 'easy', timer: 0 }, ppl(n, i => (g % 3 === 1 ? (i % 2 ? 'B' : 'A') : ''))), st = () => c.h.st; assert.equal(st().seats.length, 4); if (n === 2) assert.equal((st().seats.findIndex(s => s.uid === 'u0') - st().seats.findIndex(s => s.uid === 'u1')) & 1, g % 3 === 1 ? 1 : 0, '夥伴座位'); let k = 0;
+    while (st().phase !== 'over' && k++ < 9000) { const s = st(), step = s.step; for (const [u, v] of Object.entries(c.views)) { const i = s.seats.findIndex(x => x.uid === u); if (s.phase === 'bid') v.hands.forEach((h, j) => assert(j === i || h === null, '叫牌時看到別人的牌')); if (s.phase === 'play') v.hands.forEach((h, j) => { if (h && j !== i && j !== v.dm) assert(v.dm === i && v.c.by === j && s.seats[j].ai, '看到不該看的牌'); }); }
+      if (s.phase === 'show') { assert.equal(s.hist.length, s.c ? 13 : 0); assert.equal(s.tricks[0] + s.tricks[1], s.c ? 13 : 0); s.seats.forEach((x, i) => { if (!x.ai) c.h.action(i, { a: 'next' }); }); continue; } const me = Object.values(c.views)[0].act; if (me < 0 || s.seats[me].ai) { c.go(1000); continue; }
+      if (s.phase === 'bid') { const b = choose(s.hands[s.turn], s.A, s.dealer); c.h.action((s.turn + 1) % 4, { a: 'bid', b: 'P', step }); assert.equal(st().step, step); c.h.action(me, { a: 'bid', b, step }); assert(st().step > step); } else { const h = s.hands[s.turn], F2 = follow(h, s.trick), bad = h.find(x => !F2.includes(x)); if (bad != null) { c.h.action(me, { a: 'card', c: bad, step }); assert.equal(st().step, step, '一定要跟花色'); } c.h.action(me, { a: 'card', c: F2[R(F2.length)], step }); assert(st().step > step); } }
+    assert.equal(st().phase, 'over'); assert.equal(st().sheet.length, 4); c.end(); }
+}
+console.log('七款新遊戲規則測試通過'); process.exit(0);

@@ -14,7 +14,7 @@
 美式英文、短句、不用行話。電腦對手一律叫 bot。按鈕寫具體動作（Play Hue Hustle、Copy invite link）。
 
 ## 名稱
-不用市售品牌名：Hue Hustle、Night Market Bingo、Block Turf、Four Afloat（四子連線）、Sketch Shanty（你畫我猜）、Word Smugglers（猜詞間諜）。避開 Dusk、Lark（遊戲類已有商標）、UNO、Blokus、Tetris、Clash 等字。背景的方塊用五格方塊，不用四格方塊。
+不用市售品牌名：Hue Hustle、Night Market Bingo、Block Turf、Four Afloat（四子連線）、Sketch Shanty（你畫我猜）、Word Smugglers（猜詞間諜）、Driftwood Chess（西洋棋）、Foghorn Fleet（海戰棋）、Dockside Dice（骰子十三格）、Lantern Bridge（橋牌）。名稱避開 Battleship、Yahtzee、Boardwalk、Lighthouse Games。避開 Dusk、Lark（遊戲類已有商標）、UNO、Blokus、Tetris、Clash 等字。背景的方塊用五格方塊，不用四格方塊。
 
 ## 加一款遊戲
 1. `en/lobby/games.js` 加一筆、`en/lobby/img/` 放 880×540 封面
@@ -26,3 +26,4 @@
 放在 `en/games/<代號>/`：`rules.js`（規則 G，只在主持人端跑）、`main.js`（畫面，最後 `mount(G)`）、`style.css`。開房、房號、邀請連結、踢人、斷線接手、計時、再來一局、結果畫面都在 `en/games/kit/`，不用重寫。
 在 `en/build.mjs` 的 `NEW` 加一筆標題和說明，封面用 `scripts/plankade/covers.mjs` 畫。
 `viewFor(st, i)` 決定每個人看得到什麼：答案、貨單只給該看的人。規則測試 `node en/test/games.test.mjs`。
+電腦要想比較久的遊戲：在 `worker.js` 用 `serve()`，規則裡用 `ask()`（`en/games/kit/brain.js`），就會在背景執行緒計算，畫面不卡。

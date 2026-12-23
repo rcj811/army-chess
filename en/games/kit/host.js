@@ -52,7 +52,7 @@ export function makeRoom(G) {
     async kick(uid) { if (!this.isHost) return; await this.setCfg({ ...this.meta.cfg, kicked: [...this.kicked, uid] }); if (this.host) this.host.kick(uid); }
     adopt() {
       const st = this.host && this.host.st; if (!st || !G.join || st.phase === 'over') return; let ch = false;
-      for (const m of this.roster()) if (m.on && !st.seats.some(s => s.uid === m.uid) && st.seats.filter(s => !s.off).length < G.max && G.join(st, { uid: m.uid, name: m.name, z: m.z })) ch = true;
+      for (const m of this.roster()) if (m.on && !st.seats.some(s => s.uid === m.uid) && st.seats.filter(s => !s.off && !s.ai).length < G.max && G.join(st, { uid: m.uid, name: m.name, z: m.z })) ch = true;
       if (ch) this.host.flush();
     }
     // 即時筆跡：只有主持人指定的那個人（pen）可以寫。先寫 pen 再送畫面，畫的人看到畫面時一定已經有權限

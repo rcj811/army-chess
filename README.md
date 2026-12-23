@@ -186,7 +186,7 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 
 ## Plankade 英文站（en/）
 
-`https://plankade.web.app`，給國外玩家的大廳，先放 Hue Hustle（變色大戰）、Night Market Bingo（夜市賓果）、Block Turf（方塊領地）。另有三款直接用英文寫的：Four Afloat（四子連線，可打電腦）、Sketch Shanty（你畫我猜，2～8 人）、Word Smugglers（猜詞間諜，4～10 人），在 `en/games/`。前三款的程式跟中文站共用，**建置時**自動換成英文，中文站不受影響。
+`https://plankade.web.app`，給國外玩家的大廳，先放 Hue Hustle（變色大戰）、Night Market Bingo（夜市賓果）、Block Turf（方塊領地）。另有七款直接用英文寫的：Driftwood Chess（西洋棋）、Foghorn Fleet（海戰棋）、Dockside Dice（骰子，1～6 人）、Lantern Bridge（橋牌，電腦補位）、Four Afloat（四子連線，可打電腦）、Sketch Shanty（你畫我猜，2～8 人）、Word Smugglers（猜詞間諜，4～10 人），在 `en/games/`。前三款的程式跟中文站共用，**建置時**自動換成英文，中文站不受影響。
 
 - 建置：`node en/build.mjs` → `dist-en/`；測試：`node en/test/games.test.mjs`（規則）、`node en/test/site.test.mjs`（開分頁實際連線玩）
 - 翻譯在 `en/dict.json`；中文版改了字、這裡沒翻到，英文站的建置會失敗並列出漏了哪幾句（不影響中文站部署）
