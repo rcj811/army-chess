@@ -1,0 +1,37 @@
+// 橋牌打牌：依「看得到的牌」隨機補出其他人的手牌很多次，模擬打完，挑平均拿最多墩的那張
+import { suitOf, rank, lens, hcp } from './bid.js';
+export const beats = (a, b, t) => (suitOf(a) === suitOf(b) ? rank(a) > rank(b) : suitOf(a) === t); // a 有沒有贏過目前最大的 b
+export const winner = (T, t) => { let w = T[0]; for (const x of T) if (beats(x.c, w.c, t)) w = x; return w.s; };
+export const follow = (h, T) => { if (!T.length) return h; const s = suitOf(T[0].c), f = h.filter(c => suitOf(c) === s); return f.length ? f : h; };
+const lowb = m => 31 - Math.clz32(m & -m), hib = m => 31 - Math.clz32(m);
+// 模擬用：手牌存成 H[座位*4+花色] 的位元
+function pickQ(H, s, T, tr) {
+  const o = s * 4;
+  if (!T.length) { let b = -1, B = -1e9; for (let u = 0; u < 4; u++) { const m = H[o + u]; if (!m) continue; const all = H[u] | H[4 + u] | H[8 + u] | H[12 + u], t = hib(m), top = t === hib(all); let n = 0; for (let x = m; x; x &= x - 1) n++; let v = n + Math.random() * 3, c = lowb(m); if (top) { v += 4; c = t; } else if (n > 1 && (m >> t - 1 & 1)) { v += 1.5; c = t; } if (u === tr) v -= 1.5; if (v > B) { B = v; b = u * 13 + c; } } return b; }
+  const u = suitOf(T[0].c), m = H[o + u]; let w = T[0]; for (const x of T) if (beats(x.c, w.c, tr)) w = x; const mate = ((w.s - s) & 1) === 0, last = T.length === 3;
+  if (m) { if (suitOf(w.c) !== u) return u * 13 + lowb(m); const r = rank(w.c), hi = m >> r + 1 << r + 1; if (!hi || last && mate) return u * 13 + lowb(m); if (last) return u * 13 + lowb(hi); if (T.length === 1) { const all = H[u] | H[4 + u] | H[8 + u] | H[12 + u]; const t = hib(hi); return u * 13 + (t === hib(all) && Math.random() < 0.6 ? t : lowb(m)); } if (mate && r >= hib(hi) - 1) return u * 13 + lowb(m); if (mate && r > 9) return u * 13 + lowb(m); let t = hib(hi); while (t > r + 1 && (m >> t - 1 & 1)) t--; return u * 13 + t; }
+  if (tr < 4 && !mate && H[o + tr]) { const q = H[o + tr], hi = suitOf(w.c) === tr ? q >> rank(w.c) + 1 << rank(w.c) + 1 : q; if (hi) return tr * 13 + lowb(hi); }
+  let b = -1, B = 1e9; for (let x = 0; x < 4; x++) { const q = H[o + x]; if (!q) continue; let n = 0; for (let y = q; y; y &= y - 1) n++; const v = lowb(q) + (x === tr ? 20 : 0) - n * 0.6 + (n > 1 && hib(q) > 10 ? 2 : 0); if (v < B) { B = v; b = x * 13 + lowb(q); } } return b;
+}
+function sim(H, T, tr, turn, left, side) { let n = 0, s = turn; T = [...T]; for (;;) { while (T.length < 4) { const c = pickQ(H, s, T, tr); if (c < 0) return n; H[s * 4 + suitOf(c)] &= ~(1 << rank(c)); T.push({ s, c }); s = (s + 1) & 3; } const w = winner(T, tr); if ((w & 1) === side) n++; T = []; s = w; if (--left <= 0) return n; } }
+// 剩最後幾張：把所有打法算到底（雙明手）
+function dd(H, T, tr, s, side, al, be, tt) {
+  if (T.length === 4) { const w = winner(T, tr), g = (w & 1) === side ? 1 : 0; return g + dd(H, [], tr, w, side, al - g, be - g, tt); } let k = '', left = 0; if (!T.length) { for (let i = 0; i < 16; i++) left += H[i] ? 1 : 0; if (!left) return 0; k = H.join() + s; const e = tt.get(k); if (e && (e[1] === 0 || (e[1] > 0 && e[0] >= be) || (e[1] < 0 && e[0] <= al))) return e[0]; }
+  const o = s * 4, mx = (s & 1) === side, u = T.length ? suitOf(T[0].c) : -1; let b = mx ? -1 : 99; const a0 = al, b0 = be;
+  for (let x = 0; x < 4; x++) { if (u >= 0 && H[o + u] && x !== u) continue; const own = H[o + x], all = H[x] | H[4 + x] | H[8 + x] | H[12 + x]; for (let m = own; m;) { const r = hib(m); m &= ~(1 << r); let hi = r + 1; while (hi < 13 && !(all >> hi & 1) && !T.some(t => t.c === x * 13 + hi)) hi++; if (hi < 13 && own >> hi & 1) continue; H[o + x] &= ~(1 << r); T.push({ s, c: x * 13 + r }); const v = dd(H, T.length === 4 ? [...T] : T, tr, (s + 1) & 3, side, al, be, tt); T.pop(); H[o + x] |= 1 << r; if (mx) { if (v > b) b = v; if (b > al) al = b; } else { if (v < b) b = v; if (b < be) be = b; } if (al >= be) { if (k) tt.set(k, [b, mx ? 1 : -1]); return b; } } }
+  if (k) tt.set(k, [b, b <= a0 ? -1 : b >= b0 ? 1 : 0]); return b;
+}
+/** 局面（只含這個人該知道的）：seat 出牌的位子、hands 看得到的手牌（看不到＝null）、cnt 每人剩幾張、voids[座位][花色]、min/max 每人點數範圍、len 長度、gone 已出的牌 */
+export function decide({ seat, hands, cnt, trick, trump, voids, min, max, len, gone, level = 'normal', ms = 450 }) {
+  const mine = follow(hands[seat], trick); if (mine.length < 2) return mine[0]; const seen = new Set([...gone, ...trick.map(t => t.c), ...hands.flatMap(h => h || [])]), rest = [], sorted = [...mine].sort((a, b) => a - b); for (let c = 0; c < 52; c++) if (!seen.has(c)) rest.push(c);
+  const C = sorted.filter((c, i) => { const d = sorted[i + 1]; if (d == null || suitOf(d) !== suitOf(c)) return true; for (let x = c + 1; x < d; x++) if (rest.includes(x) || hands.some((h, s) => h && s !== seat && h.includes(x)) || trick.some(t => t.c === x)) return true; return false; }).map(c => { let l = c; while (sorted.includes(l - 1) && suitOf(l - 1) === suitOf(c)) l--; return l; }); // 相連的牌效果一樣，只算一張
+  const tot = C.map(() => 0), hid = [0, 1, 2, 3].filter(s => !hands[s]), side = seat & 1, end = Date.now() + ms, left = hands[seat].length, N = level === 'easy' ? 3 : level === 'normal' ? 40 : 160, exact = left <= (level === 'hard' ? 5 : 4) && level !== 'easy'; let n = 0;
+  for (let k = 0; k < N && (Date.now() < end || n < 3); k++) {
+    let H = null, bad = 1e9; for (let q = 0; q < (level === 'hard' ? 8 : 4) && bad > 0; q++) { const D = deal(rest, hid, cnt, voids); if (!D) continue; let e = 0; hid.forEach((s, i) => { const p = hcp(D[i]), l = lens(D[i]), used = 13 - cnt[s]; if (p < min[s] - used * 0.9) e += min[s] - used * 0.9 - p; if (p > max[s]) e += p - max[s]; for (let u = 0; u < 4; u++) if (l[u] < len[s][u] - used) e += 1.5 * (len[s][u] - used - l[u]); }); if (e < bad) { bad = e; H = D; } } if (!H) continue;
+    const base = new Int32Array(16); [0, 1, 2, 3].forEach(s => (hands[s] || H[hid.indexOf(s)]).forEach(c => { base[s * 4 + suitOf(c)] |= 1 << rank(c); })); const tt = new Map();
+    C.forEach((c, i) => { const h = base.slice(); h[seat * 4 + suitOf(c)] &= ~(1 << rank(c)); const T = [...trick, { s: seat, c }]; tot[i] += exact ? dd(h, T, trump, (seat + 1) & 3, side, -1, 99, tt) : (sim(h.slice(), T, trump, (seat + 1) & 3, left, side) + sim(h, T, trump, (seat + 1) & 3, left, side)) / 2; }); n++;
+  }
+  const lead = !trick.length && !gone.length, bonus = c => { const u = suitOf(c), r = rank(c), own = hands[seat].filter(x => suitOf(x) === u).map(rank); let b = -r * 0.004; if (lead) { b += len[(seat + 2) & 3][u] >= 4 ? 0.5 : 0; if (r >= 8 && own.includes(r + 1)) b += 0.35; if (own.includes(12) && !own.includes(11) && trump < 4 && u !== trump) b -= 0.4; if (trump === 4) b += own.length * 0.08; else if (own.length === 1 && u !== trump) b += 0.15; } return b; };
+  let b = 0, B = -1e9; C.forEach((c, i) => { const v = tot[i] / Math.max(1, n) + bonus(c) + (level === 'easy' ? Math.random() * 0.8 : 0); if (v > B) { B = v; b = c; } }); decide.n = n; return b;
+}
+function deal(rest, hid, cnt, voids) { const D = hid.map(() => []), need = hid.map(s => cnt[s]), R = [...rest]; for (let i = R.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [R[i], R[j]] = [R[j], R[i]]; } const ok = c => hid.map((s, i) => i).filter(i => !voids[hid[i]][suitOf(c)]); R.sort((a, b) => ok(a).length - ok(b).length); for (const c of R) { const O = ok(c).filter(i => D[i].length < need[i]); if (!O.length) return null; let t = O.reduce((a, i) => a + need[i] - D[i].length, 0) * Math.random(), p = O[0]; for (const i of O) { t -= need[i] - D[i].length; if (t <= 0) { p = i; break; } } D[p].push(c); } return D; }
