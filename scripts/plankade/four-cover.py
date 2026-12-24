@@ -1,4 +1,4 @@
-# 四子連線的首頁大圖與大廳封面：用 four-art.mjs 算好的圖拼起來。python3 scripts/plankade/four-cover.py
+# 4子球／Four Afloat 的首頁大圖與大廳封面：用 four-art.mjs 算好的圖拼起來。python3 scripts/plankade/four-cover.py
 from PIL import Image, ImageFilter
 A = 'en/assets/four/'; SZ = dict(mackerel=(150, 64), tuna=(250, 126), tang=(190, 110), azure=(190, 110), snapper=(230, 132), shark=(600, 250), turtle=(320, 200), jelly=(170, 300))
 def cell(n, f): w, h = SZ[n]; return Image.open(A + n + '.webp').convert('RGBA').crop((f % 4 * w, f // 4 * h, f % 4 * w + w, f // 4 * h + h))

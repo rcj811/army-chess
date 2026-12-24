@@ -186,7 +186,7 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 
 ## Plankade 英文站（en/）
 
-`https://plankade.web.app`，給國外玩家的大廳，先放 Hue Hustle（變色大戰）、Night Market Bingo（夜市賓果）、Block Turf（方塊領地）。另有七款直接用英文寫的：Driftwood Chess（西洋棋）、Foghorn Fleet（海戰棋）、Dockside Dice（骰子，1～6 人）、Lantern Bridge（橋牌，電腦補位）、Four Afloat（四子連線，可打電腦）、Sketch Shanty（你畫我猜，2～8 人）、Word Smugglers（猜詞間諜，4～10 人），在 `en/games/`。前三款的程式跟中文站共用，**建置時**自動換成英文，中文站不受影響。
+`https://plankade.web.app`，給國外玩家的大廳，先放 Hue Hustle（變色大戰）、Night Market Bingo（夜市賓果）、Block Turf（方塊領地）。另有七款直接用英文寫的：Driftwood Chess（西洋棋）、Foghorn Fleet（海戰棋）、Dockside Dice（骰子，1～6 人）、Lantern Bridge（橋牌，電腦補位）、Four Afloat（4子球，可打電腦）、Sketch Shanty（你畫我猜，2～8 人）、Word Smugglers（猜詞間諜，4～10 人），在 `en/games/`。前三款的程式跟中文站共用，**建置時**自動換成英文，中文站不受影響。
 
 - 建置：`node en/build.mjs` → `dist-en/`；測試：`node en/test/games.test.mjs`（規則）、`node en/test/site.test.mjs`（開分頁實際連線玩）、`node en/test/net.test.mjs [遊戲]`（斷線、卡死、換房主、回房續玩；`en/test/fakefire.mjs` 是會照資料庫規則運作的假 Firebase）
 - 翻譯在 `en/dict.json`；中文版改了字、這裡沒翻到，英文站的建置會失敗並列出漏了哪幾句（不影響中文站部署）
@@ -211,3 +211,12 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 玩法：10×10 海面各藏五艘船，輪流投彈；一人一發／命中再打／幾艘打幾發；對電腦（簡單／普通／困難）或線上房間（房號＋密碼、邀請連結）
 - 檔案：`fleet/src/main.js` 中文畫面、`fleet/src/kit.js` 首頁與房間、`fleet/public/style.css` 中文字型與微調
 - 規則、電腦、海面、爆炸特效、圖片直接用 `en/games/fleet`、`en/assets/fleet` 那一份：改那裡兩邊都會變
+
+## 4子球（/four/）
+
+英文站 Four Afloat 的中文版：網址 `rcj-boardgame-club.web.app/four/`。
+
+- 玩法：七條水道、六層深，浮球往上浮，先連成四顆的贏；對電腦（簡單／普通／困難）或線上房間（房號＋密碼、邀請連結、可設每步限時）
+- 檔案：`four/src/main.js` 中文畫面；首頁與房間用 `fleet/src/kit.js`（和海戰棋共用）
+- 規則、電腦、海底動畫、圖片直接用 `en/games/four`、`en/assets/four` 那一份：改那裡兩邊都會變
+- 魚、珊瑚、沉船模型：WebGL Aquarium（Google，BSD-3），聲明在 `four/LICENSE-aquarium.txt`

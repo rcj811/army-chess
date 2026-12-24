@@ -1,4 +1,4 @@
-// 海戰棋的外框（中文站版，改自 en/games/kit/kit.js）：首頁、開房、等人、連線狀態、結束畫面
+// 海戰棋、4子球共用的外框（中文站版，改自 en/games/kit/kit.js）：首頁、開房、等人、連線狀態、結束畫面
 // 和英文站不同：要從大廳登入進來、暱稱用大廳設定的、房間有密碼、每次輪到你都提醒、每局結束可分享戰績
 import { makeRoom, makeHost } from '../../en/games/kit/host.js';
 import { MjRoom } from '../../mahjong/src/room.js';
@@ -36,7 +36,7 @@ export function mount(G) {
   function home() {
     stopGame(); document.body.className = 'home'; const last = store.get('last', null);
     $('app').innerHTML = `<main class="hm"><header><a class="lnk" href="../">${icon('back')}回桌遊俱樂部</a><h1>${G.title}</h1><p>${G.tag}</p>${G.art || ''}</header>
-      <div class="col"><section class="box"><h2>${G.solo.title}</h2><p>${esc(nick)}艦長，選好對手就能出海。</p><div id="so"></div><button class="btn" id="sg" type="button">${G.solo.go}</button></section>
+      <div class="col"><section class="box"><h2>${G.solo.title}</h2><p>${G.hi ? G.hi(esc(nick)) : `${esc(nick)}艦長，選好對手就能出海。`}</p><div id="so"></div><button class="btn" id="sg" type="button">${G.solo.go}</button></section>
       <section class="box"><h2>跟朋友對戰</h2><p>${G.friends}</p><label class="f">房間密碼（4～12 字）<input id="pw" maxlength="12" value="${esc(pw)}" autocomplete="off" spellcheck="false"></label><button class="btn alt" id="mk" type="button">開一間房</button>${last ? `<button class="btn alt" id="bk" type="button">回到房間 ${esc(last.code)}</button>` : ''}
         <form id="jf" class="join"><input id="cd" inputmode="numeric" maxlength="6" placeholder="6 位數房號" aria-label="房號"><input id="cp2" maxlength="12" placeholder="密碼" aria-label="密碼" autocomplete="off"><button class="btn alt" type="submit">加入</button></form></section>
       <section class="box"><h2>怎麼玩</h2><ol class="how">${G.how.map(x => `<li>${x}</li>`).join('')}</ol></section></div></main><p class="ver"><a class="lnk" href="https://portaly.cc/rcj811/support" target="_blank" rel="noopener">${icon('heart')}贊助支持</a><br>${esc(VERSION)}</p>`;
@@ -78,7 +78,7 @@ export function mount(G) {
     const html = `<main class="lb"><section class="box code"><div><span>房號</span><b class="cd">${esc(r.code)}</b><span>密碼 ${esc(pw)}</span></div><div class="bts"><button class="btn" id="cp" type="button">${icon('copy')}複製邀請連結</button>${navigator.share ? `<button class="btn alt" id="sh" type="button">${icon('share')}傳給朋友</button>` : ''}</div></section>
       <section class="box"><h2>房裡有 ${ms.length} 人</h2><ul class="ppl">${ms.map(m => `<li><i style="--h:${hue(m.uid)}">${esc([...m.name][0] || '?')}</i><b>${esc(m.name)}${m.uid === r.uid ? '（你）' : ''}</b>${G.badge ? G.badge(m, c) : ''}<small>${m.uid === r.meta.hostUid ? '房主' : ''}</small>${h && m.uid !== r.uid ? `<button class="kick" data-kick="${esc(m.uid)}" type="button" aria-label="請 ${esc(m.name)} 離開">${icon('x')}</button>` : ''}</li>`).join('')}</ul>${G.lobby ? G.lobby(ms.find(m => m.uid === r.uid) || {}, ms, c) : ''}</section>
       <section class="box"><h2>${h ? '這局怎麼打' : '這局的設定'}</h2>${G.options.map(o => (h ? seg(o.k, o.opts, c[o.k], o.label) : `<div class="row"><span>${o.label}</span><b>${(o.opts.find(x => x[0] === c[o.k]) || ['', '—'])[1]}</b></div>`)).join('')}
-        ${wait ? '<p class="wait">對戰進行中，馬上帶你進去…</p>' : h ? `<button class="btn big" id="st" type="button" ${why ? 'disabled' : ''}>${why || (ms.length < 2 ? '先跟電腦開打' : '開戰')}</button>` : '<p class="wait">等房主按「開戰」…</p>'}<button class="btn alt" id="lv" type="button">離開房間</button></section></main>`;
+        ${wait ? '<p class="wait">對戰進行中，馬上帶你進去…</p>' : h ? `<button class="btn big" id="st" type="button" ${why ? 'disabled' : ''}>${why || (ms.length < 2 ? '先跟電腦開打' : G.goText || '開戰')}</button>` : `<p class="wait">等房主按「${G.goText || '開戰'}」…</p>`}<button class="btn alt" id="lv" type="button">離開房間</button></section></main>`;
     if (html === lobbyKey && $('lv')) return; lobbyKey = html; $('app').innerHTML = html;
     $('cp').onclick = () => shareLink(false); if ($('sh')) $('sh').onclick = () => shareLink(true); $('lv').onclick = leave;
     if (h) bind($('app'), (k, v) => { if (!G.options.some(o => o.k === k)) return; cfg[k] = v; store.set('cfg', cfg); r.setCfg({ ...r.meta.cfg, [k]: v }).catch(e => toast(err(e))); });
@@ -99,7 +99,7 @@ export function mount(G) {
       $('app').innerHTML = `<header id="bar"><button class="ic" id="mn" type="button" aria-label="選單">${icon('menu')}</button><div id="info"></div><div id="clock" hidden></div><button class="ic" id="sd" type="button" aria-label="音效"></button></header><div id="away" role="status" hidden></div><div id="stage"></div>`;
       const s = () => { $('sd').innerHTML = icon(A.set.on ? 'on' : 'off'); $('sd').setAttribute('aria-pressed', A.set.on); }; s(); $('sd').onclick = () => { A.set.on = !A.set.on; store.set('snd', A.set.on); A.init(); s(); }; $('mn').onclick = menu; G.open(ctx);
     }
-    if (fresh) { if (v.phase === 'place') club.start({ mode: r ? 'online' : 'ai', level: r ? undefined : v.cfg.level, np: 2 }); $('over').hidden = true; $('over').innerHTML = ''; }
+    if (fresh) { if (v.phase === 'place' || (v.phase === 'play' && v.moves && v.moves.length < 2)) club.start({ mode: r ? 'online' : 'ai', level: r ? undefined : v.cfg.level, np: 2 }); $('over').hidden = true; $('over').innerHTML = ''; }
     const aw = v.phase === 'over' ? [] : v.seats.filter((s, i) => s.off && !s.kicked && !s.ai && i !== v.you), nm = L => L.map(s => esc(s.name)).join('、'), gn = aw.filter(s => s.gone), wt = aw.filter(s => !s.gone); $('away').hidden = !aw.length;
     $('away').innerHTML = [wt.length ? `${nm(wt)} 斷線了，先幫他留著位子。` : '', gn.length ? `${nm(gn)} 還沒回來，先由電腦代打。` : ''].filter(Boolean).join('');
     $('info').innerHTML = G.info(v, ctx); G.paint(v, prev, ctx);

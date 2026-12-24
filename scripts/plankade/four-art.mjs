@@ -1,4 +1,4 @@
-// 四子連線的海底、魚、浮球：node scripts/plankade/four-art.mjs <WebGLSamples 的資料夾> [只看模型]
+// 4子球／Four Afloat 的海底、魚、浮球：node scripts/plankade/four-art.mjs <WebGLSamples 的資料夾> [只看模型]
 // 魚、珊瑚、礁石、沉船的模型來自 Google 的 WebGL Aquarium（BSD-3，聲明在 en/assets/four/LICENSE-aquarium.txt）；浮球自己建模
 import * as es from 'esbuild'; import { chromium } from 'playwright-core'; import { writeFileSync, readFileSync, mkdirSync, copyFileSync } from 'fs'; import { execFileSync } from 'child_process';
 const A = process.argv[2] + '/aquarium/assets/', OUT = 'en/assets/four/', LOOK = process.argv[3];
