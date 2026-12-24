@@ -184,5 +184,7 @@ let spHtml = readFileSync('dist-portal/spot/index.html', 'utf8');
 spHtml = spHtml.replace('src="app.js"', `src="${spApp}"`).replace('href="style.css"', `href="style.css?v=${sh('git hash-object spot/public/style.css').slice(0, 8) || spApp.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`);
 writeFileSync('dist-portal/spot/index.html', spHtml);
 console.log('找不同', spApp);
+// 陸軍棋也放在桌遊俱樂部網站底下（/army/），跟其他遊戲共用登入，不用再登入一次
+cpSync('dist', 'dist-portal/army', { recursive: true });
 writeFileSync('dist-portal/version.txt', VERSION + '\n');
 console.log('西瓜棋', wmApp, WM_WORKER);

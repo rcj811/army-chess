@@ -27,7 +27,7 @@ export const GAMES = [
   {
     id: 'army-chess', name: '陸軍棋', sub: '3D 戰場', icon: '🎖️',
     desc: 'Q 版士兵在戰場上布陣廝殺！暗棋裁判制或翻棋，奪下對方軍旗就贏。',
-    url: 'https://army-chess-knox.web.app/', img: 'img/army-chess.webp', color: '#c8322b',
+    url: 'army/', img: 'img/army-chess.webp', color: '#c8322b',
     cat: ['strategy'], players: '2 人', time: '15～40 分', modes: ['電腦對手', '線上房間', '暗棋', '翻棋'],
     badge: '新遊戲', added: '2026-12-08',
   },
