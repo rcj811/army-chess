@@ -2,14 +2,14 @@
 // 台灣常見玩法：4 人各 13 張；點數 3 最小、2 最大；花色 ♣ < ♦ < ♥ < ♠。
 // 拿到梅花 3 的人先出，第一手一定要含梅花 3。之後輪流出「同樣張數、更大」的牌，或「不要（過）」；
 // 其他 3 家都不要，最後出牌的人重新自由出。最先出完的人贏，其他人照剩下的張數扣分。
-// 牌型：單張、對子、五張牌（順子 < 葫蘆 < 鐵支 < 同花順）。鐵支、同花順還可以壓單張和對子。
-// 台灣玩法不算「同花」、三條不能單獨出；房間可以打開「同花算牌型」（順子 < 同花 < 葫蘆…）。
+// 牌型：單張、對子、五張牌（順子、葫蘆、鐵支、同花順）。跟牌要同牌型：順子只能壓順子、葫蘆只能壓葫蘆；
+// 只有鐵支和同花順可以壓任何牌（同花順 > 鐵支）。
+// 台灣玩法不算「同花」、三條不能單獨出；房間可以打開「同花算牌型」（同花也只能壓同花）。
 import { R, S, RANKS, SUITS, counts, consecutive, choose, shuffle, sortHand } from '../../shared/climb/cards.js';
 
 export const N = 4, HAND = 13, FIRST = 0; // 梅花 3 = 點數序 0、花色序 0
 export const DEFAULT_CFG = { timer: 20, level: 'normal', flush: false };
 export const TYPE_NAME = { single: '單張', pair: '對子', straight: '順子', flush: '同花', full: '葫蘆', four: '鐵支', sf: '同花順' };
-const FIVE = { straight: 1, flush: 2, full: 3, four: 4, sf: 5 };
 // 順子的大小（台灣常見）：34567 最小 … 10JQKA，再來 A2345，2 3456 最大；J Q K A 2 不算順子
 const SEQS = [...Array(8).keys()].map(i => [i, i + 1, i + 2, i + 3, i + 4]).concat([[0, 1, 2, 11, 12], [0, 1, 2, 3, 12]]);
 const seqKey = rs => SEQS.findIndex(q => q.join() === rs.join());
@@ -33,9 +33,8 @@ export const isBomb = c => !!c && (c.t === 'four' || c.t === 'sf');
 /** a 能不能壓過 b（b 是 null 表示自由出） */
 export function beats(a, b) {
   if (!a) return false; if (!b) return true;
-  if (b.n < 5) return (a.t === b.t && a.key > b.key) || isBomb(a);
-  if (a.n !== 5) return false;
-  return FIVE[a.t] !== FIVE[b.t] ? FIVE[a.t] > FIVE[b.t] : a.key > b.key;
+  if (a.t === b.t) return a.key > b.key;
+  return a.t === 'sf' || (a.t === 'four' && b.t !== 'sf'); // 不同牌型：只有鐵支、同花順能壓
 }
 /** 所有能出的牌（提示和電腦用）：單張、對子、五張牌型，篩掉壓不過的、第一手沒含梅花 3 的 */
 export function moves(hand, last, mustFirst = false, flushOk = false) {
@@ -74,6 +73,7 @@ export function whyNot(st, s, ks) {
   if (!c) return ks.length === 3 || ks.length === 4 ? '大老二只能出 1、2 或 5 張' : ks.length > 5 ? '最多出 5 張' : '這幾張不是合法的牌型';
   if (st.opening && !ks.includes(FIRST)) return '第一手一定要含梅花 3';
   const l = st.last && st.last.c;
+  if (l && !beats(c, l) && l.n === 5 && c.n === 5 && c.t !== l.t) return isBomb(l) ? `${TYPE_NAME[c.t]}壓不過${TYPE_NAME[l.t]}` : `${TYPE_NAME[c.t]}不能壓${TYPE_NAME[l.t]}：要出更大的${TYPE_NAME[l.t]}，或鐵支、同花順`;
   if (l && !beats(c, l)) return l.n !== c.n && !isBomb(c) ? `要出 ${l.n} 張（${TYPE_NAME[l.t]}）` : `壓不過上家的${TYPE_NAME[l.t]}`;
   return '';
 }

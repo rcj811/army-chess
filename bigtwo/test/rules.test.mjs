@@ -11,9 +11,10 @@ t('三張、四張不能單獨出（台灣玩法）', () => { assert(!C('7♣ 7�
 t('順子大小：34567 最小、10JQKA、A2345、23456 最大', () => {
   const a = C('3♣ 4♦ 5♥ 6♠ 7♣'), b = C('10♣ J♦ Q♥ K♠ A♣'), c = C('A♣ 2♦ 3♥ 4♠ 5♣'), d = C('2♣ 3♦ 4♥ 5♠ 6♣');
   assert([a, b, c, d].every(x => x.t === 'straight')); assert(beats(b, a) && beats(c, b) && beats(d, c)); assert(!C('J♣ Q♦ K♥ A♠ 2♣'), 'JQKA2 不算順子'); });
-t('同花預設不算；打開「同花算牌型」才算，介於順子和葫蘆之間', () => { assert(!C('3♥ 6♥ 9♥ J♥ K♥')); const f = C('3♥ 6♥ 9♥ J♥ K♥', true); assert(f.t === 'flush'); assert(beats(f, C('10♣ J♦ Q♥ K♠ A♣'))); assert(beats(C('4♣ 4♦ 4♥ 9♠ 9♣', true), f)); });
+t('同花預設不算；打開「同花算牌型」才算，而且只能壓同花', () => { assert(!C('3♥ 6♥ 9♥ J♥ K♥')); const f = C('3♥ 6♥ 9♥ J♥ K♥', true); assert(f.t === 'flush'); assert(!beats(f, C('10♣ J♦ Q♥ K♠ A♣'))); assert(beats(C('3♠ 6♠ 9♠ J♠ K♠', true), f)); assert(!beats(C('4♣ 4♦ 4♥ 9♠ 9♣', true), f)); });
 t('葫蘆比三張、鐵支比四張', () => { assert(beats(C('9♣ 9♦ 9♥ 3♠ 3♣'), C('8♣ 8♦ 8♥ A♠ A♣'))); assert(beats(C('5♣ 5♦ 5♥ 5♠ 3♣'), C('4♣ 4♦ 4♥ 4♠ 2♣'))); });
-t('牌型大小：順子 < 葫蘆 < 鐵支 < 同花順', () => { const s = C('9♣ 10♦ J♥ Q♠ K♣'), f = C('3♣ 3♦ 3♥ 4♠ 4♣'), q = C('3♣ 3♦ 3♥ 3♠ 4♣'), sf = C('3♦ 4♦ 5♦ 6♦ 7♦'); assert(sf.t === 'sf'); assert(beats(f, s) && beats(q, f) && beats(sf, q)); });
+t('葫蘆不能壓順子、順子不能壓葫蘆；鐵支、同花順可以壓任何五張，同花順 > 鐵支', () => { const s = C('9♣ 10♦ J♥ Q♠ K♣'), f = C('3♣ 3♦ 3♥ 4♠ 4♣'), q = C('3♣ 3♦ 3♥ 3♠ 4♣'), sf = C('3♦ 4♦ 5♦ 6♦ 7♦'); assert(sf.t === 'sf'); assert(!beats(f, s) && !beats(s, f)); assert([s, f].every(x => beats(q, x) && beats(sf, x))); assert(beats(sf, q) && !beats(q, sf) && !beats(f, q) && !beats(s, sf));
+  const st = newMatch({}, [0, 1, 2, 3].map(i => ({ name: 'P' + i })), () => 0.3); st.opening = false; st.turn = 1; st.last = { s: 0, ks: [], c: s }; const ks = H('3♣ 3♦ 3♥ 4♠ 4♣'); st.hands[1] = [...ks, 50]; assert.match(whyNot(st, 1, ks), /葫蘆不能壓順子/); assert(!act(st, 1, { a: 'play', ks, step: st.step })); assert(!moves(st.hands[1], s).length); });
 t('鐵支、同花順可以壓單張和對子；葫蘆不行', () => { assert(beats(C('3♣ 3♦ 3♥ 3♠ 4♣'), C('2♠'))); assert(beats(C('3♦ 4♦ 5♦ 6♦ 7♦'), C('2♥ 2♠'))); assert(!beats(C('9♣ 9♦ 9♥ 3♠ 3♣'), C('4♠'))); assert(!beats(C('2♠'), C('3♣ 3♦ 3♥ 3♠ 4♣'))); });
 t('張數不同不能壓（單張不能壓對子）', () => { assert(!beats(C('2♠'), C('3♣ 3♦'))); assert(!beats(C('2♥ 2♠'), C('3♣ 4♦ 5♥ 6♠ 7♣'))); });
 // 牌局流程（固定手牌）
