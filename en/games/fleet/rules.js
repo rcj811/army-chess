@@ -1,5 +1,5 @@
 // Foghorn Fleet：10×10 海面，各藏五艘船。對手的船位只留在主持人這邊
-export const S = 10, SHIPS = [['Ferry', 5], ['Freighter', 4], ['Trawler', 3], ['Tugboat', 3], ['Skiff', 2]];
+export const S = 10, SHIPS = [['Carrier', 5], ['Cruiser', 4], ['Destroyer', 3], ['Submarine', 3], ['Patrol boat', 2]];
 export const cells = (k, i, v) => { const n = SHIPS[k][1], r = Math.floor(i / S), c = i % S; if (!Number.isInteger(i) || i < 0 || i >= S * S || (v ? r + n > S : c + n > S)) return null; return Array.from({ length: n }, (_, j) => i + j * (v ? S : 1)); };
 /** 佈陣合不合法：L＝[[起點, 直的嗎], …] 五艘 */
 export function valid(L) { if (!Array.isArray(L) || L.length !== SHIPS.length) return false; const u = new Set(); for (let k = 0; k < L.length; k++) { const c = Array.isArray(L[k]) && cells(k, L[k][0], !!L[k][1]); if (!c) return false; for (const x of c) { if (u.has(x)) return false; u.add(x); } } return true; }

@@ -44,7 +44,7 @@ await game('blocks', { worker: true }); await game('wild'); await game('bingo');
 // 直接用英文寫的遊戲：en/games/<代號>/{main.js,style.css}，共用 en/games/kit
 const NEW = {
   chess: ['Driftwood Chess: Free Online Chess', 'Play chess with a friend by sharing one link, or take on a bot at three levels. Free, no sign-up, no ratings.'],
-  fleet: ['Foghorn Fleet: Sea Battle Online', 'Hide five boats in the fog and sink your rival first. Play a friend with one link or battle a bot. Free, no sign-up.'],
+  fleet: ['Foghorn Fleet: Sea Battle Online', 'Hide five warships and sink your rival first. Play a friend with one link or battle a bot. Free, no sign-up.'],
   dice: ['Dockside Dice: Free Five-Dice Game', 'Five dice, three rolls and thirteen lines to fill. Play solo, with bots or with up to 6 friends. Free, no sign-up.'],
   bridge: ['Lantern Bridge: Free Contract Bridge', 'Contract bridge for 1 to 4 players. Bots take the empty seats and can explain every bid. Free, no sign-up.'],
   four: ['Four Afloat: Online Four in a Row', 'Let your buoys float up and line up four to win. Play a friend with one link or take on a bot. Free, no sign-up.'],
