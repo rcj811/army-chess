@@ -172,6 +172,17 @@ for (const [g, name] of [['bigtwo', '大老二'], ['doudizhu', '鬥地主']]) {
     .replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
   console.log(name, app);
 }
+// 五子棋 /gomoku/
+{
+  cpSync('gomoku/public', 'dist-portal/gomoku', { recursive: true });
+  const opt = { bundle: true, format: 'esm', outdir: 'dist-portal/gomoku', minify: true, target: ['es2020'], legalComments: 'none', metafile: true };
+  const find = (r, re) => Object.keys(r.metafile.outputs).find(f => re.test(f)).replace('dist-portal/gomoku/', '');
+  const worker = find(await esbuild.build({ ...opt, entryPoints: { aiworker: 'gomoku/src/aiworker.js' }, entryNames: 'chunks/[name]-[hash]' }), /aiworker-[A-Z0-9]+\.js$/);
+  const app = find(await esbuild.build({ ...opt, define: { __VERSION__: JSON.stringify(VERSION), __AIWORKER__: JSON.stringify(worker) }, entryPoints: { app: 'gomoku/src/main.js' }, splitting: true, chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]' }), /gomoku\/app-[A-Z0-9]+\.js$/);
+  writeFileSync('dist-portal/gomoku/index.html', readFileSync('dist-portal/gomoku/index.html', 'utf8').replace('src="app.js"', `src="${app}"`)
+    .replace('href="style.css"', `href="style.css?v=${sh('git hash-object gomoku/public/style.css').slice(0, 8) || app.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
+  console.log('五子棋', app, worker);
+}
 // 找不同 /spot/
 cpSync('spot/public', 'dist-portal/spot', { recursive: true });
 const sp = await esbuild.build({

@@ -58,6 +58,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
  *   game, title, version,
  *   sides: [{ c, name, color }, { c, name, color }]   // 第一個是先手
  *   newGame(gid), play(g, from, to), replay(moves, gid), other(c),   // gid：這局的編號（暗棋拿來當洗牌種子）
+ *   opts: [{ key, label, vals: [[值, 名稱], …] }]     // 可省略：開房選項（例如五子棋規則），newGame(gid, opt)、replay(moves, gid, opt) 會收到
  *   getNick(), setNick(n),
  *   onState(st, myColor)   // 收到最新局面（雙方都會收到，包含自己剛走的）
  *   onLeave()              // 離開房間
@@ -104,6 +105,11 @@ export function createOnline(o) {
   }
   function show(html) { wrap.innerHTML = `<div class="olc">${html}</div>`; wrap.hidden = false; pill.hidden = true; }
   function hide() { wrap.hidden = true; screen = null; drawPill(); }
+  // 開房選項（遊戲有給 opts 才會出現）
+  const optOf = (st, d) => (st && d.vals.some(v => v[0] === st[d.key]) ? st[d.key] : d.vals[0][0]);
+  const optSegs = st => (o.opts || []).map(d => `<label>${d.label}</label><div class="seg">${d.vals.map(([v, l]) => `<button data-ok="${d.key}" data-ov="${v}" class="${optOf(st, d) === v ? 'on' : ''}">${l}</button>`).join('')}</div>`).join('');
+  const optText = st => (o.opts || []).map(d => `<label>${d.label}</label><div class="sm" style="text-align:left">${d.vals.find(v => v[0] === optOf(st, d))[1]}</div>`).join('');
+  const optPick = st => Object.fromEntries((o.opts || []).map(d => [d.key, optOf(st, d)]));
   const $ = id => wrap.querySelector('#' + id);
   const err = msg => { const e = $('olErr'); if (e) e.textContent = msg; };
   const busy = (id, on, text) => { const b = $(id); if (b) { b.disabled = on; if (text) b.textContent = text; } };
@@ -155,16 +161,18 @@ export function createOnline(o) {
   // ---------- 畫面：建立 / 加入 ----------
   function createScreen() {
     screen = 'create';
-    let side = store.get('side', 'rand');
+    let side = store.get('side', 'rand'), opt = optPick(store.get('opt', null));
     const draw = () => {
       show(`<h2>🏠 建立房間</h2>
         <label for="olPw">房間密碼（4～12 字，朋友要輸入才能進來）</label><input id="olPw" maxlength="12" value="${esc(pw)}" placeholder="例如 1234">
         <label>你要下哪一方</label>
         <div class="seg">${[['first', `${o.sides[0].name}（先手）`], ['second', `${o.sides[1].name}（後手）`], ['rand', '隨機']].map(([v, l]) => `<button data-s="${v}" class="${side === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        ${optSegs(opt)}
         <button class="p" id="olGo">建立房間</button>
         <div class="err" id="olErr"></div>
         <button class="g" id="olBk">返回</button>`);
       wrap.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { pw = $('olPw').value; side = b.dataset.s; store.set('side', side); draw(); }; });
+      wrap.querySelectorAll('[data-ok]').forEach(b => { b.onclick = () => { pw = $('olPw').value; opt = { ...opt, [b.dataset.ok]: b.dataset.ov }; store.set('opt', opt); draw(); }; });
       $('olBk').onclick = () => open();
       $('olGo').onclick = async () => {
         pw = $('olPw').value.trim();
@@ -173,7 +181,7 @@ export function createOnline(o) {
         try {
           if (!(await ensureLogin())) { busy('olGo', false, '建立房間'); return open(); }
           const tt = await transport(); Room.cleanup(tt);
-          const r = await Room.create(tt, o.getNick(), pw, { game: o.game, side }, [{ type: 'human' }, { type: 'open' }]);
+          const r = await Room.create(tt, o.getNick(), pw, { game: o.game, side, ...opt }, [{ type: 'human' }, { type: 'open' }]);
           enterRoom(r);
         } catch (e) { console.error(e); err('建立失敗：' + (e.message || e)); busy('olGo', false, '建立房間'); }
       };
@@ -270,12 +278,14 @@ export function createOnline(o) {
       <div class="seat"><i style="background:#8fb3d9"></i><b>${guest ? esc(guest.name) + (guest.uid === r.uid ? '・你' : '') : '<span class="sm">等朋友加入…</span>'}</b>${guest ? `<span class="dot ${guestOn ? '' : 'off'}"></span>` : ''}</div>
       <label>房主下哪一方</label>
       ${host ? `<div class="seg">${Object.entries(sideTxt).map(([v, l]) => `<button data-s="${v}" class="${side === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : `<div class="sm" style="text-align:left">${sideTxt[side]}</div>`}
+      ${host ? optSegs(r.meta.settings) : optText(r.meta.settings)}
       ${host && r.meta.status === 'playing' ? '<div class="sm" style="margin-top:12px">對局載入中…</div>' : host ? `<button class="p" id="olStart" ${guest && guestOn ? '' : 'disabled'}>${guest ? (guestOn ? '▶ 開始對戰' : '朋友斷線中…') : '等朋友加入才能開始'}</button>` : (r.meta.status === 'playing' && !r.seats.some(x => x.uid === r.uid) ? '<div class="err" style="margin-top:12px">這間房正在對戰中，兩個座位都有人了，請按「離開房間」</div>' : '<div class="sm" style="margin-top:12px">等房主按「開始對戰」…</div>')}
       <div class="err" id="olErr"></div>
       <button class="g" id="olLeave">離開房間</button>`);
     $('olCopy').onclick = () => shareInvite(false);
     if ($('olShare')) $('olShare').onclick = () => shareInvite(true);
     wrap.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => r.setSettings({ ...r.meta.settings, side: b.dataset.s }); });
+    wrap.querySelectorAll('[data-ok]').forEach(b => { b.onclick = () => r.setSettings({ ...r.meta.settings, [b.dataset.ok]: b.dataset.ov }); });
     if ($('olStart')) $('olStart').onclick = () => hostStart();
     $('olLeave').onclick = () => leave();
   }
@@ -339,22 +349,22 @@ export function createOnline(o) {
     const side = (r.meta.settings && r.meta.settings.side) || 'rand';
     const hostFirst = side === 'first' ? true : side === 'second' ? false : Math.random() < 0.5;
     const [a, b] = [o.sides[0].c, o.sides[1].c];
-    full = { gid: Date.now(), colors: { [r.uid]: hostFirst ? a : b, [guest.uid]: hostFirst ? b : a }, names: { [hostFirst ? a : b]: r.name, [hostFirst ? b : a]: guest.name }, moves: [], over: null, seq: 0 };
-    hg = o.newGame(full.gid);
+    full = { gid: Date.now(), colors: { [r.uid]: hostFirst ? a : b, [guest.uid]: hostFirst ? b : a }, names: { [hostFirst ? a : b]: r.name, [hostFirst ? b : a]: guest.name }, moves: [], over: null, seq: 0, ...(o.opts ? { opt: optPick(r.meta.settings) } : {}) };
+    hg = o.newGame(full.gid, full.opt);
     try { await write(); await r.setStatus('playing'); r.markOver(false); flushEarly(); }
     catch (e) { console.error(e); full = null; hg = null; busy('olStart', false, '▶ 開始對戰'); err('開始失敗：' + (e.code || e.message || e) + '，請再按一次'); }
   }
   function flushEarly() { const q = early; early = []; for (const [u, a] of q) handle(u, a); }
   async function resumeHost() {
     const s = await room.readHostState();
-    if (s && s.gid) { full = s; hg = o.replay((s.moves || []).map(([from, to]) => ({ from, to })), s.gid); await write(); flushEarly(); }
+    if (s && s.gid) { full = s; hg = o.replay((s.moves || []).map(([from, to]) => ({ from, to })), s.gid, s.opt); await write(); flushEarly(); }
     else { early = []; await room.setStatus('lobby'); }
   }
   function rematchHost() {
     const c = {}; for (const [u, v] of Object.entries(full.colors)) c[u] = o.other(v);
     const names = {}; for (const [u, v] of Object.entries(c)) names[v] = (room.members[u] && room.members[u].name) || full.names[o.other(v)] || '';
-    full = { gid: Date.now(), colors: c, names, moves: [], over: null, seq: full.seq };
-    hg = o.newGame(full.gid); room.markOver(false); return write();
+    full = { gid: Date.now(), colors: c, names, moves: [], over: null, seq: full.seq, ...(full.opt ? { opt: full.opt } : {}) };
+    hg = o.newGame(full.gid, full.opt); room.markOver(false); return write();
   }
   function handle(uid, a) {
     if (!a) return;

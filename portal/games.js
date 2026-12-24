@@ -11,6 +11,13 @@
 //   added   上架日期（YYYY-MM-DD，30 天內會自動顯示「新上架」）
 export const GAMES = [
   {
+    id: 'gomoku', name: '五子棋', sub: '榧木棋盤・黑白子', icon: '⚫',
+    desc: '厚實的榧木棋盤、蛤碁石白子配那智黑石，落子聲清脆！可選自由規則或職業禁手，四種棋力的電腦陪你練，也能開房跟朋友對弈。',
+    url: 'gomoku/', img: 'img/gomoku.webp', color: '#a8742f',
+    cat: ['strategy', 'family', 'puzzle'], players: '2 人', time: '5～20 分', modes: ['電腦對手', '線上房間', '3D 立體', '職業禁手'],
+    badge: '新遊戲', added: '2026-12-24',
+  },
+  {
     id: 'spot', name: '找不同', sub: '偵探放大鏡', icon: '🔍',
     desc: '兩張照片有 5～7 個地方不一樣，限時找出來！每局關卡都隨機產生，十種主題場景，還有放大鏡、小提示、直接告訴答案三種道具。',
     url: 'spot/', img: 'img/spot.webp', color: '#c8322b',

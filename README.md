@@ -193,3 +193,13 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 行為差異（訪客免登入、英文報號、分享到 WhatsApp／Reddit…）在 `en/patches.mjs`
 - 部署：`.github/workflows/plankade.yml`，需要 secret `FIREBASE_SERVICE_ACCOUNT_EN`（獨立的 Firebase 專案，要開 Realtime Database、Authentication 的匿名和 Google 登入）
 - 設計規格：`docs/design/PLANKADE.md`；英文配音：`scripts/wild-voice-en.py`；攤位背景：`scripts/bingo-stall/render-en.mjs`
+
+## 五子棋（/gomoku/）
+
+榧木棋盤、蛤碁石與那智黑石的 3D 五子棋：網址 `rcj-boardgame-club.web.app/gomoku/`。
+
+- 規則：自由規則（五顆以上就贏）或職業禁手（黑棋禁三三、四四、長連，禁手點標紅叉）；15×15，座標 A～O、1～15
+- 玩法：對電腦（簡單／普通／困難／大師）、線上房間（開房時選規則）、觀棋；悔棋、提示、手數、棋譜、俯瞰／斜看
+- 手機預設「落子前先確認」：點一下預覽、再點一次落子，可在設定關掉
+- 檔案：`src/rules.js` 規則與禁手、`src/ai.js` 電腦（棋型查表＋alpha-beta＋連續衝四算殺）、`src/scene.js` 3D 場景、`src/wood.js` 木紋與格線（程式繪製）
+- 參考：電腦的做法參考 GitHub lihongxun945/gobang 的教學原理（該專案沒有授權條款，沒有使用它的程式碼）；贏棋動畫的節奏參考 21ar/open-ui 的 Duolingo Chess「5 in a Row」範例；標題字型 Noto Serif TC（SIL OFL）、圖示 Lucide（ISC）
