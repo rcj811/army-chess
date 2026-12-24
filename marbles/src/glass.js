@@ -1,0 +1,34 @@
+// 六款珠子：貼圖全部用程式畫。每款都是「一層或兩層球」，用 InstancedMesh 一次畫完，手機也順
+import { THREE, canvas, tex } from '../../shared/parlor/stage.js';
+export const COLOR = ['#e02f2a', '#f2b705', '#7a3cc9', '#1f6fe0', '#f4f1ea', '#12a05a'], CN = ['紅', '黃', '紫', '藍', '白', '綠'];
+export const STYLES = [['cat', '貓眼珠', '透明玻璃裡扭轉的彩色花瓣'], ['fizz', '汽水珠', '彈珠汽水的透亮玻璃和氣泡'], ['nova', '星雲珠', '裡面有旋轉的銀河與星星'], ['jade', '玉石珠', '溫潤的玉石雲紋'], ['steel', '金屬珠', '拋光烤漆的鋼珠'], ['candy', '糖果珠', '白色螺旋的水果糖']];
+export const R = 0.4;
+const mix = (h, t, k) => '#' + new THREE.Color(h).lerp(new THREE.Color(t), k).getHexString();
+function rnd(seed) { let s = seed * 9301 + 49297; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
+function nova(c, seed) {
+  const cv = canvas(512, 256), g = cv.getContext('2d'), r = rnd(seed + 3); g.fillStyle = mix(c, '#05040f', 0.72); g.fillRect(0, 0, 512, 256); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 150; i++) { const t = i / 150, x = t * 1024 % 512, y = 128 + Math.sin(t * 12.566) * 62 + (r() - 0.5) * 60, R1 = 16 + r() * 40; for (const o of [-512, 0, 512]) { const q = g.createRadialGradient(x + o, y, 0, x + o, y, R1); q.addColorStop(0, mix(c, i % 4 ? c : '#ffffff', 0.45) + '55'); q.addColorStop(1, '#00000000'); g.fillStyle = q; g.fillRect(x + o - R1, y - R1, R1 * 2, R1 * 2); } }
+  for (let i = 0; i < 170; i++) { g.fillStyle = `rgba(255,255,255,${0.35 + r() * 0.65})`; const d = r() < 0.12 ? 2 : 1; g.beginPath(); g.arc(r() * 512, 20 + r() * 216, d, 0, 7); g.fill(); } return cv;
+}
+function jade(c, seed) {
+  const cv = canvas(512, 256), g = cv.getContext('2d'), r = rnd(seed + 11); g.fillStyle = mix(c, '#ffffff', 0.04); g.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 120; i++) { const x = r() * 512, y = r() * 256, a = 14 + r() * 52, w = r() < 0.55; for (const o of [-512, 0, 512]) { const q = g.createRadialGradient(x + o, y, 0, x + o, y, a); q.addColorStop(0, mix(c, w ? '#ffffff' : '#0a1a14', w ? 0.42 : 0.45) + '4d'); q.addColorStop(1, mix(c, w ? '#ffffff' : '#0a1a14', 0.4) + '00'); g.fillStyle = q; g.fillRect(x + o - a, y - a, a * 2, a * 2); } }
+  g.strokeStyle = mix(c, '#ffffff', 0.75) + '88'; g.lineWidth = 1.6; for (let i = 0; i < 7; i++) { let x = r() * 512, y = r() * 256; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += (r() - 0.3) * 40; y += (r() - 0.5) * 30; g.lineTo(x, y); } g.stroke(); } return cv;
+}
+function candy(c) { const cv = canvas(512, 256), g = cv.getContext('2d'), w = c === COLOR[4]; g.fillStyle = w ? '#fffdf6' : c; g.fillRect(0, 0, 512, 256); g.fillStyle = w ? '#c9c2b2' : '#fffaf0'; for (let i = -6; i < 7; i++) for (const [o, d] of [[0, 34], [46, 8]]) { g.beginPath(); const x = i * 128 + o; g.moveTo(x, 0); g.lineTo(x + d, 0); g.bezierCurveTo(x + d + 90, 90, x + d + 100, 166, x + d + 256, 256); g.lineTo(x + 256, 256); g.bezierCurveTo(x + 100, 166, x + 90, 90, x, 0); g.fill(); } return cv; }
+/** 貓眼：四片繞著中心軸扭轉的花瓣 */
+function vane() {
+  const P = [], I = [], C = [], n = 22, m = 5, L = R * 0.86; let b = 0;
+  for (let f = 0; f < 4; f++) { for (let i = 0; i <= n; i++) { const t = i / n * 2 - 1, w = Math.sqrt(Math.max(0, 1 - t * t)) * R * 0.66, a = f * Math.PI / 2 + t * 1.5; for (let j = 0; j <= m; j++) { const d = j / m * w; P.push(Math.cos(a) * d, t * L, Math.sin(a) * d); const k = f === 3 ? 1 : 0.12 * (j / m); C.push(k, k, k); } } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const p = b + i * (m + 1) + j; I.push(p, p + 1, p + m + 1, p + 1, p + m + 2, p + m + 1); } b += (n + 1) * (m + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('white', new THREE.Float32BufferAttribute(C.filter((_, i) => i % 3 === 0), 1)); g.setIndex(I); g.computeVertexNormals(); g.rotateZ(1.1); return g;
+}
+/** 回傳這款、這個顏色的圖層：[{ geo, mat, shadow }] */
+export function layers(style, ci, lite) {
+  const c = COLOR[ci], ball = new THREE.SphereGeometry(R, lite ? 32 : 44, lite ? 20 : 28), phys = o => new THREE.MeshPhysicalMaterial(o), clear = (tint, op) => phys({ color: tint, transparent: true, opacity: op, roughness: 0.02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.8, depthWrite: false });
+  if (style === 'cat') { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, side: THREE.DoubleSide, emissive: c, emissiveIntensity: 0.12 }), w = ci === 4 ? '#8fc6e8' : '#ffffff'; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float white; varying float vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = white;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vW;').replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(${new THREE.Color(w).toArray().map(x => x.toFixed(3)).join(',')}), vW * .8);`); }; return [{ geo: new THREE.SphereGeometry(R * 0.985, 32, 20), mat: new THREE.MeshStandardMaterial({ color: mix(ci === 4 ? '#9cc4d8' : c, '#ffffff', 0.58), side: THREE.BackSide, roughness: 0.25, emissive: mix(c, '#ffffff', 0.5), emissiveIntensity: 0.16 }) }, { geo: vane(), mat: m }, { geo: ball, mat: clear(mix(c, '#ffffff', 0.25), 0.3), shadow: true }]; }
+  if (style === 'fizz') { const P = [], r = rnd(ci + 5), bub = new THREE.SphereGeometry(1, 8, 6); const pos = bub.attributes.position, ix = bub.index.array, I = []; for (let k = 0; k < 9; k++) { const d = R * 0.62 * Math.cbrt(r()), a = r() * 6.28, z = r() * 2 - 1, q = Math.sqrt(1 - z * z), s = 0.018 + r() * 0.034, off = P.length / 3; for (let i = 0; i < pos.count; i++) P.push(pos.getX(i) * s + d * q * Math.cos(a), pos.getY(i) * s + d * z, pos.getZ(i) * s + d * q * Math.sin(a)); for (const i of ix) I.push(i + off); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+    return [{ geo: new THREE.SphereGeometry(R * 0.97, 32, 20), mat: new THREE.MeshStandardMaterial({ color: c, side: THREE.BackSide, roughness: 0.3, emissive: c, emissiveIntensity: 0.22 }) }, { geo: g, mat: new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, roughness: 0.1 }) }, { geo: ball, mat: clear(c, 0.5), shadow: true }]; }
+  const map = style === 'nova' ? nova(c, ci) : style === 'jade' ? jade(c, ci) : style === 'candy' ? candy(c) : null, t = map && tex(map); if (t) t.wrapS = THREE.RepeatWrapping;
+  const mat = style === 'steel' ? phys({ color: ci === 4 ? '#e9edf2' : c, metalness: 1, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 3.2 }) : phys({ map: t, roughness: style === 'jade' ? 0.24 : 0.12, clearcoat: 1, clearcoatRoughness: style === 'jade' ? 0.2 : 0.03, envMapIntensity: 1.5, ...(style === 'nova' ? { emissiveMap: t, emissive: '#ffffff', emissiveIntensity: 0.45 } : {}) });
+  return [{ geo: ball, mat, shadow: true }];
+}

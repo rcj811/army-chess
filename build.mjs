@@ -199,6 +199,16 @@ for (const [g, name] of [['fleet', '海戰棋'], ['four', '4子球']]) {
     .replace('href="style.css"', `href="style.css?v=${createHash('sha1').update(css).digest('hex').slice(0, 8)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
   console.log(name, app);
 }
+// 吹牛骰子、數字拼磚、黑白棋、撿紅點、彈珠跳棋：首頁與房間用 fleet/src/kit.js，3D 舞台、音效、座位用 shared/parlor
+for (const [g, name] of [['liar', '吹牛骰子'], ['tiles', '數字拼磚'], ['reversi', '黑白棋'], ['redten', '撿紅點'], ['marbles', '彈珠跳棋']]) {
+  cpSync(`${g}/public`, `dist-portal/${g}`, { recursive: true }); const opt = { bundle: true, outdir: `dist-portal/${g}`, minify: true, target: ['es2020'], legalComments: 'none', metafile: true }, find = (r, re) => Object.keys(r.metafile.outputs).find(f => re.test(f)).replace(`dist-portal/${g}/`, '');
+  const css = ['en/games/kit/style.css', 'fleet/public/style.css', 'shared/parlor/parlor.css', `${g}/public/style.css`].map(f => readFileSync(f, 'utf8')).join('\n').replace(/@font-face\{[^}]*\}/g, '').replace(/Bungee,(Figtree,)?|Figtree,/g, '"Noto Sans TC",');
+  writeFileSync(`dist-portal/${g}/style.css`, css);
+  const worker = ['tiles', 'reversi'].includes(g) ? find(await esbuild.build({ ...opt, format: 'iife', define: { __WORKER__: '""' }, entryPoints: { aiworker: `${g}/src/aiworker.js` }, entryNames: 'chunks/[name]-[hash]' }), /aiworker-[A-Z0-9]+\.js$/) : '';
+  const app = find(await esbuild.build({ ...opt, format: 'esm', splitting: true, define: { __VERSION__: JSON.stringify(VERSION), __WORKER__: JSON.stringify(worker) }, entryPoints: { app: `${g}/src/main.js` }, chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]' }), /\/app-[A-Z0-9]+\.js$/);
+  writeFileSync(`dist-portal/${g}/index.html`, readFileSync(`${g}/public/index.html`, 'utf8').replace('src="app.js"', `src="${app}"`).replace('href="style.css"', `href="style.css?v=${createHash('sha1').update(css).digest('hex').slice(0, 8)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
+  console.log(name, app, worker);
+}
 // 找不同 /spot/
 cpSync('spot/public', 'dist-portal/spot', { recursive: true });
 const sp = await esbuild.build({

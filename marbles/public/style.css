@@ -1,0 +1,11 @@
+
+/* 彈珠跳棋：柑仔店午後的木桌 */
+body{background:linear-gradient(#f0d7a4,#c8925a) fixed;background-color:#c8925a}:root{--night2:#4a2c17;--line:#8a5a34}
+body.game{background:radial-gradient(110% 70% at 50% 45%,#dfae72,#a56b3a 75%)}
+.hm h1{color:#c3241f;text-shadow:0 .05em 0 #fff4d8}.hm header p{color:#3a2210}.hm .lnk{color:#3a2210}.ver,.ver .lnk{color:#3a2210}
+.bd{flex:1;min-height:0;position:relative}.mb{width:36px;height:36px;display:block}
+#info{color:#2e1a0b}#info small{color:#4a2c17}#sd,#mn{color:#fff}.say{color:#2e1a0b;text-shadow:none}
+.skin{position:absolute;z-index:4;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:46px}
+.mbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mbs button{display:grid;gap:2px;justify-items:start;text-align:left;padding:10px;border:2px solid #d3b98c;border-radius:12px;background:#fff}.mbs button[aria-pressed=true]{border-color:#c3241f;box-shadow:inset 0 0 0 2px #c3241f}.mbs span{display:flex;gap:4px}.mbs small{color:var(--muted);line-height:1.35}
+.card .h3{font-size:20px;margin:16px 0 8px}.card .tip{font-size:14px;color:var(--muted);margin:12px 0 0}
+@media(max-height:520px) and (orientation:landscape){.ppls{position:absolute;left:4px;top:0;flex-direction:column;width:170px;padding:0;z-index:5;gap:4px;justify-content:flex-start}.ppls .ps{flex:none;padding:3px 8px}.say{position:absolute;right:8px;top:8px;width:150px;z-index:5}}

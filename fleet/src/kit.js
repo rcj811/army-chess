@@ -37,7 +37,7 @@ export function mount(G) {
     stopGame(); document.body.className = 'home'; const last = store.get('last', null);
     $('app').innerHTML = `<main class="hm"><header><a class="lnk" href="../">${icon('back')}回桌遊俱樂部</a><h1>${G.title}</h1><p>${G.tag}</p>${G.art || ''}</header>
       <div class="col"><section class="box"><h2>${G.solo.title}</h2><p>${G.hi ? G.hi(esc(nick)) : `${esc(nick)}艦長，選好對手就能出海。`}</p><div id="so"></div><button class="btn" id="sg" type="button">${G.solo.go}</button></section>
-      <section class="box"><h2>跟朋友對戰</h2><p>${G.friends}</p><label class="f">房間密碼（4～12 字）<input id="pw" maxlength="12" value="${esc(pw)}" autocomplete="off" spellcheck="false"></label><button class="btn alt" id="mk" type="button">開一間房</button>${last ? `<button class="btn alt" id="bk" type="button">回到房間 ${esc(last.code)}</button>` : ''}
+      <section class="box"><h2>${G.friendTitle || '跟朋友對戰'}</h2><p>${G.friends}</p><label class="f">房間密碼（4～12 字）<input id="pw" maxlength="12" value="${esc(pw)}" autocomplete="off" spellcheck="false"></label><button class="btn alt" id="mk" type="button">開一間房</button>${last ? `<button class="btn alt" id="bk" type="button">回到房間 ${esc(last.code)}</button>` : ''}
         <form id="jf" class="join"><input id="cd" inputmode="numeric" maxlength="6" placeholder="6 位數房號" aria-label="房號"><input id="cp2" maxlength="12" placeholder="密碼" aria-label="密碼" autocomplete="off"><button class="btn alt" type="submit">加入</button></form></section>
       <section class="box"><h2>怎麼玩</h2><ol class="how">${G.how.map(x => `<li>${x}</li>`).join('')}</ol></section></div></main><p class="ver"><a class="lnk" href="https://portaly.cc/rcj811/support" target="_blank" rel="noopener">${icon('heart')}贊助支持</a><br>${esc(VERSION)}</p>`;
     $('mk').onclick = () => go(async () => { const p = $('pw').value.trim(); if (p.length < 4) throw new Error('密碼至少要 4 個字'); const r = await Room.create(await trans(), { name: nick, z: '' }, p, { ...cfg, n: G.max, kicked: [] }); pw = p; store.set('pw', p); bindRoom(r); });
@@ -54,7 +54,7 @@ export function mount(G) {
   // ---------- 房間 ----------
   const link = () => `${location.origin}${location.pathname}?${LOCAL ? 'net=local&' : ''}room=${room.code}#pw=${encodeURIComponent(pw)}`;
   async function shareLink(native) {
-    const text = `來跟我下${G.name}！點連結直接進房（房號 ${room.code}，密碼 ${pw}）：`; if (native && navigator.share) { try { await navigator.share({ title: G.name, text, url: link() }); } catch { /* 取消 */ } return; }
+    const text = `來跟我${G.verb || '下'}${G.name}！點連結直接進房（房號 ${room.code}，密碼 ${pw}）：`; if (native && navigator.share) { try { await navigator.share({ title: G.name, text, url: link() }); } catch { /* 取消 */ } return; }
     try { await navigator.clipboard.writeText(`${text}\n${link()}`); toast('邀請已複製，貼給朋友就能進來'); } catch { toast(link(), 9000); }
   }
   function bindRoom(r) {
@@ -99,11 +99,11 @@ export function mount(G) {
       $('app').innerHTML = `<header id="bar"><button class="ic" id="mn" type="button" aria-label="選單">${icon('menu')}</button><div id="info"></div><div id="clock" hidden></div><button class="ic" id="sd" type="button" aria-label="音效"></button></header><div id="away" role="status" hidden></div><div id="stage"></div>`;
       const s = () => { $('sd').innerHTML = icon(A.set.on ? 'on' : 'off'); $('sd').setAttribute('aria-pressed', A.set.on); }; s(); $('sd').onclick = () => { A.set.on = !A.set.on; store.set('snd', A.set.on); A.init(); s(); }; $('mn').onclick = menu; G.open(ctx);
     }
-    if (fresh) { if (v.phase === 'place' || (v.phase === 'play' && v.moves && v.moves.length < 2)) club.start({ mode: r ? 'online' : 'ai', level: r ? undefined : v.cfg.level, np: 2 }); $('over').hidden = true; $('over').innerHTML = ''; }
+    if (fresh) { if (G.began ? G.began(v) : v.phase === 'place' || (v.phase === 'play' && v.moves && v.moves.length < 2)) club.start({ mode: r ? 'online' : 'ai', level: r ? undefined : v.cfg.level, np: v.seats.length }); $('over').hidden = true; $('over').innerHTML = ''; }
     const aw = v.phase === 'over' ? [] : v.seats.filter((s, i) => s.off && !s.kicked && !s.ai && i !== v.you), nm = L => L.map(s => esc(s.name)).join('、'), gn = aw.filter(s => s.gone), wt = aw.filter(s => !s.gone); $('away').hidden = !aw.length;
     $('away').innerHTML = [wt.length ? `${nm(wt)} 斷線了，先幫他留著位子。` : '', gn.length ? `${nm(gn)} 還沒回來，先由電腦代打。` : ''].filter(Boolean).join('');
     $('info').innerHTML = G.info(v, ctx); G.paint(v, prev, ctx);
-    if (v.phase === 'over') { if (!prev || prev.phase !== 'over') { const o = G.result(v); try { club.end({ mode: r ? 'online' : 'ai', level: r ? undefined : v.cfg.level, np: 2, won: o.won, result: o.brief }, `${G.id}${v.gid}`); } catch (e) { console.warn(e); } setTimeout(() => { if (view && view.gid === v.gid && inGame) { if (o.snd) A.play(o.snd); paintOver(true); } }, o.wait || 900); } else paintOver(); }
+    if (v.phase === 'over') { if (!prev || prev.phase !== 'over') { const o = G.result(v); try { club.end({ mode: r ? 'online' : 'ai', level: r ? undefined : v.cfg.level, np: v.seats.length, won: o.won, result: o.brief }, `${G.id}${v.gid}`); } catch (e) { console.warn(e); } setTimeout(() => { if (view && view.gid === v.gid && inGame) { if (o.snd) A.play(o.snd); paintOver(true); } }, o.wait || 900); } else paintOver(); }
   }
   function paintOver(open) {
     const v = view, el = $('over'); if (!v || v.phase !== 'over' || (el.hidden && !open)) return; const o = G.result(v), hs = v.seats.map((s, i) => [s, i]).filter(([s]) => !s.ai && !s.off && !s.kicked), left = hs.filter(([, i]) => !v.again[i]), mine = v.again[v.you];

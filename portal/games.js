@@ -11,6 +11,41 @@
 //   added   上架日期（YYYY-MM-DD，30 天內會自動顯示「新上架」）
 export const GAMES = [
   {
+    id: 'liar', name: '吹牛骰子', sub: '搖骰・喊數・抓吹牛', icon: '🎲',
+    desc: '五顆骰子蓋在紅漆骰盅裡，只有自己看得到。輪流往上喊，喊得像真的一樣，或是大喊一聲抓吹牛，全場掀盅一顆一顆數！',
+    url: 'liar/', img: 'img/liar.webp', color: '#b3201a',
+    cat: ['party', 'family'], players: '2～6 人', time: '5～15 分', modes: ['電腦對手', '線上房間', '3D 立體', '六人同樂'],
+    badge: '新遊戲', added: '2026-12-25',
+  },
+  {
+    id: 'redten', name: '撿紅點', sub: '過年圍爐・湊十就撿', icon: '🧧',
+    desc: '湊成 10 就能撿走，紅色的牌才有分數！兩人、三人、四人各有計分，出牌翻牌自動幫你算，跟阿公阿嬤一起玩最剛好。',
+    url: 'redten/', img: 'img/redten.webp', color: '#a81f1c',
+    cat: ['family', 'party'], players: '2～4 人', time: '3～8 分', modes: ['電腦對手', '線上房間', '自動計分'],
+    badge: '新遊戲', added: '2026-12-25',
+  },
+  {
+    id: 'tiles', name: '數字拼磚', sub: '拆了重拼・最先出完', icon: '🔢',
+    desc: '同色連號、同號不同色，三張以上就成一組。桌上所有組合都能拆開重新拼，用拖的就能排，卡住還有提示幫你想。',
+    url: 'tiles/', img: 'img/tiles.webp', color: '#1f6f63',
+    cat: ['family', 'puzzle', 'strategy'], players: '2～4 人', time: '10～30 分', modes: ['電腦對手', '線上房間', '拖拉排磚', '提示'],
+    badge: '新遊戲', added: '2026-12-25',
+  },
+  {
+    id: 'marbles', name: '彈珠跳棋', sub: '六款玻璃珠・六角星', icon: '🔮',
+    desc: '玻璃珠一顆跳過一顆，搶先把十顆送進對面的三角形！貓眼、汽水、星雲、玉石、金屬、糖果，六款珠子和三種棋盤隨你換。',
+    url: 'marbles/', img: 'img/marbles.webp', color: '#a8682f',
+    cat: ['family', 'strategy', 'puzzle'], players: '2～6 人', time: '10～25 分', modes: ['電腦對手', '線上房間', '3D 立體', '六款珠子'],
+    badge: '新遊戲', added: '2026-12-25',
+  },
+  {
+    id: 'reversi', name: '黑白棋', sub: '夾住就翻面', icon: '⚪',
+    desc: '夾住對方的棋子，整排像骨牌一樣翻成自己的顏色！胡桃木框配綠絨布，三種棋力的電腦，也能開房跟朋友對戰。',
+    url: 'reversi/', img: 'img/reversi.webp', color: '#1f7a4d',
+    cat: ['strategy', 'puzzle', 'family'], players: '2 人', time: '5～15 分', modes: ['電腦對手', '線上房間', '3D 立體', '三種棋力'],
+    badge: '新遊戲', added: '2026-12-25',
+  },
+  {
     id: 'four', name: '4子球', sub: '珊瑚礁・浮球往上浮', icon: '🛟',
     desc: '在有鯊魚、海龜和水母游來游去的珊瑚礁裡放開浮球，讓它一路浮到水面！先把四顆連成一線的人贏。三種棋力的電腦，也能開房跟朋友對戰。',
     url: 'four/', img: 'img/four.webp', color: '#2f7f9e',

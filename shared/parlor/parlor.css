@@ -1,0 +1,18 @@
+
+/* ===== 吹牛骰子、數字拼磚、黑白棋、撿紅點、彈珠跳棋 共用版面 ===== */
+body.game{height:100dvh;overflow:hidden;overscroll-behavior:none}
+body.game #app{height:100dvh;display:flex;flex-direction:column}
+body.game #stage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+#bar{position:relative;z-index:6}#away{position:relative;z-index:6}
+.art{max-width:none;border-radius:18px;box-shadow:0 14px 30px rgba(0,0,0,.4);aspect-ratio:84/47;object-fit:cover}
+.seg button{white-space:nowrap}
+.c3{position:absolute;inset:0}
+.ppls{position:relative;z-index:3;display:flex;gap:8px;padding:0 12px 6px;overflow-x:auto;scrollbar-width:none;justify-content:safe center}
+.ps{flex:0 1 190px;min-width:84px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;background:rgba(0,0,0,.42);border:2px solid transparent;border-radius:12px;padding:6px 10px;color:#fff;line-height:1.25;transition:border-color .2s,background .2s}
+.ps b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps small{font-size:13px;color:#e9e2d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ps .em{grid-row:span 2}
+.ps.on{border-color:var(--lamp);background:rgba(0,0,0,.66)}.ps.out{opacity:.5}
+.say{position:relative;z-index:3;margin:0;padding:4px 16px;text-align:center;font-weight:800;font-size:17px;min-height:1.9em;text-wrap:balance;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+.tools{position:relative;z-index:4;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:6px 12px calc(12px + env(safe-area-inset-bottom))}
+.tools .btn{min-height:46px;padding:6px 18px;font-size:16px}
+table.sc{width:100%;border-collapse:collapse;margin:0 0 12px}table.sc td,table.sc th{padding:7px 6px;border-bottom:1px solid #e0cfae;text-align:right}table.sc td:first-child,table.sc th:first-child{text-align:left}table.sc tr.w{font-weight:900}
+@media(max-width:560px){.ppls{gap:6px;padding:0 8px 4px}.ps{padding:5px 8px;column-gap:6px}.ps b{font-size:14px}.ps small{font-size:12px}}

@@ -220,3 +220,19 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 檔案：`four/src/main.js` 中文畫面；首頁與房間用 `fleet/src/kit.js`（和海戰棋共用）
 - 規則、電腦、海底動畫、圖片直接用 `en/games/four`、`en/assets/four` 那一份：改那裡兩邊都會變
 - 魚、珊瑚、沉船模型：WebGL Aquarium（Google，BSD-3），聲明在 `four/LICENSE-aquarium.txt`
+
+## 吹牛骰子、數字拼磚、黑白棋、撿紅點、彈珠跳棋
+
+網址：`/liar/`、`/tiles/`、`/reversi/`、`/redten/`、`/marbles/`。2～6 人的桌子空位由電腦補；斷線先由電腦代打，回來就交還。
+
+- 每款都是 `<代號>/src/rules.js`（規則＋電腦）、`main.js`（畫面）、`public/style.css`；3D 的另有 `scene.js`
+- 共用：`shared/parlor/stage.js` 3D 舞台、`sfx.js` 即時合成音效、`seats.js` 座位與補位、`parlor.css` 版面；首頁、房間、連線用 `fleet/src/kit.js`
+- 數字拼磚的電腦與提示：由 1 掃到 13 的動態規劃，找出能出最多張的拆拼法，在背景執行緒計算
+- 撿紅點計分：兩人只算紅牌（基本分 105）、三人加黑桃 A 30（80）、四人再加梅花 A 40（70），參考 pagat.com 的 Chinese Ten
+- 彈珠跳棋六款珠子在 `marbles/src/glass.js`；棋盤木紋沿用 `gomoku/src/wood.js`
+- 封面、首頁圖、珠子圖示：`node scripts/parlor-art.mjs`（需要 Chrome）
+- 吹牛骰子的 3D 呈現方式參考 GitHub crper/dice-game（MIT），程式與素材都是自己寫的
+
+## 新增遊戲要改的地方
+
+`portal/games.js`（大廳）、`portal/club-track.js` 的 `GAME_NAMES`（後台名稱）、`portal/admin/admin.js` 的 `COLORS` 和 `ORDER`（後台顏色與排序）、`portal/club-share.js` 的 `COVER`（分享圖）、`build.mjs`、`scripts/multisite.mjs`。
