@@ -43,10 +43,14 @@ const save = () => store.set('pref', pref); Object.assign(A.set, pref.snd); save
 
 // ---------- 場景 ----------
 const PIC = portraits(320), tb = new Table($('cv')), stage = $('stage'); let rot = false, inGame = false;
+// 判斷是不是手機：觸控為主、螢幕短邊小於 600
+const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
+// 手機第一次點畫面就全螢幕並鎖定橫向（Android 可以；iPhone 不支援就維持把畫面轉成橫的）
+if (PHONE) addEventListener('pointerdown', () => goFull(), { once: true, capture: true });
 const root = document.documentElement.style;
 function skin() { tb.skin(pref.tiles).catch(() => toast('牌面載入失敗，請檢查網路')); tb.cloth(pref.cloth); root.setProperty('--atlas', `url("${tileUrl(pref.tiles)}")`); root.setProperty('--back', TILES[pref.tiles].back); }
 function layout() {
-  const W = innerWidth, H = innerHeight; rot = inGame && H > W * 1.05; const w = rot ? H : W, h = rot ? W : H;
+  const W = innerWidth, H = innerHeight; rot = PHONE && H > W * 1.05; // 手機直拿：整個畫面（含大廳）轉成橫的 const w = rot ? H : W, h = rot ? W : H;
   stage.style.width = w + 'px'; stage.style.height = h + 'px'; stage.style.transform = rot ? `translateX(${W}px) rotate(90deg)` : '';
   stage.style.setProperty('--s', Math.max(0.8, Math.min(1.65, Math.min(w / 1110, h / 580)))); tb.size(w, h); sizeHand();
   if (view) plates();
