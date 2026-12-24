@@ -1,4 +1,5 @@
 import * as esbuild from 'esbuild';
+import { createHash } from 'crypto';
 import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'fs';
 rmSync('dist', { recursive: true, force: true }); mkdirSync('dist');
 cpSync('public', 'dist', { recursive: true });
@@ -182,6 +183,21 @@ for (const [g, name] of [['bigtwo', '大老二'], ['doudizhu', '鬥地主']]) {
   writeFileSync('dist-portal/gomoku/index.html', readFileSync('dist-portal/gomoku/index.html', 'utf8').replace('src="app.js"', `src="${app}"`)
     .replace('href="style.css"', `href="style.css?v=${sh('git hash-object gomoku/public/style.css').slice(0, 8) || app.match(/app-([A-Z0-9]+)/)[1]}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
   console.log('五子棋', app, worker);
+}
+// 海戰棋 /fleet/：規則、圖片、基本樣式和英文站共用（en/games/fleet、en/games/kit、en/assets/fleet）
+{
+  cpSync('fleet/public', 'dist-portal/fleet', { recursive: true }); cpSync('en/assets/fleet', 'dist-portal/fleet', { recursive: true });
+  const css = ['en/games/kit/style.css', 'en/games/fleet/style.css'].map(f => readFileSync(f, 'utf8')).join('\n').replace(/@font-face\{[^}]*\}/g, '').replace(/Bungee,(Figtree,)?|Figtree,/g, '"Noto Sans TC",') + readFileSync('fleet/public/style.css', 'utf8');
+  writeFileSync('dist-portal/fleet/style.css', css);
+  const r = await esbuild.build({
+    define: { __VERSION__: JSON.stringify(VERSION), __WORKER__: '""' },
+    entryPoints: { app: 'fleet/src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/fleet',
+    minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+  });
+  const app = Object.keys(r.metafile.outputs).find(f => /fleet\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/fleet/', '');
+  writeFileSync('dist-portal/fleet/index.html', readFileSync('dist-portal/fleet/index.html', 'utf8').replace('src="app.js"', `src="${app}"`)
+    .replace('href="style.css"', `href="style.css?v=${createHash('sha1').update(css).digest('hex').slice(0, 8)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
+  console.log('海戰棋', app);
 }
 // 找不同 /spot/
 cpSync('spot/public', 'dist-portal/spot', { recursive: true });

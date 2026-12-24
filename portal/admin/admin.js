@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAY = 86400000;
 const COLORS = { army: '#6b8e23', monopoly: '#d4a017', watermelon: '#e74c3c', xiangqi: '#5d4e37', banqi: '#8a5a2b', gomoku: '#b98a45', blocks: '#3d8bff', armor: '#16a085', bingo: '#e67e22', mahjong: '#8e44ad', wild: '#e84393', sevens: '#c0392b', rampage: '#ff7a1a', four: '#2f7f9e', sketch: '#b8543a', smugglers: '#7d4e28', chess: '#3f6f6a', fleet: '#35607a', dice: '#b5452f', bridge: '#2f5d50', portal: '#999' };
-const ORDER = ['blocks', 'watermelon', 'xiangqi', 'banqi', 'gomoku', 'army', 'mahjong', 'wild', 'sevens', 'bingo', 'rampage', 'armor', 'monopoly'];
+const ORDER = ['blocks', 'watermelon', 'xiangqi', 'banqi', 'gomoku', 'fleet', 'army', 'mahjong', 'wild', 'sevens', 'bingo', 'rampage', 'armor', 'monopoly'];
 const LV = { easy: '簡單', normal: '普通', hard: '困難', master: '大師' };
 const MODE = { ai: '對電腦', online: '線上房間', watch: '電腦對打', local: '同台對戰', '1p': '單人', '2p': '雙人' };
 const gname = g => GAME_NAMES[g] || g;

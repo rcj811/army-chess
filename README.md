@@ -203,3 +203,11 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 點一下就直接落子；手機按住可以拖著對準，放開才落子
 - 檔案：`src/rules.js` 規則與禁手、`src/ai.js` 電腦（棋型查表＋alpha-beta＋連續衝四算殺）、`src/scene.js` 3D 場景、`src/wood.js` 木紋與格線（程式繪製）
 - 參考：電腦的做法參考 GitHub lihongxun945/gobang 的教學原理（該專案沒有授權條款，沒有使用它的程式碼）；贏棋動畫的節奏參考 21ar/open-ui 的 Duolingo Chess「5 in a Row」範例；標題字型 Noto Serif TC（SIL OFL）、圖示 Lucide（ISC）
+
+## 海戰棋（/fleet/）
+
+英文站 Foghorn Fleet 的中文版：網址 `rcj-boardgame-club.web.app/fleet/`。
+
+- 玩法：10×10 海面各藏五艘船，輪流投彈；一人一發／命中再打／幾艘打幾發；對電腦（簡單／普通／困難）或線上房間（房號＋密碼、邀請連結）
+- 檔案：`fleet/src/main.js` 中文畫面、`fleet/src/kit.js` 首頁與房間、`fleet/public/style.css` 中文字型與微調
+- 規則、電腦、海面、爆炸特效、圖片直接用 `en/games/fleet`、`en/assets/fleet` 那一份：改那裡兩邊都會變

@@ -11,6 +11,13 @@
 //   added   上架日期（YYYY-MM-DD，30 天內會自動顯示「新上架」）
 export const GAMES = [
   {
+    id: 'fleet', name: '海戰棋', sub: '佈陣・投彈・擊沉', icon: '🚢',
+    desc: '把航空母艦、潛水艇等五艘軍艦藏進海裡，猜對方的位置投彈轟炸！先擊沉整支艦隊的人贏。三種棋力的電腦，也能開房跟朋友對戰。',
+    url: 'fleet/', img: 'img/fleet.webp', color: '#35607a',
+    cat: ['strategy', 'family', 'puzzle'], players: '2 人', time: '5～15 分', modes: ['電腦對手', '線上房間', '三種打法'],
+    badge: '新遊戲', added: '2026-12-24',
+  },
+  {
     id: 'gomoku', name: '五子棋', sub: '榧木棋盤・黑白子', icon: '⚫',
     desc: '厚實的榧木棋盤、蛤碁石白子配那智黑石，落子聲清脆！可選自由規則或職業禁手，四種棋力的電腦陪你練，也能開房跟朋友對弈。',
     url: 'gomoku/', img: 'img/gomoku.webp', color: '#a8742f',
