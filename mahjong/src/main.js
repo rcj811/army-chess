@@ -50,7 +50,7 @@ if (PHONE) addEventListener('pointerdown', () => goFull(), { once: true, capture
 const root = document.documentElement.style;
 function skin() { tb.skin(pref.tiles).catch(() => toast('牌面載入失敗，請檢查網路')); tb.cloth(pref.cloth); root.setProperty('--atlas', `url("${tileUrl(pref.tiles)}")`); root.setProperty('--back', TILES[pref.tiles].back); }
 function layout() {
-  const W = innerWidth, H = innerHeight; rot = PHONE && H > W * 1.05; // 手機直拿：整個畫面（含大廳）轉成橫的 const w = rot ? H : W, h = rot ? W : H;
+  const W = innerWidth, H = innerHeight; rot = inGame && H > W * 1.05; /* 牌局中直拿：牌桌轉成橫的（大廳維持直式比較好讀） */ const w = rot ? H : W, h = rot ? W : H;
   stage.style.width = w + 'px'; stage.style.height = h + 'px'; stage.style.transform = rot ? `translateX(${W}px) rotate(90deg)` : '';
   stage.style.setProperty('--s', Math.max(0.8, Math.min(1.65, Math.min(w / 1110, h / 580)))); tb.size(w, h); sizeHand();
   if (view) plates();
