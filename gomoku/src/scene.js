@@ -162,7 +162,7 @@ export class Scene3D {
     const el = this.r.domElement; let down = null; el.style.touchAction = 'none';
     el.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary) return; down = { s: this.pick(e) }; if (e.pointerType !== 'mouse' && this.onHover) this.onHover(down.s, 'press', down); });
     el.addEventListener('pointermove', e => { if (!e.isPrimary || !this.onHover) return; if (e.pointerType === 'mouse') this.onHover(this.pick(e), 'hover'); else if (down) { const s = this.pick(e); if (s !== down.s) { down.s = s; down.moved = true; this.onHover(s, 'press', down); } } });
-    el.addEventListener('pointerup', e => { if (!down || !e.isPrimary) return; const d = down; down = null; const s = this.pick(e); if (s != null && this.onPoint) this.onPoint(s, e.pointerType, d); });
+    el.addEventListener('pointerup', e => { if (!down || !e.isPrimary) return; down = null; const s = this.pick(e); if (s != null && this.onPoint) this.onPoint(s); else if (this.onHover) this.onHover(null, 'hover'); });
     el.addEventListener('pointercancel', () => { down = null; if (this.onHover) this.onHover(null, 'hover'); });
     el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && this.onHover) this.onHover(null, 'hover'); });
   }

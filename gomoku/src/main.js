@@ -26,7 +26,7 @@ try {
   }
 } catch { /* 格式不對就算了 */ }
 
-const cfg = Object.assign({ mode: 'ai', rule: 'free', human: BLACK, level: 'normal', lvB: 'hard', lvW: 'normal', numbers: false, cam: 'top', confirm: matchMedia('(pointer: coarse)').matches }, store.get('cfg', {}));
+const cfg = Object.assign({ mode: 'ai', rule: 'free', human: BLACK, level: 'normal', lvB: 'hard', lvW: 'normal', numbers: false, cam: 'top' }, store.get('cfg', {}));
 const save = () => store.set('cfg', { ...cfg, mode: ON() ? 'ai' : cfg.mode });
 const stats = store.get('stats', {});
 const ON = () => cfg.mode === 'online';
@@ -59,7 +59,6 @@ function draw() {
   $('hint').disabled = !canPlay();
   $('resign').disabled = !started || g.over || busy || cfg.mode === 'watch';
   $('num').setAttribute('aria-pressed', cfg.numbers); $('cam').querySelector('span').textContent = cfg.cam === 'top' ? '斜看' : '俯瞰';
-  $('place').hidden = !(ghost != null && canPlay()); if (ghost != null) $('place').querySelector('span').textContent = `落子 ${coord(ghost)}`;
   $('count').textContent = g.history.length + ' 手';
   $('recList').innerHTML = g.history.map(h => `<li><em>${h.n}</em><i class="dot ${h.by === BLACK ? 'b' : 'w'}"></i>${coord(h.sq)}</li>`).join('') || '<li class="none">還沒有落子</li>';
   $('recList').scrollTop = 1e6;
@@ -72,7 +71,7 @@ function turnText() {
   const c = g.turn;
   if (isAI(c)) return say(cfg.mode === 'watch' ? `${SIDE_NAME[c]}思考中…` : '電腦思考中…');
   if (ON() && c !== online.myColor) return say(online.oppOnline() ? `等 ${who(c)} 落子…` : `${who(c)} 斷線了，等他回來…`);
-  say(cfg.confirm ? '輪到你了：點一下預覽，再點一次落子' : '輪到你了，請落子');
+  say('輪到你了，請落子');
   yourTurn({ sub: `你拿${c === BLACK ? '黑' : '白'}子・請落子`, color: c === BLACK ? '#1b1c20' : '#c0391f', key: `gm:${gen0}:${g.history.length}` });
 }
 let gen0 = 0;   // 局號：同一手只提醒一次
@@ -123,33 +122,27 @@ async function finish() {
 }
 
 // ===== 點棋盤 =====
-// 滑鼠：移過去看得到半透明的子，點一下就落子（可在設定改成要確認）
-// 觸控：按下先預覽，手指可以拖著微調；再點同一點或按「落子」才下
+// 滑鼠：移過去看得到半透明的子，點一下就落子
+// 觸控：點一下就落子；按住可以拖著對準，放開才落子
 function check(s) {
   if (s == null || g.board[s]) return false;
   const k = g.rule === 'renju' && g.turn === BLACK ? forbidden(g.board, s) : null;
   if (k) { say(`${coord(s)} 是${FORBID_NAME[k]}，黑棋不能下`, 'warn'); return false; }
   return true;
 }
-function setGhost(s) { ghost = s; if (s == null) scene.setGhost(null); else { scene.setGhost(s, g.turn, true); say(`${coord(s)}：再點一次落子`); } draw(); }
-scene.onHover = (s, kind, d) => {
+function setGhost(s) { ghost = s; if (s == null) scene.setGhost(null); else { scene.setGhost(s, g.turn, true); say(`${coord(s)}：按 Enter 落子`); } draw(); }
+scene.onHover = (s, kind) => {
   if (!canPlay()) return;
   if (kind === 'hover') { if (ghost == null) scene.setGhost(s != null && !g.board[s] ? s : null, g.turn, false); return; }
-  if (!cfg.confirm) { scene.setGhost(s != null && !g.board[s] ? s : null, g.turn, true); return; }
-  if (!d.moved) { d.again = s != null && s === ghost; if (d.again) return; }
-  d.again = false; if (check(s)) setGhost(s);
+  scene.setGhost(s != null && !g.board[s] ? s : null, g.turn, true);
 };
-scene.onPoint = (s, type, d) => {
+scene.onPoint = s => {
   sound.unlock(); if (!started || g.over) return;
   if (!canPlay()) { if (!isAI(g.turn) || !busy) say('還沒輪到你', 'warn'); return; }
   if (g.board[s]) { say('這裡已經有棋子了', 'warn'); sfx.bad(); return; }
-  if (!check(s)) { sfx.bad(); if (ghost == null) scene.setGhost(null); return; }
-  if (!cfg.confirm) return put(s);
-  if (type === 'mouse' ? s === ghost : d.again) return put(s);
-  if (type === 'mouse') setGhost(s);
-  sfx.select();
+  if (!check(s)) { sfx.bad(); scene.setGhost(null); return; }
+  put(s);
 };
-$('place').onclick = () => { if (ghost != null && canPlay()) put(ghost); };
 
 // ===== 按鈕 =====
 $('undo').onclick = () => {
@@ -179,11 +172,9 @@ $('restart').onclick = () => {
 $('again').onclick = () => { $('result').hidden = true; if (ON()) { online.rematch(); say('準備下一局…'); } else startGame(); };
 $('toMenu').onclick = () => { $('result').hidden = true; openMenu(); };
 $('menuBtn').onclick = () => openMenu();
-$('setBtn').onclick = () => { $('sConfirm').checked = cfg.confirm; $('sSnd').checked = sound.on; $('sMus').checked = sound.music; $('settings').hidden = false; };
-$('sConfirm').onchange = e => { cfg.confirm = e.target.checked; save(); setGhostOff(); };
+$('setBtn').onclick = () => { $('sSnd').checked = sound.on; $('sMus').checked = sound.music; $('settings').hidden = false; };
 $('sSnd').onchange = () => { sound.toggle(); sound.unlock(); sfx.stone(); };
 $('sMus').onchange = () => sound.toggleMusic();
-function setGhostOff() { ghost = null; scene.setGhost(null); draw(); turnText(); }
 $('rulesBtn').onclick = $('rulesBtn2').onclick = () => { $('rules').hidden = false; };
 const shut = m => { if (m.id !== 'menu') m.hidden = true; else if (started) $('menuClose').click(); };
 all('[data-close]').forEach(b => { b.onclick = () => { b.closest('.modal').hidden = true; }; });
