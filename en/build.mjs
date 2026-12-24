@@ -90,12 +90,19 @@ writeFileSync(`${OUT}/admin/index.html`, readFileSync(`${OUT}/admin/index.html`,
     ["'<div class=\"card\">請先到 <a href=\"../\">桌遊俱樂部大廳</a> 用 Google 登入，再回到這一頁。</div>'; return; }", "'<div class=\"card\"><p>站長請用 Google 登入。</p><button class=\"btn\" id=\"ownerIn\" type=\"button\">用 Google 登入</button><p class=\"err\" id=\"ownerErr\"></p></div>'; $('ownerIn').onclick = () => signIn().then(() => location.reload()).catch(e => { $('ownerErr').textContent = e.message || e; }); return; }"],
     ["async function monoConnect(interactive) {", "async function monoConnect(interactive) {\n  return { state: 'local' };"],
   ]) { if (!s.includes(a)) throw new Error('後台修改點找不到了：' + a.slice(0, 60)); s = s.replace(a, () => z); }
+  // 大廳排列：清單換成英文站自己的遊戲，旁邊附中文名
+  cpSync('portal/lobby-config.js', `${OUT}/admin/lobby-config.js`); s = s.replace("'../lobby-config.js'", "'./lobby-config.js'").replace("'../games.js'", "'./games.js'");
+  const { GAMES } = await import('./lobby/games.js'), { GAME_NAMES } = await import('../portal/club-track.js');
+  writeFileSync(`${OUT}/admin/games.js`, `export const GAMES = ${JSON.stringify(GAMES.map(g => ({ id: g.id, name: g.name, sub: GAME_NAMES[g.id] || '', img: `img/${g.id}.webp` })))};\n`);
   writeFileSync(f, s.replaceAll('桌遊俱樂部', 'Plankade').replaceAll('rcj-boardgame-club.web.app', 'plankade.web.app'));
+  // 中文後台多引用了新檔案、這裡忘了搬的話，頁面會永遠停在「讀取中」：在這裡就擋下來
+  await esbuild.build({ entryPoints: [f, `${OUT}/owner.js`].filter(x => existsSync(x)), bundle: true, write: false, outdir: 'x', format: 'esm', external: ['https://*', '/*'], logLevel: 'error' });
 }
 
 // Firebase 設定與資料庫規則：英文站是獨立的 Firebase 專案，訪客（匿名）也能進房間
 const rules = JSON.parse(readFileSync('database.rules.json', 'utf8').replaceAll("(auth != null && auth.token.firebase.sign_in_provider !== 'anonymous')", 'auth != null')).rules;
 for (const k of ['spotref', 'spotuse']) delete rules[k];   // users 要留著：後台會讀
+rules.config.lobby['.read'] = true; // 大廳排列：訪客沒有登入，直接用網址讀（內容只有遊戲代號）
 for (const k of ['games', 'feedback']) for (const p of ['.write']) rules[k].$id[p] = rules[k].$id[p].replace(" && auth.token.firebase.sign_in_provider === 'google.com'", '');
 // 你畫我猜的即時筆跡：只有主持人指定的那個人（pen）可以畫，畫過的不能改；主持人負責清掉
 { const H = "auth != null && root.child('mj').child($code).child($key).child('meta/hostUid').val() === auth.uid", k = rules.mj.$code.$key;
@@ -114,7 +121,7 @@ let bad = false;
 if (miss.length) { bad = true; console.error('\n漏翻，請補到 en/dict.json：'); for (const m of new Map(miss.map(m => [m.file + m.key, m])).values()) console.error(` ${m.file}\t${m.key}${m.ex.length ? '\t⟸ ' + m.ex.join(' ¦ ').slice(0, 160) : ''}`); }
 PATCHES.forEach((p, i) => { if (!used.has(i)) { bad = true; console.error('沒有用到的修改點：', p[0], String(p[1]).slice(0, 60)); } });
 const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}/${e.name}`) : `${d}/${e.name}`));
-const OWNER = new Set(['owner.js', 'admin/index.html', 'admin/admin.js', 'admin/admin.css', 'auth.js', 'inapp.js', 'club-track.js', 'club-gate.js'].map(f => `${OUT}/${f}`));
+const OWNER = new Set(['owner.js', 'admin/index.html', 'admin/admin.js', 'admin/games.js', 'admin/lobby-config.js', 'admin/admin.css', 'auth.js', 'inapp.js', 'club-track.js', 'club-gate.js'].map(f => `${OUT}/${f}`));
 for (const f of walk(OUT)) if (!OWNER.has(f) && /\.(js|html|css|json)$/.test(f)) { const s = readFileSync(f, 'utf8').replace(/\/\[[^\n/]*?\]\//g, ''); const m = s.match(/.{0,30}[\u3400-\u9fff]+.{0,30}/); if (m) { console.error('成品裡還有中文：', f, m[0]); bad = true; } }
 if (bad) process.exit(1);
 console.log('Plankade', VERSION);
