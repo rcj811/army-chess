@@ -1,4 +1,4 @@
 /* 大老二主題：老街茶室。孔雀綠絨布、深色木頭牌桌、窗格花紋和暖黃吊燈 */
-:root{--bg0:#0a1f1d;--felt:#13615a;--felt2:#0b3d38;--wood:#5a3417;--wood2:#2e1909;--accent:#ffcf4a;--glow:rgba(255,190,80,.6);--back1:#14504a;--back2:#0d3a35;
+:root{--ton:#2c7068;--bg0:#0a1f1d;--felt:#13615a;--felt2:#0b3d38;--wood:#5a3417;--wood2:#2e1909;--accent:#ffcf4a;--glow:rgba(255,190,80,.6);--back1:#14504a;--back2:#0d3a35;
 --scene:radial-gradient(ellipse at 50% -10%,rgba(255,206,120,.35),transparent 45%),linear-gradient(#1a2a25,#0a1f1d);
 --pattern:repeating-linear-gradient(0deg,rgba(255,220,160,.05) 0 2px,transparent 2px 56px),repeating-linear-gradient(90deg,rgba(255,220,160,.05) 0 2px,transparent 2px 56px)}

@@ -1,6 +1,6 @@
 // 大老二、鬥地主共用的牌桌畫面與流程：首頁、單機、線上房間、選牌出牌、結算、分享
 // 每款遊戲在自己的 main.js 呼叫 startClimb({...})，傳入規則、電腦、主持人、房間和文字
-import { RANKS, SUITS, R, S, red, joker, cardName, short } from './cards.js';
+import { RANKS, R, S, red, joker, cardName, short } from './cards.js';
 import * as A from './audio.js';
 import { fbTransport, localTransport } from '../../mahjong/src/transport.js';
 import { currentUser, googleSignIn } from '../../src/net.js';
@@ -40,10 +40,18 @@ export function startClimb(GM) {
   if (!ZOD.some(x => x[0] === pref.z)) pref.z = 'phd'; const save = () => store.set('pref', pref); Object.assign(A.set, pref.snd); save();
 
   // ---------- 牌 ----------
+  // 牌面：白底、大數字、向量花色（不靠系統字型，各種手機看起來都一樣）。做法參考 21ar/open-ui 的撲克牌遊戲範例，圖形自己畫
+  document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${[
+    'M12 2a4.8 4.8 0 0 1 4.2 7.1 4.8 4.8 0 1 1-2.9 7.7c.2 2.2.8 3.8 2.2 5.2h-7c1.4-1.4 2-3 2.2-5.2a4.8 4.8 0 1 1-2.9-7.7A4.8 4.8 0 0 1 12 2z',
+    'M12 1.5 20.5 12 12 22.5 3.5 12z',
+    'M12 21.5C5 16 2 12.3 2 8.2a5.2 5.2 0 0 1 10-2 5.2 5.2 0 0 1 10 2c0 4.1-3 7.8-10 13.3z',
+    'M12 2C6 7.5 2.5 10.5 2.5 14.2a4.7 4.7 0 0 0 8.3 2.7c-.2 2.1-.8 3.7-2.3 5.1h7c-1.5-1.4-2.1-3-2.3-5.1a4.7 4.7 0 0 0 8.3-2.7C21.5 10.5 18 7.5 12 2z',
+  ].map((d, i) => `<symbol id="su${i}" viewBox="0 0 24 24"><path d="${d}" fill="currentColor"/></symbol>`).join('')}</svg>`);
+  const suit = (k, c) => `<svg class="${c}" aria-hidden="true"><use href="#su${S(k)}"/></svg>`;
   const cardHTML = (k, cls = '', attr = '') => {
     if (joker(k)) return `<div class="cd jk ${k === 53 ? 'big' : 'sm'} ${cls}" ${attr}><span class="jl">JOKER</span><u>${k === 53 ? '大' : '小'}<br>王</u></div>`;
-    const rk = RANKS[R(k)], st = `<b${rk === '10' ? ' class="t"' : ''}>${rk}</b><i>${SUITS[S(k)]}</i>`;
-    return `<div class="cd ${red(k) ? 'r' : 'b'} ${cls}" ${attr}><span class="ix tl">${st}</span><u>${SUITS[S(k)]}</u><span class="ix br">${st}</span></div>`;
+    const rk = RANKS[R(k)];
+    return `<div class="cd ${red(k) ? 'r' : 'b'} ${cls}" ${attr}><span class="ix"><b${rk === '10' ? ' class="t"' : ''}>${rk}</b>${suit(k, 'ss')}</span>${suit(k, 'bs')}</div>`;
   };
   const backHTML = (cls = '') => `<div class="cd bk ${cls}"></div>`;
   const comboText = c => (c ? G.comboName(c) : '');
@@ -148,13 +156,14 @@ export function startClimb(GM) {
   }
 
   // ---------- 座位 ----------
+  let cntWas = [];
   function seats() {
-    const v = view;
+    const v = view, pop = v.cnt.map((c, i) => cntWas[i] != null && cntWas[i] !== c); cntWas = [...v.cnt];
     $('seats').innerHTML = v.seats.map((s, i) => {
       const turn = (v.phase === 'play' || v.phase === 'bid') && v.turn === i, c = v.cnt[i], p = pos(i);
       const st = s.off ? '離線，電腦代打' : s.auto ? '託管中' : s.ai ? `電腦・${LEVELS[s.level] || LEVELS[v.cfg.level] || ''}` : '';
       const role = DD && v.lord != null ? (v.lord === i ? '<span class="role lord">地主</span>' : '<span class="role farm">農民</span>') : '';
-      return `<div class="seat ${p} ${turn ? 'turn' : ''} ${c <= 2 && v.phase === 'play' ? 'low' : ''}" data-s="${i}"><div class="av"><img src="${pic(s.z)}" alt=""><svg class="tm" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"></circle></svg>${role}${v.la && v.la[i] && v.phase === 'play' ? '<span class="role lastb">Last</span>' : ''}</div><div class="nm"><b>${esc(s.name)}${i === v.you ? '（你）' : ''}</b>${st ? `<small>${st}</small>` : ''}</div>${i !== v.you ? `<div class="cnt">${backHTML('mini')}<span>${+c | 0}</span></div>` : ''}</div>`;
+      return `<div class="seat ${p} ${turn ? 'turn' : ''} ${c <= 2 && v.phase === 'play' ? 'low' : ''}" data-s="${i}"><div class="av"><img src="${pic(s.z)}" alt=""><svg class="tm" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"></circle></svg>${role}${v.la && v.la[i] && v.phase === 'play' ? '<span class="role lastb">Last</span>' : ''}</div><div class="nm"><b>${esc(s.name)}${i === v.you ? '（你）' : ''}</b>${st ? `<small>${st}</small>` : ''}</div>${i !== v.you ? `<div class="cnt">${backHTML('mini')}<span class="${pop[i] ? 'pop' : ''}">${+c | 0}</span></div>` : ''}</div>`;
     }).join('');
   }
   // 丟到桌子中間的牌：從出牌的人那個方向丟過來，位置和角度亂一點（同一手每次畫都一樣，不會跳）
@@ -221,7 +230,7 @@ export function startClimb(GM) {
     // 由小到大：張數多的自由出牌型排前面，跟牌則照大小
     const key = stepKey(); if (hintKey !== key) { hintKey = key; hintI = -1; }
     const list = ms.sort((a, b) => (v.last ? (G.isBomb(a.c) - G.isBomb(b.c)) || a.c.key - b.c.key : (G.isBomb(a.c) - G.isBomb(b.c)) || a.c.key - b.c.key || b.ks.length - a.ks.length));
-    hintI = (hintI + 1) % list.length; setSel(list[hintI].ks); tip(`提示 ${hintI + 1}/${list.length}：${comboText(list[hintI].c)}（再按換下一個）`);
+    hintI = (hintI + 1) % list.length; setSel(list[hintI].ks); tip();
   }
   function playSel() {
     const v = view; if (!v || v.phase !== 'play') return;
@@ -243,14 +252,26 @@ export function startClimb(GM) {
     if (v.phase === 'bid') {
       if (my) { s.innerHTML = `<b>輪到你叫分</b>${v.bid ? `（目前 ${v.bid} 分）` : ''}：手上有大小王、2、炸彈就叫高一點`; b.innerHTML = v.opt.bid.map(x => `<button class="btn ${x ? 'pri' : ''}" data-bid="${x}" type="button">${x ? x + ' 分' : '不叫'}</button>`).join(''); all('[data-bid]', b).forEach(e => { e.onclick = () => bid(+e.dataset.bid); }); }
       else { s.textContent = `${v.seats[v.turn].name} 想要叫幾分…`; b.innerHTML = ''; }
-    } else if (my) {
-      const lead = !v.last, txt = lead ? (BT && v.opening ? '<b>先出</b>：第一手要含梅花 3' : '<b>自由出牌</b>：出什麼牌型都可以') : `<b>輪到你</b>：壓過 ${esc(v.seats[v.last.s].name)} 的${esc(comboText(v.last.c))}，或按「Pass」`;
+    } else {
+      // 按鈕固定四顆、位置不變；還沒輪到時變淡（可以先選好牌）。選牌時狀態列馬上說是什麼牌型、能不能出
+      const ks = [...sel], c = ks.length ? G.combo(ks, v.cfg.flush) : null, why = my && ks.length ? G.whyNot(v, v.you, ks) : '';
       // 大老二：出完這手只剩最後一手（一張或一組），「出牌」就換成「拉」，一定要按「拉」才出得去
-      const rest = v.hand.filter(k => !sel.has(k)), pull = !!G.isLast && sel.size > 0 && rest.length > 0 && G.isLast(rest, v.cfg.flush) && !G.whyNot(v, v.you, [...sel]);
-      s.innerHTML = role + (pull ? `<b>剩最後一手（${rest.length} 張）</b>：要按「拉」` : txt);
-      b.innerHTML = `${v.opt.pass ? '<button class="btn pass" id="bPass" type="button">Pass</button>' : ''}<button class="btn" id="bHint" type="button">提示</button>${sel.size ? '<button class="btn" id="bClr" type="button">重選</button>' : ''}<button class="btn pri big ${pull ? 'pull' : ''}" id="bPlay" type="button" ${sel.size ? '' : 'disabled'}>${pull ? '拉！' : `出牌${sel.size ? `（${sel.size}）` : ''}`}</button>`;
-      if ($('bPass')) $('bPass').onclick = pass; $('bHint').onclick = hint; $('bPlay').onclick = playSel; if ($('bClr')) $('bClr').onclick = () => setSel([]);
-    } else { s.innerHTML = role + esc(`${v.seats[v.turn].name} 想牌中…`); b.innerHTML = ''; }
+      const rest = v.hand.filter(k => !sel.has(k)), pull = !!G.isLast && my && !!c && !why && rest.length > 0 && G.isLast(rest, v.cfg.flush);
+      let txt;
+      if (pull) txt = `<b>剩最後一手（${rest.length} 張）</b>：要按「拉」`;
+      else if (ks.length && my) txt = why ? `<em class="no">${esc(why)}</em>` : `<em class="ok">${esc(comboText(c))}</em>可以出`;
+      else if (ks.length) txt = `${c ? `<em>${esc(comboText(c))}</em>` : ''}等 ${esc(v.seats[v.turn].name)} 出牌`;
+      else if (my) txt = v.last ? `<b>輪到你</b>：壓過${esc(v.seats[v.last.s].name)}的${esc(comboText(v.last.c))}` : BT && v.opening ? '<b>你先出</b>：要含梅花 3' : '<b>自由出牌</b>';
+      else txt = `${esc(v.seats[v.turn].name)} 想牌中…`;
+      s.innerHTML = role + txt;
+      if (!$('bPlay')) {
+        b.innerHTML = `<button class="btn ton pass" id="bPass" type="button">Pass</button><button class="btn ton" id="bHint" type="button">提示</button><button class="btn ton rnd" id="bClr" type="button" aria-label="重選" title="重選"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button class="btn pri big" id="bPlay" type="button"></button>`;
+        $('bPass').onclick = pass; $('bHint').onclick = hint; $('bPlay').onclick = playSel; $('bClr').onclick = () => setSel([]);
+      }
+      b.classList.toggle('wait', !my);
+      $('bPass').disabled = !my || !v.opt || !v.opt.pass; $('bHint').disabled = !my; $('bClr').disabled = !ks.length;
+      const pb = $('bPlay'), lab = pull ? '拉！' : ks.length ? `出牌 ${ks.length} 張` : '出牌'; pb.disabled = !my || !ks.length; pb.classList.toggle('pull', pull); pb.classList.toggle('bad', !!why); if (pb.textContent !== lab) pb.textContent = lab;
+    }
     const me = v.seats[v.you]; $('bAuto').textContent = me && me.auto ? '取消託管' : '託管'; $('bAuto').classList.toggle('on', !!(me && me.auto));
     $('bSort').hidden = !BT;
   }

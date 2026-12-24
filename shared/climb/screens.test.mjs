@@ -51,7 +51,8 @@ const MEASURE = () => {
   const out = [], W = innerWidth, H = innerHeight, $$ = q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length), R = e => e.getBoundingClientRect();
   $$('#hand .cd').forEach(c => { const r = R(c); if (r.left < -1 || r.right > W + 1 || r.bottom > H + 1) out.push(`手牌超出畫面 ${r.left | 0},${r.right | 0},${r.bottom | 0}`); });
   // 每顆按鈕量 5 個點，最上層一定要是按鈕自己
-  $$('#acts button:not(:disabled)').forEach(b => { const r = R(b); for (const [x, y] of [[.5, .5], [.12, .2], [.88, .2], [.12, .85], [.88, .85]]) { const t = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); if (!t || !b.contains(t) && t !== b) out.push(`按鈕「${b.textContent}」被 ${t ? t.className || t.id : '畫面邊界'} 擋住`); } });
+  $$('#acts button:not(:disabled)').forEach(b => { const r = R(b); for (const [x, y] of [[.5, .5], [.5, .06], [.5, .92], [.06, .5], [.94, .5]]) { const t = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); if (!t || !b.contains(t) && t !== b) out.push(`按鈕「${b.textContent}」被 ${t ? t.className || t.id : '畫面邊界'} 擋住`); } });
+  const bs = $$('#acts button').map(R); if (Math.max(...bs.map(r => r.top)) - Math.min(...bs.map(r => r.top)) > 4) out.push('出牌按鈕擠成兩排'); if (bs.some(r => r.left < 0 || r.right > W)) out.push('按鈕超出畫面');
   const cs = $$('#hand .cd'); cs.forEach(c => { const r = R(c); $$('#acts button,#say').forEach(b => { const q = R(b); if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 3 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 3 && !c.matches('[style*="--a:0.00deg"]') && document.elementsFromPoint((Math.max(r.left, q.left) + Math.min(r.right, q.right)) / 2, Math.max(r.top, q.top) + 2).includes(c)) out.push('手牌疊到按鈕或狀態列'); }); });
   // 每張牌左上角的數字要看得到、點得到
   cs.forEach(c => { const r = R(c.querySelector('.ix b,.jl')), t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); if (t && t.closest('.cd') !== c) out.push('手牌的數字被隔壁的牌蓋住'); });
@@ -70,9 +71,11 @@ for (const g of games) {
       await p.click('#gCont'); const yt = await p.waitForSelector('.yt', { timeout: 2500 }).then(() => 1, () => 0); await p.waitForTimeout(250); if (tag === '多') await p.screenshot({ path: `${SHOTS}/${g}-${name}-換你了.png` });
       if (!yt) fails.push('沒有跳出「換你了！」'); await p.waitForTimeout(1500);
       (await p.evaluate(MEASURE)).forEach(x => fails.push(`${tag}牌：${x}`));
+      const pos = () => p.$$eval('#acts button', x => x.map(e => Math.round(e.getBoundingClientRect().left)).join()), p0 = await pos();
       await p.evaluate(() => document.querySelectorAll('#hand .cd').forEach(c => c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })))); await p.waitForTimeout(350);
       if (!(await p.$('#bPlay:not([disabled])'))) fails.push('選牌後「出牌」按鈕不能按');
       (await p.evaluate(MEASURE)).forEach(x => fails.push(`${tag}牌全選：${x}`));
+      if (await pos() !== p0) fails.push('選牌後按鈕位置跑掉了');
       await p.click('#bClr'); await p.click('#bHint'); await p.waitForTimeout(350); await p.screenshot({ path: `${SHOTS}/${g}-${name}-${tag}.png` });
       const n = await p.$$eval('#hand .cd', x => x.length); await p.click('#bPlay', { timeout: 3000 }).catch(() => fails.push('「出牌」點不到')); await p.waitForTimeout(250);
       if (!(await p.$$eval('#hand .cd', x => x.length) < n)) fails.push('按「出牌」沒有出牌');

@@ -17,23 +17,23 @@ button{font:inherit;cursor:pointer}
 .btn.big{font-size:18px;padding:10px 26px}
 .btn:focus-visible,.seg button:focus-visible,.cd:focus-visible{outline:3px solid #ffcf4a;outline-offset:2px}
 
-/* ---------- 撲克牌 ---------- */
-.cd{position:relative;width:var(--w,60px);aspect-ratio:5/7;border-radius:calc(var(--w,60px)*.1);background:linear-gradient(160deg,#fffdf6,#f3ead6);border:1px solid #cdbf9f;box-shadow:0 2px 5px rgba(0,0,0,.3);overflow:hidden;user-select:none;-webkit-user-select:none;flex:0 0 auto;color:#1d1a17;font-family:Georgia,"Noto Serif TC",serif}
-.cd.r{color:#c8322b}
-.cd .ix{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:.92;font-weight:900;pointer-events:none}
-.cd .ix b{font-size:calc(var(--w,60px)*.34);letter-spacing:-.05em}
-.cd .ix b.t{letter-spacing:-.14em;transform:scaleX(.8);margin-left:-.1em}
-.cd .ix i{font-style:normal;font-size:calc(var(--w,60px)*.24)}
-.cd .tl{left:6%;top:4%}.cd .br{right:6%;bottom:4%;transform:rotate(180deg)}
-.cd u{position:absolute;left:58%;top:58%;transform:translate(-50%,-50%);text-decoration:none;font-size:calc(var(--w,60px)*.62);line-height:1}
-.cd.jk{background:linear-gradient(160deg,#fffdf6,#efe4cc)}
-.cd.jk .jl{position:absolute;left:7%;top:6%;writing-mode:vertical-rl;font:900 calc(var(--w,60px)*.15)/1 system-ui,sans-serif;letter-spacing:.05em}
-.cd.jk u{left:58%;top:56%;font:900 calc(var(--w,60px)*.36)/1.05 "Noto Sans TC",sans-serif;text-align:center}
-.cd.jk.big{color:#c8322b}.cd.jk.sm{color:#1d1a17}
-.cd.jk.big u{text-shadow:0 0 6px rgba(255,180,60,.6)}
-.cd.bk{background:repeating-linear-gradient(45deg,var(--back1,#8c2a22) 0 5px,var(--back2,#6b1d17) 5px 10px);border:2px solid #fbf4e2}
-.cd.mini{--w:22px;border-radius:3px}
-.cd.mini .br{display:none}.cd.mini .ix b{font-size:10px}.cd.mini .ix i{font-size:8px}.cd.mini u{display:none}.cd.mini.jk .jl{display:none}.cd.mini.jk u{display:block;font-size:8px;left:50%;top:50%}
+/* ---------- 撲克牌 ----------
+   白底、大而粗的數字、向量花色。左上角是疊起來時唯一看得到的地方，所以數字和小花色都放那裡 */
+.cd{position:relative;width:var(--w,60px);aspect-ratio:5/7;border-radius:calc(var(--w,60px)*.12);background:#fff;box-shadow:0 0 0 1px rgba(42,29,18,.16),0 2px 6px rgba(0,0,0,.28);overflow:hidden;user-select:none;-webkit-user-select:none;flex:0 0 auto;color:#1c1a22;font-family:"Noto Sans TC",system-ui,sans-serif}
+.cd.r{color:#dc2f3a}
+.cd .ix{position:absolute;left:7%;top:5%;width:calc(var(--w,60px)*.36);display:flex;flex-direction:column;align-items:center;gap:calc(var(--w,60px)*.03);pointer-events:none}
+.cd .ix b{font-size:calc(var(--w,60px)*.42);line-height:.95;font-weight:900;letter-spacing:-.04em}
+.cd .ix b.t{letter-spacing:-.1em;transform:scaleX(.82);margin-left:-.1em}
+.cd .ss{display:block;width:calc(var(--w,60px)*.24);height:calc(var(--w,60px)*.24)}
+.cd .bs{position:absolute;right:9%;bottom:8%;width:calc(var(--w,60px)*.54);height:calc(var(--w,60px)*.54);pointer-events:none}
+.cd u{position:absolute;text-decoration:none}
+.cd.jk{color:#fff;background:linear-gradient(160deg,#3b3947,#1c1a22)}
+.cd.jk.big{background:linear-gradient(160deg,#f2525c,#b81f2a)}
+.cd.jk .jl{position:absolute;left:8%;top:7%;writing-mode:vertical-rl;font:900 calc(var(--w,60px)*.16)/1 system-ui,sans-serif;letter-spacing:.06em}
+.cd.jk u{right:11%;bottom:8%;font:900 calc(var(--w,60px)*.42)/1.05 "Noto Sans TC",sans-serif;text-align:center;color:#ffcf4a}
+.cd.bk{background:radial-gradient(circle,rgba(255,255,255,.5) 1px,transparent 1.5px) 0 0/5px 5px,linear-gradient(160deg,var(--back1,#8c2a22),var(--back2,#6b1d17));border:2px solid #fff}
+.cd.mini{--w:22px;border-radius:4px}
+.cd.mini .ix{left:0;right:0;top:2px;width:auto;gap:1px}.cd.mini .ix b{font-size:13px}.cd.mini .ss{width:10px;height:10px}.cd.mini .bs,.cd.mini.jk .jl{display:none}.cd.mini.jk u{font-size:10px;left:0;right:0;bottom:3px}
 
 /* ---------- 牌桌 ---------- */
 #stage{position:fixed;inset:0;z-index:1;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -112,7 +112,6 @@ button{font:inherit;cursor:pointer}
 /* 換你了。描邊一律用一圈陰影，不要用 text-stroke：可變字型的筆畫交疊處會畫出內線，字會變得怪怪的 */
 .yt{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:900 clamp(44px,9vw,110px)/1 "Noto Sans TC",sans-serif;color:#ffcf4a;text-shadow:3px 0px 0 #2a1d12,2.8px 1.1px 0 #2a1d12,2.1px 2.1px 0 #2a1d12,1.1px 2.8px 0 #2a1d12,0px 3px 0 #2a1d12,-1.1px 2.8px 0 #2a1d12,-2.1px 2.1px 0 #2a1d12,-2.8px 1.1px 0 #2a1d12,-3px 0px 0 #2a1d12,-2.8px -1.1px 0 #2a1d12,-2.1px -2.1px 0 #2a1d12,-1.1px -2.8px 0 #2a1d12,-0px -3px 0 #2a1d12,1.1px -2.8px 0 #2a1d12,2.1px -2.1px 0 #2a1d12,2.8px -1.1px 0 #2a1d12,0 7px 0 #2a1d12,0 0 40px rgba(255,207,74,.8);white-space:nowrap;animation:yt 1.3s ease both;z-index:25}
 @keyframes yt{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}25%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
-.btn.pass{min-width:96px;letter-spacing:.04em}
 /* 鬥地主：底牌、倍數 */
 #info{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:8px;z-index:4}
 #info>div{white-space:nowrap;display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:rgba(251,244,226,.94);color:#2a1d12;font-size:13px;font-weight:800}
@@ -128,11 +127,27 @@ button{font:inherit;cursor:pointer}
 #say .role{margin-right:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:900}
 #acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #acts:empty{display:none}
+/* 出牌列：四顆按鈕位置固定。次要按鈕是半透明色塊，主要按鈕一顆最大最亮；按下去縮一點再彈回來 */
+#acts .btn{min-height:52px;border-radius:999px;transition:transform .28s cubic-bezier(.3,1.9,.5,1),opacity .2s,background .2s}
+#acts .btn:active{transform:scale(.93);transition-duration:.06s}
+#acts .btn:not(.pri){background:var(--ton);color:#fff8e6;box-shadow:none}
+#acts .btn.pass{min-width:88px}
+#acts .btn.rnd{width:52px;padding:0;display:grid;place-items:center}#acts .btn.rnd svg{width:22px;height:22px}
+#acts #bPlay{min-width:148px;padding:8px 18px;font-size:19px}
+#acts #bPlay.bad{background:#cdbb96;box-shadow:0 4px 0 #8f7d58}
+#acts .btn:disabled{opacity:.42}#acts.wait .btn:disabled{opacity:.3}
+#say em{font-style:normal;font-weight:900;margin-right:6px;padding:1px 10px;border-radius:999px;background:#fbf4e2;color:#2a1d12;display:inline-block;animation:pop .32s cubic-bezier(.3,1.9,.5,1)}
+#say em.ok{background:#2f9e57;color:#fff}#say em.no{margin:0;background:#ffcf4a}
+@keyframes pop{from{transform:scale(.7)}}
+.seat .cnt span.pop{animation:pop2 .4s cubic-bezier(.3,1.9,.5,1)}
+@keyframes pop2{40%{transform:translateY(-6px) scale(1.35)}}
+@media (max-width:420px){#acts{gap:6px}#acts .btn{padding:8px 14px}#acts .btn.pass{min-width:72px}#acts #bPlay{min-width:118px;padding:8px 12px;font-size:17px}}
 #timer{width:min(60vw,320px);height:6px;border-radius:999px;background:rgba(0,0,0,.35);overflow:hidden}
 #timebar{display:block;height:100%;background:#ffcf4a;transform-origin:left;transform:scaleX(0)}
 #timebar.low{background:#ff6b5e}
-.ls #mid{flex-direction:row;flex-wrap:wrap;justify-content:center}
-.ls #say{order:0}.ls #acts{order:1}.ls #timer{order:2;flex-basis:100%;max-width:320px}
+/* 橫拿：說明在左、按鈕永遠置中，字多字少按鈕都不會移動 */
+.ls #mid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:0 8px;column-gap:12px}
+.ls #say{grid-column:1;justify-self:end;max-width:100%}.ls #acts{grid-column:2;grid-row:1;flex-wrap:nowrap}
 
 /* 手牌 */
 #hand{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));height:calc(var(--hw)*1.4 + var(--sag,0px) + 22px);z-index:4;touch-action:none}
@@ -201,7 +216,7 @@ button{font:inherit;cursor:pointer}
 #result .rk>div.w{background:#fff1c4}
 #result .rk img{grid-area:i;width:44px;height:44px;border-radius:50%;object-fit:cover}
 #result .nm{grid-area:n;font-weight:800;font-size:16px}#result .nm small{margin-left:6px;padding:1px 8px;border-radius:999px;background:#2a1d12;color:#fbf4e2;font-size:12px}
-#result .cs{grid-area:c;display:flex;flex-wrap:wrap;gap:2px}#result .cs b{color:#2f9e57;font-size:14px}
+#result .cs{grid-area:c;display:flex;flex-wrap:wrap;gap:2px}#result .cs>b{color:#2f9e57;font-size:14px}
 #result .sc{grid-area:s;font:900 22px/1 Georgia,serif}.sc.up{color:#2f9e57}.sc.dn{color:#c8322b}
 #result .bts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
 #result .wait{align-self:center;color:#7a6a55}
