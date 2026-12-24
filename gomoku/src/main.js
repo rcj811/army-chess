@@ -109,7 +109,7 @@ async function finish() {
   const online_ = ON(), mine = online_ ? online.myColor : cfg.mode === 'ai' ? cfg.human : null, won = mine != null && w === mine;
   try { club.end({ mode: cfg.mode, level: cfg.mode === 'ai' ? cfg.level : undefined, won: mine == null ? undefined : won, draw: !w, reason: g.reason, moves: g.history.length }, online_ ? 'net' + netGid : 'g' + gen0); } catch (e) { console.warn(e); }
   const title = !w ? '和局' : mine == null ? `${SIDE_NAME[w]}獲勝` : won ? '你贏了！' : `${who(w)}贏了`;
-  let sub = `${w ? SIDE_NAME[w] + '・' : ''}${REASONS[g.reason] || ''}・共 ${g.history.length} 手`;
+  let sub = `${w ? SIDE_NAME[w] + '・' : ''}${g.line && g.line.length > 5 ? '六七八九'[g.line.length - 6] + '子連珠（五顆以上都算贏）' : REASONS[g.reason] || ''}・共 ${g.history.length} 手`;
   if (cfg.mode === 'ai') {
     const k = `${g.rule}:${cfg.level}`, st = stats[k] = stats[k] || { w: 0, l: 0, d: 0 }; st[!w ? 'd' : won ? 'w' : 'l']++; store.set('stats', stats);
     sub += `・對${LEVELS[cfg.level].name} ${st.w} 勝 ${st.l} 敗`;
