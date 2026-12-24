@@ -52,10 +52,10 @@ const NEW = {
   smugglers: ['Word Smugglers: Team Word Game', 'Two crews, 25 crates and one-word signals. A free team word game for 4 to 10 friends. No sign-up.'],
 };
 async function newGame(id) {
-  const dir = `${OUT}/${id}`, [T, D] = NEW[id]; mkdirSync(dir);
+  const dir = `${OUT}/${id}`, [T, D] = NEW[id]; mkdirSync(dir); if (existsSync(`en/assets/${id}`)) cpSync(`en/assets/${id}`, dir, { recursive: true });
   let worker = '';
   if (existsSync(`en/games/${id}/worker.js`)) { const w = await esbuild.build({ bundle: true, format: 'iife', outdir: dir, minify: true, target: ['es2020'], legalComments: 'none', metafile: true, plugins, entryPoints: [`en/games/${id}/worker.js`], define: { __WORKER__: '""' }, entryNames: '[name]-[hash]' }); worker = Object.keys(w.metafile.outputs)[0].split('/').pop(); }
-  const r = await esbuild.build({ bundle: true, format: 'esm', outdir: dir, minify: true, target: ['es2020'], legalComments: 'none', metafile: true, plugins, define: { __VERSION__: JSON.stringify(VERSION), __WORKER__: JSON.stringify(worker) }, entryPoints: { app: `en/games/${id}/main.js` }, splitting: true, chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]' });
+  const r = await esbuild.build({ bundle: true, format: 'esm', outdir: dir, minify: true, target: ['es2020'], legalComments: 'none', metafile: true, plugins, loader: { '.bin': 'binary' }, define: { __VERSION__: JSON.stringify(VERSION), __WORKER__: JSON.stringify(worker) }, entryPoints: { app: `en/games/${id}/main.js` }, splitting: true, chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]' });
   const app = Object.keys(r.metafile.outputs).find(f => /\/app-[A-Z0-9]+\.js$/.test(f)).replace(dir + '/', ''), css = readFileSync('en/games/kit/style.css', 'utf8') + readFileSync(`en/games/${id}/style.css`, 'utf8');
   writeFileSync(`${dir}/style.css`, css);
   writeFileSync(`${dir}/index.html`, `<!doctype html>

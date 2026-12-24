@@ -4,7 +4,7 @@ import { parse, letter, moves, inCheck, F, T, P, sq } from './engine.js';
 import { piece } from './pieces.js';
 const NAME = { P: 'pawn', N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' }, VAL = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 const WHY = { mate: 'Checkmate', stale: 'Stalemate: no legal moves, but no check', dead: 'Not enough pieces left to checkmate', fifty: '50 moves without a capture or pawn move', three: 'The same position came up three times', agree: 'Draw agreed', resign: 'By resignation', time: 'Out of time', timebare: 'Time ran out, but the other side can’t checkmate', left: 'The other player left' };
-let sel = -1, pos = null, legal = [], c0 = null, drag = null, iv = 0, flip = false, ask = null;
+let ro = null, S3 = null, load3 = null, view = '3d', sel = -1, pos = null, legal = [], c0 = null, drag = null, iv = 0, flip = false, ask = null;
 const $ = s => c0.root().querySelector(s), my = () => c0.v.phase === 'play' && c0.v.turn === c0.v.you, col = i => (i === c0.v.white ? 1 : -1);
 function go(f, t) {
   const L = legal.filter(m => F(m) === f && T(m) === t); if (!L.length) return false; sel = -1;
@@ -13,33 +13,55 @@ function go(f, t) {
 }
 function send(f, t, p) { const v = c0.v; c0.act({ a: 'move', f, t, ...(p ? { p } : {}), step: v.step }); legal = []; board([f, t]); }
 function tap(i) { if (!my()) { if (c0.v.phase === 'play') c0.toast(`${c0.v.seats[c0.v.turn].name} is thinking.`, 1500); return; } if (sel >= 0 && sel !== i && go(sel, i)) return; const own = pos.b[i] * pos.t > 0; if (own && !legal.some(m => F(m) === i) && legal.length) c0.toast(inCheck(pos) ? 'You’re in check. Deal with that first.' : 'That piece can’t move right now.', 1800); sel = own && sel !== i && legal.some(m => F(m) === i) ? i : -1; c0.play('tap'); board(); }
-function board(ghost) {
-  const v = c0.v, last = v.last, to = new Set(sel >= 0 ? legal.filter(m => F(m) === sel).map(T) : []), chk = v.phase !== 'over' || v.win.why === 'mate' ? (inCheck(pos) ? pos.k[pos.t > 0 ? 0 : 1] : -1) : -1; let h = '';
-  for (let k = 0; k < 64; k++) { const i = flip ? 63 - k : k, x = pos.b[i], r = k >> 3, c = k & 7, dk = ((i >> 3) + i) & 1, hidden = ghost && ghost[0] === i, sh = ghost && ghost[1] === i ? pos.b[ghost[0]] : hidden ? 0 : x;
-    h += `<button type="button" data-i="${i}" class="${dk ? 'dk' : 'lt'} ${sel === i ? 'sel' : ''} ${last != null && (F(last) === i || T(last) === i) ? 'last' : ''} ${to.has(i) ? (x || i === pos.e && Math.abs(pos.b[sel]) === 1 ? 'cap' : 'dot') : ''} ${chk === i ? 'chk' : ''}" aria-label="${sq(i)}${x ? `, ${x > 0 ? 'white' : 'black'} ${NAME[letter(Math.abs(x))]}` : ''}">${sh ? piece(letter(sh)) : ''}${c === 0 ? `<i class="rk">${8 - (i >> 3)}</i>` : ''}${r === 7 ? `<i class="fl">${'abcdefgh'[i & 7]}</i>` : ''}</button>`; }
-  $('.bd').innerHTML = h;
+try { view = localStorage.getItem('pk_chess_view') || '3d'; } catch { /* private mode */ }
+const FORCE = /[?&]view=3d/.test(location.search);
+/** 立體棋盤：另外下載，載不動或沒有顯示卡加速就留在平面棋盤 */
+async function start3d() {
+  const f = $('.frame'); if (!f || view !== '3d') return; const box = f.parentNode; box.classList.add('wait3');
+  try { if (!S3) { load3 = load3 || import('./scene.js').then(m => m.create({ force: FORCE })); S3 = await load3; } } catch (e) { console.warn('3D board', e); load3 = null; }
+  box.classList.remove('wait3'); if (!f.isConnected || view !== '3d') return; if (!S3) { box.classList.add('no3'); return; }
+  f.prepend(S3.canvas); box.classList.add('d3'); lay(); board();
 }
-const at = e => { const b = document.elementFromPoint(e.clientX, e.clientY), q = b && b.closest && b.closest('.bd [data-i]'); return q ? +q.dataset.i : -1; };
+/** 看不見的 64 格按鈕貼齊立體棋盤，鍵盤和讀螢幕軟體照樣能用 */
+function lay() {
+  if (!S3 || !$('.d3')) return; S3.resize($('.frame').clientWidth); const c = S3.corners(), n = 400, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = c, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, a1 = x1 - x2, a2 = x3 - x2, b1 = y1 - y2, b2 = y3 - y2, D = a1 * b2 - a2 * b1, g = (sx * b2 - a2 * sy) / D, h = (a1 * sy - sx * b1) / D, m = [x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0, g, h];
+  $('.bd').style.transform = `matrix3d(${[m[0] / n, m[3] / n, 0, m[6] / n, m[1] / n, m[4] / n, 0, m[7] / n, 0, 0, 1, 0, m[2], m[5], 0, 1].join(',')})`;
+}
+const is3 = () => !!(S3 && $('.d3'));
+function setView(v) { view = v; try { localStorage.setItem('pk_chess_view', v); } catch { /* private mode */ } const b = $('.ch'); if (v === '3d') start3d(); else { b.classList.remove('d3', 'wait3'); if (S3) S3.canvas.remove(); $('.bd').style.transform = ''; board(); } looks(); }
+function looks() { const b = $('.vw'); if (b) b.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === view)); }
+function board(ghost) {
+  const v = c0.v, last = v.last, to = new Set(sel >= 0 ? legal.filter(m => F(m) === sel).map(T) : []), chk = v.phase !== 'over' || v.win.why === 'mate' ? (inCheck(pos) ? pos.k[pos.t > 0 ? 0 : 1] : -1) : -1, d3 = is3(), shown = [...pos.b], dots = [], caps = []; let h = '';
+  if (ghost) { shown[ghost[1]] = shown[ghost[0]]; shown[ghost[0]] = 0; const x = shown[ghost[1]]; if (Math.abs(x) === 6 && Math.abs(ghost[1] - ghost[0]) === 2) { const r = ghost[1] > ghost[0]; shown[r ? ghost[1] + 1 : ghost[1] - 2] = 0; shown[r ? ghost[1] - 1 : ghost[1] + 1] = 4 * Math.sign(x); } if (Math.abs(x) === 1 && ghost[1] === pos.e) shown[ghost[1] + (x > 0 ? 8 : -8)] = 0; }
+  for (let k = 0; k < 64; k++) { const i = flip ? 63 - k : k, x = pos.b[i], r = k >> 3, c = k & 7, dk = ((i >> 3) + i) & 1, sh = shown[i], cap = to.has(i) && (x || (i === pos.e && Math.abs(pos.b[sel]) === 1)); if (to.has(i)) (cap ? caps : dots).push(i);
+    h += `<button type="button" data-i="${i}" class="${dk ? 'dk' : 'lt'} ${sel === i ? 'sel' : ''} ${last != null && (F(last) === i || T(last) === i) ? 'last' : ''} ${to.has(i) ? (cap ? 'cap' : 'dot') : ''} ${chk === i ? 'chk' : ''}" aria-label="${sq(i)}${x ? `, ${x > 0 ? 'white' : 'black'} ${NAME[letter(Math.abs(x))]}` : ''}">${d3 ? '' : sh ? piece(letter(sh)) : ''}${d3 ? '' : c === 0 ? `<i class="rk">${8 - (i >> 3)}</i>` : ''}${!d3 && r === 7 ? `<i class="fl">${'abcdefgh'[i & 7]}</i>` : ''}</button>`; }
+  const fo = document.activeElement && document.activeElement.closest && document.activeElement.closest('.bd [data-i]'), fi = fo && fo.dataset.i; $('.bd').innerHTML = h; if (fi != null) { const q = $(`.bd [data-i="${fi}"]`); if (q) q.focus({ preventScroll: true }); }
+  if (d3) { const lost = v.phase === 'over' && v.win.s >= 0 ? -col(v.win.s) : 0; S3.sync({ b: shown, flip, sel, last: ghost || (last != null ? [F(last), T(last)] : [-1, -1]), dots, caps, chk: ghost ? -1 : chk, down: lost }); lay(); }
+}
+const can = i => (sel >= 0 && legal.some(m => F(m) === sel && T(m) === i)) || (my() && pos.b[i] * pos.t > 0 && legal.some(m => F(m) === i));
+const at = (e, flat) => { if (is3()) return S3.pick(e.clientX, e.clientY, flat ? null : can); const b = document.elementFromPoint(e.clientX, e.clientY), q = b && b.closest && b.closest('.bd [data-i]'); return q ? +q.dataset.i : -1; };
 function taken(p, side) { const n = { q: 1, r: 2, b: 2, n: 2, p: 8 }, o = []; let s = 0; for (const k of 'qrbnp') { let c = 0; p.b.forEach(x => { if (x && (x > 0) === (side < 0) && letter(x).toLowerCase() === k) c++; }); for (let j = 0; j < Math.max(0, n[k] - c); j++) o.push(side < 0 ? k.toUpperCase() : k); } p.b.forEach(x => { const l = letter(x || 1).toLowerCase(); if (x) s += (x > 0 ? 1 : -1) * side * (VAL[l] || 0); }); return `${o.map(k => piece(k)).join('')}${s > 0 ? `<b>+${s}</b>` : ''}`; }
 const mmss = t => { t = Math.max(0, t); const s = Math.ceil(t / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function clocks() { const v = c0 && c0.v; if (!v || !v.clock) return; c0.root().querySelectorAll('[data-ck]').forEach(e => { const i = +e.dataset.ck, run = v.phase === 'play' && v.turn === i, t = run ? c0.due - performance.now() : v.clock[i]; e.textContent = mmss(t); e.classList.toggle('hot', run && t < 20000); }); }
 const LV = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], CK = [['off', 'None'], ['5+0', '5 min'], ['10+0', '10 min'], ['15+10', '15 + 10'], ['30+0', '30 min']];
 const G = {
   ...R, awayText: '{0} has been gone a while. Their game is saved.', name: 'Driftwood Chess', title: '<span>Driftwood</span><span>Chess</span>', color: '#3f6f6a', tag: 'The full game of chess, with a friend or a patient bot. No account, no ratings, no fuss.', friends: 'Two players, one link. Colors are drawn at random, then swap every game.',
-  art: `<svg class="art" viewBox="0 0 420 200" aria-hidden="true"><path d="M20 150h380l14 30H6z" fill="#7d4e28"/>${[0, 1, 2, 3, 4, 5].map(k => `<path d="M${20 + k * 63.3} 150h63.300l${(k - 2) * 1.6} 22h-${64}z" fill="${k % 2 ? '#a9713f' : '#f0dcb4'}"/>`).join('')}${['K', 'n', 'Q', 'r', 'B', 'p'].map((p, k) => `<svg x="${18 + k * 63.300}" y="${72}" width="66" height="84">${piece(p)}</svg>`).join('')}</svg>`,
+  art: '<img class="art" src="hero.webp" width="840" height="420" alt="">',
   how: ['White moves first. Tap a piece to see where it can go, then tap a square. You can also drag.', 'Attack the king so it can’t get away. That’s checkmate, and you win.', 'Castling, en passant and promotion all work. Repeating a position three times is a draw.', 'Lost your connection? Come back to the same page and your game is still there.'],
   defaults: { level: 'normal', clock: 'off' }, options: [{ k: 'clock', label: 'Clock per player', opts: CK }, { k: 'level', label: 'If nobody joins, bot level', opts: LV }],
   ready: ms => (ms.length > 2 ? 'Only 2 can play' : ''),
   solo: { title: 'Play a bot', go: 'Play now', options: [{ k: 'level', label: 'Level', opts: LV }, { k: 'color', label: 'You play', opts: [['w', 'White'], ['b', 'Black'], ['r', 'Random']] }], seats: (n, o) => [{ uid: 'me', name: n }, { ai: true, name: 'Bot', level: o.level }] }, soloDefaults: { level: 'easy', color: 'w', clock: 'off' },
   open(c) {
-    c0 = c; sel = -1; c.root().innerHTML = '<div class="ch"><div class="pl top"></div><div class="frame"><div class="bd" role="group" aria-label="Chessboard"></div></div><div class="pl bot"></div><aside><p class="say" role="status"></p><ol class="mv" aria-label="Moves"></ol><div class="ac"></div></aside></div>';
-    const bd = $('.bd'); bd.onclick = e => { const b = e.target.closest('[data-i]'); if (b && !(drag && drag.done)) tap(+b.dataset.i); drag = null; };
+    c0 = c; sel = -1; c.root().innerHTML = '<div class="ch"><div class="pl top"></div><div class="frame"><div class="bd" role="group" aria-label="Chessboard"></div></div><div class="pl bot"></div><aside><p class="say" role="status"></p><ol class="mv" aria-label="Moves"></ol><div class="ac"></div><div class="vw" role="group" aria-label="Board style"><button type="button" data-v="3d">3D board</button><button type="button" data-v="2d">Flat board</button></div></aside></div>';
+    const bd = $('.frame'); $('.vw').onclick = e => { const b = e.target.closest('[data-v]'); if (b && b.dataset.v !== view) setView(b.dataset.v); }; looks();
+    bd.onclick = e => { const b = e.target.closest('[data-i]'), i = is3() && e.detail ? at(e) : b ? +b.dataset.i : -1; if (i >= 0 && !(drag && drag.done)) tap(i); drag = null; };
     bd.onpointerdown = e => { const i = at(e); drag = null; if (e.button > 0 || !my() || i < 0 || pos.b[i] * pos.t <= 0 || !legal.some(m => F(m) === i)) return; drag = { i, x: e.clientX, y: e.clientY, id: e.pointerId }; };
-    bd.onpointermove = e => { if (!drag || drag.id !== e.pointerId || drag.done) return; if (!drag.el) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return; const s = bd.querySelector('.bd [data-i]').getBoundingClientRect().width; sel = drag.i; board(); const src = bd.querySelector(`[data-i="${drag.i}"] .pc`); drag.el = document.createElement('div'); drag.el.className = 'fly'; drag.el.style.cssText = `width:${s}px;height:${s}px`; drag.el.append(src.cloneNode(true)); src.style.opacity = 0.25; document.body.append(drag.el); try { bd.setPointerCapture(e.pointerId); } catch { /* 沒關係 */ } drag.s = s; } drag.el.style.transform = `translate(${e.clientX - drag.s / 2}px,${e.clientY - drag.s / 2}px)`; };
-    const up = e => { if (!drag || !drag.el) return; drag.el.remove(); const f = drag.i, t = e.type === 'pointerup' ? at(e) : -1; drag = { done: true }; setTimeout(() => { drag = null; }, 0); if (t >= 0 && t !== f && go(f, t)) return; board(); }; bd.onpointerup = up; bd.onpointercancel = up;
+    bd.onpointermove = e => { if (!drag || drag.id !== e.pointerId || drag.done) return; if (!drag.el) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return; sel = drag.i; board(); if (is3()) drag.el = { remove() { /* 立體棋子自己會放下 */ } }; else { const s = bd.querySelector('.bd [data-i]').getBoundingClientRect().width, src = bd.querySelector(`[data-i="${drag.i}"] .pc`); drag.el = document.createElement('div'); drag.el.className = 'fly'; drag.el.style.cssText = `width:${s}px;height:${s}px`; drag.el.append(src.cloneNode(true)); src.style.opacity = 0.25; document.body.append(drag.el); drag.s = s; } drag.d3 = is3(); try { bd.setPointerCapture(e.pointerId); } catch { /* 沒關係 */ } } if (drag.d3) S3.drag(drag.i, e.clientX, e.clientY); else drag.el.style.transform = `translate(${e.clientX - drag.s / 2}px,${e.clientY - drag.s / 2}px)`; };
+    const up = e => { if (!drag || !drag.el) return; const d3 = drag.d3; drag.el.remove(); const f = drag.i, t = e.type === 'pointerup' ? at(e, true) : -1; drag = { done: true }; setTimeout(() => { drag = null; }, 0); const good = t >= 0 && t !== f && legal.some(m => F(m) === f && T(m) === t); if (d3) S3.drop(!good); if (good && go(f, t)) return; board(); }; bd.onpointerup = up; bd.onpointercancel = up;
+    if (ro) ro.disconnect(); ro = new ResizeObserver(() => lay()); ro.observe(bd); start3d();
     clearInterval(iv); iv = setInterval(clocks, 200);
   },
-  close() { clearInterval(iv); if (drag && drag.el) drag.el.remove(); drag = null; },
+  close() { clearInterval(iv); if (ro) ro.disconnect(); if (drag && drag.el) drag.el.remove(); drag = null; },
   info: v => `${v.cfg.solo ? 'You vs Bot' : 'Driftwood Chess'}<small>${v.wins[0]} : ${v.wins[1]} in games</small>`,
   paint(v, p, c) {
     c0 = c; const fresh = !p || p.fen !== v.fen; pos = parse(v.fen); flip = v.white !== v.you; const mine = v.phase === 'play' && v.turn === v.you; legal = mine ? moves(pos) : []; if (fresh) { sel = -1; if (ask) { c.closeDlg(); ask = null; } } if (!(drag && drag.el)) board();
