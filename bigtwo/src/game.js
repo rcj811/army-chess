@@ -54,6 +54,7 @@ export function newMatch(cfg, seats, rnd = Math.random) {
   const st = {
     gid: Math.floor(rnd() * 1e9).toString(36) + Date.now().toString(36), game: 'bigtwo', cfg: { ...DEFAULT_CFG, ...cfg }, n: N, seats,
     hands, turn: first, first, opening: true, last: null, passes: 0, tr: Array(N).fill(null), played: Array(N).fill(0),
+    pile: [], from: 0, la: Array(N).fill(false), // 整局出過的牌（留在桌上）、這一輪從第幾手開始、誰已經喊「拉」
     step: 1, evn: 0, ev: [], rev: 0, phase: 'play', winner: null, order: [], pts: Array(N).fill(0), mult: Array(N).fill(1),
   };
   emit(st, { t: 'deal', first }); return st;
@@ -64,6 +65,8 @@ export function options(st, s) {
   if (st.phase !== 'play' || st.turn !== s) return null;
   return { lead: !st.last, pass: !!st.last, first: st.opening };
 }
+/** 剩下的牌是不是「最後一手」：一張，或剛好是一組能一次出完的牌。出牌後剩這樣就要喊「拉」 */
+export const isLast = (h, flushOk = false) => !!combo(h, flushOk);
 /** 這手為什麼不能出（畫面提示用）；能出回傳空字串 */
 export function whyNot(st, s, ks) {
   if (!ks.length) return '先選牌';
@@ -83,14 +86,16 @@ export function act(st, s, a) {
     if (!st.last) return false; // 自由出的時候不能不要
     st.passes++; st.tr[s] = 'pass'; emit(st, { t: 'pass', s }); st.step++;
     st.turn = (s + 1) % N;
-    if (st.passes >= N - 1) { st.passes = 0; st.last = null; st.tr = Array(N).fill(null); emit(st, { t: 'clear', s: st.turn }); }
+    if (st.passes >= N - 1) { st.passes = 0; st.last = null; st.tr = Array(N).fill(null); st.from = (st.pile || []).length; emit(st, { t: 'clear', s: st.turn }); }
     return true;
   }
   if (a.a !== 'play' || !Array.isArray(a.ks) || !a.ks.every(k => h.includes(k)) || whyNot(st, s, a.ks)) return false;
   const ks = [...a.ks].sort((x, y) => x - y), c = combo(ks, st.cfg.flush);
   for (const k of ks) h.splice(h.indexOf(k), 1);
   st.last = { s, ks, c }; st.passes = 0; st.opening = false; st.tr[s] = ks; st.played[s]++;
-  emit(st, { t: 'play', s, ks, c: { t: c.t, n: c.n }, left: h.length }); st.step++;
+  (st.pile ||= []).push({ s, ks, c: { t: c.t, n: c.n } });
+  const la = isLast(h, st.cfg.flush); (st.la ||= Array(N).fill(false))[s] = la; // 拉了以後還是可以拆牌：拆完不是一手就取消，再剩一手時再喊一次
+  emit(st, { t: 'play', s, ks, c: { t: c.t, n: c.n }, left: h.length, ...(la ? { la: 1 } : {}) }); st.step++;
   if (!h.length) { finish(st, s); return true; }
   st.turn = (s + 1) % N; return true;
 }
@@ -109,6 +114,7 @@ export function viewFor(st, i) {
     seats: st.seats.map(s => ({ uid: s.uid || null, name: s.name, z: s.z, ai: !!s.ai, level: s.level, off: !!s.off, auto: s.auto || 0 })),
     cnt: st.hands.map(h => h.length), hand: st.hands[i] ? [...st.hands[i]] : [], turn: st.turn, opt: options(st, i),
     last: st.last ? { s: st.last.s, ks: [...st.last.ks], c: st.last.c } : null, tr: st.tr.map(x => (Array.isArray(x) ? [...x] : x)),
+    pile: (st.pile || []).map(x => ({ ...x, ks: [...x.ks] })), from: st.from || 0, la: [...(st.la || Array(N).fill(false))],
     ev: st.ev.slice(), evn: st.evn, winner: st.winner, order: st.order, played: [...st.played],
     hands: st.phase === 'over' ? st.hands.map(h => [...h]) : null, pts: st.phase === 'over' ? [...st.pts] : null, mult: st.phase === 'over' ? [...st.mult] : null,
   };

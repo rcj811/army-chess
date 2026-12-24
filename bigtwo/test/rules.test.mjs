@@ -30,4 +30,11 @@ t('計分：剩幾張扣幾分，10 張以上 ×2、13 張 ×3，贏家拿全部
 t('提示找得到所有能壓的牌，而且全都真的壓得過', () => { const h = H('3♣ 3♦ 4♥ 5♠ 6♣ 7♦ 7♥ 7♠ 8♣ 9♦ 10♥ 2♠ 2♥'), last = C('6♠');
   const ms = moves(h, last); assert(ms.length > 0 && ms.every(m => beats(m.c, last))); assert(ms.some(m => m.ks.length === 1 && m.ks[0] === K('2', '♠')));
   const first = moves(h, null, true); assert(first.every(m => m.ks.includes(0))); assert(first.some(m => m.c.t === 'straight')); });
+t('剩最後一手要拉：一張、對子、五張牌都算；兩張不成對不算；拆牌後會重新判斷', () => {
+  const st = game(); st.opening = false; st.turn = 0; st.hands[0] = H('4♣ 9♣ 9♦'); st.hands[1] = H('5♣ 6♦ 8♥ 10♣'); st.hands[2] = H('6♣ J♦ Q♦ K♦ A♦ 2♦'); st.hands[3] = H('7♣ 8♣');
+  const go = (s, str) => { assert(act(st, s, { a: 'play', ks: H(str), step: st.step })); return st.ev[st.ev.length - 1]; };
+  assert.equal(go(0, '4♣').la, 1); assert.deepEqual(st.la, [true, false, false, false]); assert.equal(go(1, '5♣').la, undefined); assert.equal(go(2, '6♣').la, undefined, 'JQKA2 不是一手'); assert.equal(go(3, '7♣').la, 1);
+  assert.equal(go(0, '9♣').la, 1, '拆對子出一張，剩一張再拉一次'); assert.equal(viewFor(st, 1).la[0], true); });
+t('出過的牌整局留在桌上，清桌後也不收', () => { const st = game(), f = st.first; act(st, f, { a: 'play', ks: [0], step: st.step }); for (let i = 1; i <= 3; i++) act(st, (f + i) % 4, { a: 'pass', step: st.step });
+  const v = viewFor(st, f); assert.equal(v.last, null); assert.equal(v.pile.length, 1); assert.equal(v.from, 1); });
 console.log(`大老二規則測試通過（${ok} 項）`);

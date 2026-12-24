@@ -70,7 +70,7 @@ export function startClimb(GM) {
   const seatEl = s => document.querySelector(`.seat[data-s="${s}"]`);
 
   // ---------- 開局 ----------
-  let trick = [];   // 這一輪出過的牌，亂亂地疊在桌子中間（大家都 Pass 就掃掉）
+  let trick = [];   // 出過的牌，亂亂地疊在桌子中間。鬥地主：大家都 Pass 就掃掉；大老二（畫面資料有 pile）：整局都留在桌上
   let host = null, room = null, pw = '', lastEv = 0, sel = new Set(), sent = '', deadline = 0, total = 1, shownEnd = '', ticked = -1, hintI = -1, hintKey = '';
   const timers = new Set();
   const later = (ms, f) => { const t = setTimeout(() => { timers.delete(t); if (view) f(); }, ms); timers.add(t); };
@@ -99,9 +99,10 @@ export function startClimb(GM) {
   // ---------- 收到新畫面 ----------
   function onView(v) {
     const first = !view || view.gid !== v.gid, evs = v.ev.filter(e => e.i > (first ? 0 : lastEv));
-    const gap = !first && evs.length > 4 && evs[0].i > lastEv + 1;
+    const gap = first ? evs.length > 3 : evs.length > 4 && evs[0].i > lastEv + 1;   // 中途接回牌局：舊的動作不重播
     const was = view; view = v; lastEv = v.evn;
-    if (first || gap) rebuildTrick(v);
+    if (v.pile) trick = v.pile.map((x, j) => toss(x.s, x.ks, x.c, j + 1 + parseInt(v.gid.slice(0, 5), 36) % 9973, j < v.from || !v.last));
+    else if (first || gap) rebuildTrick(v);
     else for (const e of evs) { if (e.t === 'play') trick.push(toss(e.s, e.ks, e.c, e.i)); if (e.t === 'clear' || e.t === 'deal' || e.t === 'redeal' || e.t === 'lord') sweep(); }
     if (first) { $('result').hidden = true; shownEnd = ''; sel = new Set(); $('label').textContent = room ? `房間 ${room.code}` : `電腦：${LEVELS[v.cfg.level] || ''}`; layout(); }
     for (const k of [...sel]) if (!v.hand.includes(k)) sel.delete(k);
@@ -112,7 +113,7 @@ export function startClimb(GM) {
     if (!gap) events(evs);
     status(); A.mood((v.phase === 'play') && v.cnt.some(c => c > 0 && c <= 2));
     const myTurn = (v.phase === 'play' || v.phase === 'bid') && v.turn === v.you;
-    if (myTurn && (!was || was.turn !== v.you || first || was.phase !== v.phase)) { A.play('turn', dealt ? 1.2 : 0.25); later(dealt ? 1200 : 250, () => yourTurn(v.phase === 'bid' ? '換你叫分！' : '換你了！')); if (navigator.vibrate && document.hasFocus()) navigator.vibrate(30); }
+    if (myTurn && (!was || was.turn !== v.you || first || was.phase !== v.phase)) { A.play('turn', dealt ? 1.2 : 0.25); later(dealt ? 1200 : !gap && evs.some(e => e.la) ? 2000 : 250, () => { if (view.gid === v.gid && view.step === v.step) yourTurn(v.phase === 'bid' ? '換你叫分！' : '換你了！'); }); if (navigator.vibrate && document.hasFocus()) navigator.vibrate(30); }
     if (v.phase === 'over' && shownEnd !== v.gid) { shownEnd = v.gid; later(gap ? 100 : 1300, result); }
   }
   function events(evs) {
@@ -125,13 +126,16 @@ export function startClimb(GM) {
         const bomb = e.c.t === 'bomb' || e.c.t === 'rocket' || e.c.t === 'four' || e.c.t === 'sf';
         A.play(bomb ? 'bomb' : e.c.n >= 5 || e.ks.some(k => R(k) >= 12) ? 'big' : 'play', d);
         if (bomb) later(d * 1000, () => boom(e.s, comboText(e.c)));
-        if (e.left > 0 && e.left <= 2) later(d * 1000 + 300, () => bubble(e.s, `剩 ${e.left} 張！`, 'warn'));
+        if (e.la) { const w = d + (bomb ? 1.3 : 0.15); A.play('last', w); later(w * 1000, () => lastCall(e.s)); }
+        else if (e.left > 0 && e.left <= 2) later(d * 1000 + 300, () => bubble(e.s, `剩 ${e.left} 張！`, 'warn'));
         d += 0.12;
       }
       if (e.t === 'pass') { A.play('pass', d); d += 0.08; }
       if (e.t === 'clear') later(d * 1000 + 300, () => { if (view.turn === view.you && view.phase === 'play') tip('大家都 Pass，換你自由出牌'); });
     }
   }
+  // 有人喊「拉」：每一家都看到大大的 Last！
+  function lastCall(s) { all('.lastc,.yt', $('fly')).forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'lastc'; d.innerHTML = `<b>Last！</b><small>${esc(view.seats[s].name)}${s === view.you ? '（你）' : ''} 拉！只剩最後一手（${view.cnt[s]} 張）</small>`; $('fly').append(d); setTimeout(() => d.remove(), 1900); }
   function yourTurn(t) { const d = document.createElement('div'); d.className = 'yt'; d.textContent = t; $('fly').append(d); setTimeout(() => d.remove(), 1300); }
   function bubble(s, t, cls = '') {
     const se = seatEl(s); if (!se) return; const r = se.getBoundingClientRect(), d = document.createElement('div'); d.className = 'bub ' + cls; d.textContent = t;
@@ -150,14 +154,15 @@ export function startClimb(GM) {
       const turn = (v.phase === 'play' || v.phase === 'bid') && v.turn === i, c = v.cnt[i], p = pos(i);
       const st = s.off ? '離線，電腦代打' : s.auto ? '託管中' : s.ai ? `電腦・${LEVELS[s.level] || LEVELS[v.cfg.level] || ''}` : '';
       const role = DD && v.lord != null ? (v.lord === i ? '<span class="role lord">地主</span>' : '<span class="role farm">農民</span>') : '';
-      return `<div class="seat ${p} ${turn ? 'turn' : ''} ${c <= 2 && v.phase === 'play' ? 'low' : ''}" data-s="${i}"><div class="av"><img src="${pic(s.z)}" alt=""><svg class="tm" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"></circle></svg>${role}</div><div class="nm"><b>${esc(s.name)}${i === v.you ? '（你）' : ''}</b>${st ? `<small>${st}</small>` : ''}</div>${i !== v.you ? `<div class="cnt">${backHTML('mini')}<span>${+c | 0}</span></div>` : ''}</div>`;
+      return `<div class="seat ${p} ${turn ? 'turn' : ''} ${c <= 2 && v.phase === 'play' ? 'low' : ''}" data-s="${i}"><div class="av"><img src="${pic(s.z)}" alt=""><svg class="tm" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"></circle></svg>${role}${v.la && v.la[i] && v.phase === 'play' ? '<span class="role lastb">Last</span>' : ''}</div><div class="nm"><b>${esc(s.name)}${i === v.you ? '（你）' : ''}</b>${st ? `<small>${st}</small>` : ''}</div>${i !== v.you ? `<div class="cnt">${backHTML('mini')}<span>${+c | 0}</span></div>` : ''}</div>`;
     }).join('');
   }
   // 丟到桌子中間的牌：從出牌的人那個方向丟過來，位置和角度亂一點（同一手每次畫都一樣，不會跳）
-  function toss(s, ks, c, i) {
+  function toss(s, ks, c, i, past = false) {
+    const wide = !!(view && view.pile);   // 整局的牌都留著，左右丟開一點才看得到
     let x = (i * 2654435761) >>> 0; const r = () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296 - 0.5; };
     const p = pos(s), dir = { me: [0, 1], top: [0, -1], left: [-1, 0], right: [1, 0] }[p];
-    return { s, ks, c, i, x: dir[0] * 0.07 + r() * 0.12, y: dir[1] * 0.06 + r() * 0.08, rot: r() * 44 };
+    return { s, ks, c, i, past, x: dir[0] * (wide ? 0.1 : 0.07) + r() * (wide ? 0.24 : 0.12), y: dir[1] * 0.06 + r() * 0.08, rot: r() * 44 };
   }
   function rebuildTrick(v) { trick = []; if (!v.last) return; for (let k = 1; k <= v.n; k++) { const s = (v.last.s + k) % v.n, x = v.tr[s]; if (Array.isArray(x)) trick.push(toss(s, x, s === v.last.s ? v.last.c : null, v.step * 7 + s)); } }
   function sweep() { if (!trick.length) return; const old = $('piles').querySelector('.heap'); if (old) { old.classList.add('gone'); old.classList.remove('heap'); setTimeout(() => old.remove(), 500); } trick = []; }
@@ -170,7 +175,7 @@ export function startClimb(GM) {
       else if (DD && v.phase === 'bid' && v.bids[i] != null) inner = `<span class="ps bid">${v.bids[i] ? v.bids[i] + ' 分' : '不叫'}</span>`;
       return inner ? `<div class="pile ${p}" data-s="${i}">${inner}</div>` : '';
     }).join('');
-    const n = trick.length, heap = trick.map((t, j) => `<div class="toss ${j === n - 1 ? 'lead' : 'old'} ${fresh.has(t.s) && j === n - 1 ? 'fresh' : ''}" style="--x:${(t.x * 100).toFixed(1)}vw;--y:${(t.y * 100).toFixed(1)}vh;--r:${t.rot.toFixed(1)}deg;z-index:${j + 1}"><div class="cards">${t.ks.map((k, m) => cardHTML(k, '', `style="--j:${m}"`)).join('')}</div>${j === n - 1 && t.c ? `<span class="cn">${esc(t.s === v.you ? '你' : v.seats[t.s].name)}・${esc(comboText(t.c))}</span>` : ''}</div>`).join('');
+    const n = trick.length, heap = trick.map((t, j) => `<div class="toss ${t.past ? 'past' : j === n - 1 ? 'lead' : 'old'} ${fresh.has(t.s) && j === n - 1 ? 'fresh' : ''}" style="--x:${(t.x * 100).toFixed(1)}vw;--y:${(t.y * 100).toFixed(1)}vh;--r:${t.rot.toFixed(1)}deg;z-index:${j + 1}"><div class="cards">${t.ks.map((k, m) => cardHTML(k, '', `style="--j:${m}"`)).join('')}</div>${j === n - 1 && t.c && !t.past ? `<span class="cn">${esc(t.s === v.you ? '你' : v.seats[t.s].name)}・${esc(comboText(t.c))}</span>` : ''}</div>`).join('');
     const gone = [...$('piles').querySelectorAll('.gone')];
     $('piles').innerHTML = tags + `<div class="heap">${heap}</div>`; gone.forEach(g => $('piles').append(g));
   }
@@ -240,8 +245,10 @@ export function startClimb(GM) {
       else { s.textContent = `${v.seats[v.turn].name} 想要叫幾分…`; b.innerHTML = ''; }
     } else if (my) {
       const lead = !v.last, txt = lead ? (BT && v.opening ? '<b>先出</b>：第一手要含梅花 3' : '<b>自由出牌</b>：出什麼牌型都可以') : `<b>輪到你</b>：壓過 ${esc(v.seats[v.last.s].name)} 的${esc(comboText(v.last.c))}，或按「Pass」`;
-      s.innerHTML = role + txt;
-      b.innerHTML = `${v.opt.pass ? '<button class="btn pass" id="bPass" type="button">Pass</button>' : ''}<button class="btn" id="bHint" type="button">提示</button>${sel.size ? '<button class="btn" id="bClr" type="button">重選</button>' : ''}<button class="btn pri big" id="bPlay" type="button" ${sel.size ? '' : 'disabled'}>出牌${sel.size ? `（${sel.size}）` : ''}</button>`;
+      // 大老二：出完這手只剩最後一手（一張或一組），「出牌」就換成「拉」，一定要按「拉」才出得去
+      const rest = v.hand.filter(k => !sel.has(k)), pull = !!G.isLast && sel.size > 0 && rest.length > 0 && G.isLast(rest, v.cfg.flush) && !G.whyNot(v, v.you, [...sel]);
+      s.innerHTML = role + (pull ? `<b>剩最後一手（${rest.length} 張）</b>：要按「拉」` : txt);
+      b.innerHTML = `${v.opt.pass ? '<button class="btn pass" id="bPass" type="button">Pass</button>' : ''}<button class="btn" id="bHint" type="button">提示</button>${sel.size ? '<button class="btn" id="bClr" type="button">重選</button>' : ''}<button class="btn pri big ${pull ? 'pull' : ''}" id="bPlay" type="button" ${sel.size ? '' : 'disabled'}>${pull ? '拉！' : `出牌${sel.size ? `（${sel.size}）` : ''}`}</button>`;
       if ($('bPass')) $('bPass').onclick = pass; $('bHint').onclick = hint; $('bPlay').onclick = playSel; if ($('bClr')) $('bClr').onclick = () => setSel([]);
     } else { s.innerHTML = role + esc(`${v.seats[v.turn].name} 想牌中…`); b.innerHTML = ''; }
     const me = v.seats[v.you]; $('bAuto').textContent = me && me.auto ? '取消託管' : '託管'; $('bAuto').classList.toggle('on', !!(me && me.auto));
