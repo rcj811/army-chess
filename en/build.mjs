@@ -114,7 +114,7 @@ let bad = false;
 if (miss.length) { bad = true; console.error('\n漏翻，請補到 en/dict.json：'); for (const m of new Map(miss.map(m => [m.file + m.key, m])).values()) console.error(` ${m.file}\t${m.key}${m.ex.length ? '\t⟸ ' + m.ex.join(' ¦ ').slice(0, 160) : ''}`); }
 PATCHES.forEach((p, i) => { if (!used.has(i)) { bad = true; console.error('沒有用到的修改點：', p[0], String(p[1]).slice(0, 60)); } });
 const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(`${d}/${e.name}`) : `${d}/${e.name}`));
-const OWNER = new Set(['admin/index.html', 'admin/admin.js', 'admin/admin.css', 'auth.js', 'inapp.js', 'club-track.js', 'club-gate.js'].map(f => `${OUT}/${f}`));
+const OWNER = new Set(['owner.js', 'admin/index.html', 'admin/admin.js', 'admin/admin.css', 'auth.js', 'inapp.js', 'club-track.js', 'club-gate.js'].map(f => `${OUT}/${f}`));
 for (const f of walk(OUT)) if (!OWNER.has(f) && /\.(js|html|css|json)$/.test(f)) { const s = readFileSync(f, 'utf8').replace(/\/\[[^\n/]*?\]\//g, ''); const m = s.match(/.{0,30}[\u3400-\u9fff]+.{0,30}/); if (m) { console.error('成品裡還有中文：', f, m[0]); bad = true; } }
 if (bad) process.exit(1);
 console.log('Plankade', VERSION);

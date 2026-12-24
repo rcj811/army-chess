@@ -50,5 +50,13 @@ function liveGame() {
   el.innerHTML = `<p><b>Your ${g.name} game is still on.</b> Room ${String(v.c).replace(/\D/g, '')}, seat saved.</p><a class="play" href="${url(g.id)}">Back to your game</a>`;
 }
 liveGame(); addEventListener('pageshow', liveGame);
+// 站長登入過的瀏覽器：上面多一列「管理員」，按一下進後台。先看瀏覽器裡有沒有 Google 登入紀錄，訪客不會多下載任何東西
+async function ownerSignedIn() {
+  if (LOCAL) return !!sessionStorage.getItem('club_fakeuser');
+  const name = 'firebaseLocalStorageDb'; if (!indexedDB.databases || !(await indexedDB.databases()).some(d => d.name === name)) return false;
+  const wait = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }), db = await wait(indexedDB.open(name));
+  try { return db.objectStoreNames.contains('firebaseLocalStorage') && (await wait(db.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll())).some(x => x.value && x.value.uid && !x.value.isAnonymous); } finally { db.close(); }
+}
+ownerSignedIn().then(async yes => { if (yes) { const f = '/owner.js'; (await import(f)).ownerBar($('owner')); } }).catch(e => console.warn('owner bar', e));
 $('ver').textContent = __VERSION__;
 addEventListener('pageshow', () => { const n = load(); if (n && n !== nick && !isRude(n)) { nick = n; $('nick').value = n; } });
