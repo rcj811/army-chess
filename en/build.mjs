@@ -37,10 +37,11 @@ async function game(id, { worker } = {}) {
 <meta property="og:title" content="${T}"><meta property="og:description" content="${D}"><meta property="og:type" content="website"><meta property="og:url" content="${SITE}${id}/"><meta property="og:image" content="${SITE}img/${id}.webp"><meta name="twitter:card" content="summary_large_image">
 <meta name="app-version" content="${VERSION}">\n</head>`);
   writeFileSync(`${dir}/index.html`, html);
+  if (id === 'gomoku') rmSync(`${dir}/fonts`, { recursive: true });
   if (id === 'bingo') { rmSync(`${dir}/tv.html`); rmSync(`${dir}/tv.css`); }
   console.log(id, app);
 }
-await game('blocks', { worker: true }); await game('wild'); await game('bingo');
+await game('blocks', { worker: true }); await game('wild'); await game('bingo'); await game('gomoku', { worker: true });
 // 直接用英文寫的遊戲：en/games/<代號>/{main.js,style.css}，共用 en/games/kit
 const NEW = {
   chess: ['Driftwood Chess: Free Online Chess', 'Play chess with a friend by sharing one link, or take on a bot at three levels. Free, no sign-up, no ratings.'],
@@ -76,7 +77,7 @@ rmSync(`${OUT}/app.js`); rmSync(`${OUT}/games.js`); writeFileSync(`${OUT}/app-${
 for (const f of ['index.html', 'privacy.html', '404.html']) writeFileSync(`${OUT}/${f}`, readFileSync(`en/lobby/${f}`, 'utf8').replace('src="/app.js"', `src="/app-${hash(code)}.js"`).replace('href="/style.css"', `href="/style.css?v=${hash(lcss)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
 writeFileSync(`${OUT}/version.txt`, VERSION + '\n');
 writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
-writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'sketch/', 'chess/', 'wild/', 'bingo/', 'fleet/', 'four/', 'dice/', 'bridge/', 'blocks/', 'smugglers/', 'privacy.html'].map(p => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
+writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'sketch/', 'chess/', 'wild/', 'bingo/', 'fleet/', 'gomoku/', 'four/', 'dice/', 'bridge/', 'blocks/', 'smugglers/', 'privacy.html'].map(p => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
 
 // 後台（給站長看的，維持中文）：https://plankade.web.app/admin/
 cpSync('portal/admin', `${OUT}/admin`, { recursive: true });

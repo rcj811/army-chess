@@ -41,7 +41,7 @@ PATCHES.push(['blocks/src/bg.js', /const TETRO = \[[\s\S]*?\n\];/, `const TETRO 
   { c: '#ff9a1f', s: [[1, 0], [2, 0], [0, 1], [1, 1], [1, 2]] },
 ];`]);
 // 各頁的 HTML 共同改法
-export const htmlEn = h => h.replace('<html lang="zh-Hant">', '<html lang="en">').replaceAll('Noto+Sans+TC', 'Noto+Sans');
+export const htmlEn = h => h.replace('<html lang="zh-Hant">', '<html lang="en">').replaceAll('Noto+Sans+TC', 'Noto+Sans').replace(/<link[^>]*gmserif[^>]*>\n?/, '');
 export const CSS_EXTRA = {
   wild: `
 :root{--h:Bungee,Figtree,sans-serif}
@@ -49,6 +49,14 @@ export const CSS_EXTRA = {
 .hero p{max-width:26em}
 `,
   bingo: '\nh1,h2{font-family:Bungee,Figtree,sans-serif}.hero h1{font-size:clamp(34px,5.4vw,76px);line-height:.98}\n',
+  gomoku: `
+:root{--serif:Bungee,Figtree,sans-serif}
+.brand,.card h2,.card h2.big,.result h2{font-weight:400;letter-spacing:0}.brand{font-size:36px}.card h2.big{font-size:36px}
+.row>span{width:64px}.row+.note{padding-left:76px}
+@media (max-aspect-ratio:1/1){.brand{font-size:24px}.plate .sub{font-size:12px;white-space:nowrap}.tools button{font-size:12px}}
+@media (max-width:480px){.row>span{width:60px}.row+.note{padding-left:72px}.card h2{font-size:24px}.seg{gap:0}}
+@media (min-aspect-ratio:1/1) and (max-height:560px){.brand{font-size:24px}.plate .sub{font-size:12px;white-space:nowrap}}
+`,
   blocks: '\n.neon{font-family:Bungee,Figtree,sans-serif;font-weight:400;letter-spacing:1px}\n',
 };
 
@@ -72,3 +80,6 @@ PATCHES.push(['src/net.js', 'const user = a.currentUser || (await auth.signInAno
 for (const g of ['wild', 'bingo']) PATCHES.push([`${g}/src/main.js`, "addEventListener('pagehide', () => { if (room) room.bye(); });", `trackLive('${g}', () => room && !(typeof solo === 'boolean' && solo) && room.code); addEventListener('pagehide', () => { if (room) room.bye(); });`]);
 PATCHES.push(['shared/online.js', "import { checkEntry } from", "import { trackLive } from '../en/src/guest.js';\nimport { checkEntry } from"], ['shared/online.js', "  // 關掉頁面時馬上標成離線", "  trackLive(o.game, () => room && room.code);\n  // 關掉頁面時馬上標成離線"]);
 PATCHES.push(['bingo/src/main.js', /^import /m, "import { trackLive } from '../../en/src/guest.js';\nimport "]);
+// 五子棋：訪客暱稱、五子棋的標題字型換成英文站的 Bungee
+PATCHES.push(['gomoku/src/main.js', "let nick = store.get('nick', '');", "let nick = store.get('nick', '') || guestName();"]);
+PATCHES.push(['gomoku/src/main.js', 'import { joinClub }', "import { guestName } from '../../en/src/guest.js';\nimport { joinClub }"]);
