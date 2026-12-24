@@ -70,7 +70,7 @@ const G = {
     $('.say').textContent = pl ? (v.ready[v.you] ? `等${v.seats[o].name}佈陣…` : '把船艦佈署好') : v.phase === 'over' ? '' : v.turn === v.you ? (v.quota > 1 ? `選 ${v.quota} 格，再按投彈` : l && l.by === v.you && l.h[0] ? '命中！再打一發' : '該你了：點對方海面投彈') : `${v.seats[v.turn].name}瞄準中…`;
     // 換到我（自己連續命中不算換人）：等對方的炸彈落下、看清楚結果，再跳大大的「該你了」
     if (!(v.phase === 'fire' && v.turn === v.you)) { clearTimeout(turnT); c.hush(); }
-    else if (!p || p.phase !== 'fire' || p.turn !== v.you) { const k = `${v.gid}-${v.step}`; clearTimeout(turnT); turnT = setTimeout(() => { if (c.v && c.v.phase === 'fire' && c.v.turn === c.v.you && `${c.v.gid}-${c.v.step}` === k) c.turn({ title: '該你了！', sub: v.quota > 1 ? `選 ${v.quota} 格投彈` : '點對方海面的一格投彈', color: '#2b5067', key: k, ms: 1300 }); }, nw ? FALL + (l.c.length - 1) * 150 + 700 : 100); }
+    else if (!p || p.phase !== 'fire' || p.turn !== v.you) { const k = `${v.gid}-${v.step}`; clearTimeout(turnT); turnT = setTimeout(() => { if (c.v && c.v.phase === 'fire' && c.v.turn === c.v.you && `${c.v.gid}-${c.v.step}` === k) c.turn({ title: '該你了！', sub: v.quota > 1 ? `選 ${v.quota} 格投彈` : '點對方海面的一格投彈', color: '#2b5067', key: k, ms: 700 }); }, nw ? FALL + (l.c.length - 1) * 150 + 700 : 100); }
   },
   result(v) { const w = v.win.s, me = w === v.you, sh = v.sea[1].filter(Boolean).length, h = v.sea[1].filter(x => x === 2).length; return { title: me ? '你贏了！' : `${esc(v.seats[w].name)}獲勝`, html: `<p>${me ? '對方整支艦隊都沉到海底了。' : '你的最後一艘船也沉了。'}</p><p>你投了 ${sh} 發，命中 ${h} 發${sh ? `（${Math.round(h / sh * 100)}%）` : ''}。目前戰績 ${v.wins[v.you]}：${v.wins[1 - v.you]}。</p>`, brief: `投 ${sh} 發命中 ${h} 發`, won: me, snd: me ? 'win' : 'lose', wait: 2600, peek: '看雙方艦隊' }; },
 };
