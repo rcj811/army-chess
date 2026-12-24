@@ -25,6 +25,7 @@ function knock(f, dur, vol, q = 3, delay = 0) {
 }
 export const sfx = {
   stone: () => { const v = 0.94 + Math.random() * 0.12; knock(3400 * v, 0.03, 0.9, 2); knock(1150 * v, 0.07, 0.8, 5); ring(430 * v, 0.13, 0.2); ring(905 * v, 0.06, 0.08); },
+  turn: () => { ring(784, 0.35, 0.1, 0.16); ring(1175, 0.5, 0.09, 0.27); },
   select: () => knock(2600, 0.025, 0.35, 4),
   bad: () => { ring(210, 0.12, 0.1, 0, 'triangle'); ring(180, 0.16, 0.1, 0.1, 'triangle'); },
   start: () => [0, 0.16].forEach(d => { knock(1700, 0.06, 0.8, 6, d); ring(720, 0.1, 0.1, d); }),

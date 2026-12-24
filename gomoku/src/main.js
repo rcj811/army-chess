@@ -4,7 +4,6 @@ import { LEVELS } from './ai.js';
 import { Scene3D } from './scene.js';
 import { sfx, sound } from './audio.js';
 import { createOnline } from '../../shared/online.js';
-import { yourTurn, hideYourTurn } from '../../shared/your-turn.js';
 import { joinClub } from '../../shared/club-gate-game.js';
 
 const $ = id => document.getElementById(id), all = q => document.querySelectorAll(q);
@@ -52,6 +51,7 @@ function draw() {
   for (const c of [BLACK, WHITE]) {
     const el = $(c === BLACK ? 'pB' : 'pW'); el.querySelector('.who').textContent = who(c);
     el.querySelector('.sub').textContent = `${c === BLACK ? '黑子先手' : '白子後手'}${isAI(c) ? '・' + LEVELS[levelOf(c)].name : ON() && c === online.myColor ? '・你' : ''}`;
+    el.classList.toggle('mine', canPlay() && g.turn === c);
     el.classList.toggle('turn', started && (g.over ? g.winner === c : g.turn === c));
   }
   $('ruleTag').textContent = RULES[g.rule].name;
@@ -64,7 +64,7 @@ function draw() {
   $('recList').scrollTop = 1e6;
   // 禁手叉叉：黑棋輪到自己（或同一方看得到）時標出來
   const forbid = g.rule === 'renju' && !g.over && g.turn === BLACK && !isAI(BLACK) && (!ON() || online.myColor === BLACK) ? forbiddenPoints(g.board).map(f => f.sq) : [];
-  scene.paint({ history: g.history, numbers: cfg.numbers, hint, forbid });
+  scene.paint({ history: g.history, numbers: cfg.numbers, hint, forbid, mine: canPlay() });
 }
 function turnText() {
   if (g.over || !started) return;
@@ -72,9 +72,11 @@ function turnText() {
   if (isAI(c)) return say(cfg.mode === 'watch' ? `${SIDE_NAME[c]}思考中…` : '電腦思考中…');
   if (ON() && c !== online.myColor) return say(online.oppOnline() ? `等 ${who(c)} 落子…` : `${who(c)} 斷線了，等他回來…`);
   say('輪到你了，請落子');
-  yourTurn({ sub: `你拿${c === BLACK ? '黑' : '白'}子・請落子`, color: c === BLACK ? '#1b1c20' : '#c0391f', key: `gm:${gen0}:${g.history.length}` });
+  // 提醒放在棋盤外面（名牌、棋盤外框、提示音），不蓋住棋盤；同一手只響一次
+  const key = `${gen0}:${g.history.length}`; if (key === nudged) return; nudged = key;
+  sfx.turn(); try { if (navigator.vibrate && !document.hidden) navigator.vibrate([40, 50, 40]); } catch { /* 不支援 */ }
 }
-let gen0 = 0;   // 局號：同一手只提醒一次
+let nudged = '', gen0 = 0;   // 局號：同一手只提醒一次
 function reset(ng) { gen++; busy = false; ghost = hint = null; g = ng; scene.clearWin(); scene.setGhost(null); scene.setStones(g.history); $('result').hidden = true; }
 
 function startGame() {
@@ -98,7 +100,7 @@ async function put(s, fromNet) {
   const n = g.history.length;
   try { rec = play(g, s); } catch (e) { say(e.message, 'warn'); sfx.bad(); return; }
   if (ON() && !fromNet) online.move(s, s, n);
-  hideYourTurn(); busy = true; ghost = hint = null; draw();
+  busy = true; ghost = hint = null; draw();
   const ok = await scene.drop(rec, { fast: isAI(rec.by), onLand: () => { sfx.stone(); try { if (!isAI(rec.by) && navigator.vibrate) navigator.vibrate(12); } catch { /* 不支援 */ } } });
   if (!ok || my !== gen) return;
   busy = false; await next();

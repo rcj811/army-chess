@@ -37,6 +37,12 @@ svg { width: 20px; height: 20px; flex: none; }
 .tools button { min-height: 52px; min-width: 44px; padding: 4px 0; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; line-height: 1.2; transition: background .15s, transform .12s; }
 .tools button:hover { background: rgba(243,233,210,.1); } .tools button:active { transform: scale(.93); } .tools button:disabled { opacity: .38; cursor: default; background: none; } .tools button[aria-pressed=true] { background: rgba(255,207,74,.18); color: #ffdf86; }
 
+/* 輪到你：名牌掛上紅色「該你了」並跳動兩下（在棋盤外面，不擋下子） */
+.plate { position: relative; } .your { display: none; position: absolute; right: -6px; top: -12px; padding: 0 12px; border-radius: 6px; background: var(--seal); color: #fff6ea; font: 900 16px/28px var(--sans); box-shadow: 0 3px 0 var(--seal2); }
+.plate.mine .your { display: block; animation: nudge .5s ease-out 2; } .plate.mine { animation: glow 1s ease-out 2; }
+@keyframes nudge { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.3) rotate(-4deg); } }
+@keyframes glow { 0%, 100% { filter: brightness(1); } 40% { filter: brightness(1.25); } }
+
 /* 對話框 */
 .modal { position: fixed; inset: 0; z-index: 100; display: flex; padding: 16px; background: rgba(10,14,12,.62); overflow: auto; }
 .card { position: relative; margin: auto; width: min(480px, 100%); padding: 24px; border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 60px rgba(0,0,0,.5); animation: rise .28s cubic-bezier(.2,.9,.3,1); }

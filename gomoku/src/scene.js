@@ -135,6 +135,7 @@ export class Scene3D {
     this.last = o; const u = this.high.cv.width / SIZE, P = s => [(X(s) + SIZE / 2) * u, (Z(s) + SIZE / 2) * u];
     const L = this.low.g, G = this.high.g; for (const y of [this.low, this.high]) y.g.clearRect(0, 0, y.cv.width, y.cv.width);
     L.lineCap = G.lineCap = 'round';
+    if (o.mine) { const w = this.low.cv.width; L.strokeStyle = '#f0a500'; L.lineWidth = 0.22 * u; L.strokeRect(0.11 * u, 0.11 * u, w - 0.22 * u, w - 0.22 * u); }   // 輪到你：棋盤最外圈亮金邊
     for (const f of o.forbid || []) { const [x, y] = P(f), k = 0.17 * u; L.strokeStyle = '#c22a1b'; L.lineWidth = 0.085 * u; L.beginPath(); L.moveTo(x - k, y - k); L.lineTo(x + k, y + k); L.moveTo(x + k, y - k); L.lineTo(x - k, y + k); L.stroke(); }
     if (o.hint != null) { const [x, y] = P(o.hint); L.fillStyle = 'rgba(28,110,140,.28)'; L.strokeStyle = '#12617f'; L.lineWidth = 0.07 * u; L.beginPath(); L.arc(x, y, 0.4 * u, 0, 7); L.fill(); L.stroke(); }
     if (this.gs && this.gs.firm) {   // 手機預覽：十字準星，手指擋住也知道對準哪一點
