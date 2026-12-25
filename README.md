@@ -236,6 +236,10 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 測試（先 `npm run build`）：`shared/parlor/test/` 的 `rules` 規則與電腦對打、`screens` 七種螢幕量測、`play` 觸控操作、`net` 斷線重連、`past` 以前踩過的問題
 - 手機直拿、橫拿都能玩，建議直拿；棋盤類的「該你了」放在棋盤外面，不擋下棋
 
+## 1A2B 猜數字
+
+網址 `/ab/`。四種玩法：每日挑戰（同一天全站同一組密碼）、自己猜（記最佳次數）、兩人互猜、2～6 人輪流搶猜；3～5 位數。`ab/src/rules.js` 規則與電腦推理，`scene.js` 3D 保險箱，`loot.js` 八種寶物（收集進度存在玩家自己的瀏覽器）。
+
 ## 新增遊戲要改的地方
 
-`portal/games.js`（大廳）、`portal/club-track.js` 的 `GAME_NAMES`（後台名稱）、`portal/admin/admin.js` 的 `COLORS` 和 `ORDER`（後台顏色與排序）、`portal/club-share.js` 的 `COVER`（分享圖）、`build.mjs`、`scripts/multisite.mjs`。
+`portal/games.js`（大廳；後台與分享的名稱由這裡自動帶入，不要寫進和英文站共用的 `club-track.js`）、`portal/admin/admin.js` 的 `COLORS` 和 `ORDER`（後台顏色與排序）、`portal/club-share.js` 的 `COVER`（分享圖）、`build.mjs`、`scripts/multisite.mjs`。

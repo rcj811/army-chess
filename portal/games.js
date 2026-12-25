@@ -9,7 +9,15 @@
 //   players 人數              time  一局大約多久
 //   modes   玩法標籤          badge 角標（熱門、新遊戲…，可省略）
 //   added   上架日期（YYYY-MM-DD，30 天內會自動顯示「新上架」）
+import { GAME_NAMES } from './club-track.js';
 export const GAMES = [
+  {
+    id: 'ab', name: '1A2B 猜數字', sub: '保險箱密碼鎖・推理', icon: '🔐',
+    desc: '四個不重複的數字鎖住保險箱！綠燈位置對、黃燈數字對，一步一步推理出密碼。可以自己挑戰最少次數、跟朋友互猜，或 2～6 人搶著開鎖。',
+    url: 'ab/', img: 'img/ab.webp', color: '#234b5c',
+    cat: ['puzzle', 'party', 'family'], players: '1～6 人', time: '3～8 分', modes: ['自己挑戰', '電腦對手', '線上房間', '3D 立體'],
+    badge: '新遊戲', added: '2026-12-25',
+  },
   {
     id: 'liar', name: '吹牛骰子', sub: '搖骰・喊數・抓吹牛', icon: '🎲',
     desc: '五顆骰子蓋在紅漆骰盅裡，只有自己看得到。輪流往上喊，喊得像真的一樣，或是大喊一聲抓吹牛，全場掀盅一顆一顆數！',
@@ -165,6 +173,9 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-09',
   },
 ];
+
+// 後台、分享卡、意見回報顯示的遊戲名稱：新遊戲只要列在上面就會自動有
+for (const g of GAMES) if (!GAME_NAMES[g.id]) GAME_NAMES[g.id] = g.name;
 
 // 還沒上架、先放在架上的預告（空格會自動補「新遊戲開發中」）
 export const COMING = [

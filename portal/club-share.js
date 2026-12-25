@@ -100,7 +100,7 @@ export function shareText(g, info) {
 }
 
 // ===== IG 戰績圖：1080×1350（IG 貼文直式比例），畫在 canvas 上 =====
-const COVER = { army: 'army-chess', monopoly: 'monopoly', watermelon: 'watermelon', xiangqi: 'xiangqi', banqi: 'banqi', gomoku: 'gomoku', blocks: 'blocks', armor: 'armor-alley', bingo: 'bingo', mahjong: 'mahjong', wild: 'wild', sevens: 'sevens', bigtwo: 'bigtwo', doudizhu: 'doudizhu', spot: 'spot', four: 'four', sketch: 'sketch', smugglers: 'smugglers', chess: 'chess', fleet: 'fleet', liar: 'liar', tiles: 'tiles', reversi: 'reversi', redten: 'redten', marbles: 'marbles', dice: 'dice', bridge: 'bridge' };
+const COVER = { army: 'army-chess', monopoly: 'monopoly', watermelon: 'watermelon', xiangqi: 'xiangqi', banqi: 'banqi', gomoku: 'gomoku', blocks: 'blocks', armor: 'armor-alley', bingo: 'bingo', mahjong: 'mahjong', wild: 'wild', sevens: 'sevens', bigtwo: 'bigtwo', doudizhu: 'doudizhu', spot: 'spot', four: 'four', sketch: 'sketch', smugglers: 'smugglers', chess: 'chess', fleet: 'fleet', ab: 'ab', liar: 'liar', tiles: 'tiles', reversi: 'reversi', redten: 'redten', marbles: 'marbles', dice: 'dice', bridge: 'bridge' };
 function loadImg(src) { return new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = src; setTimeout(() => r(null), 4000); }); }
 function stats(info) {
   const out = [];

@@ -200,7 +200,7 @@ for (const [g, name] of [['fleet', '海戰棋'], ['four', '4子球']]) {
   console.log(name, app);
 }
 // 吹牛骰子、數字拼磚、黑白棋、撿紅點、彈珠跳棋：首頁與房間用 fleet/src/kit.js，3D 舞台、音效、座位用 shared/parlor
-for (const [g, name] of [['liar', '吹牛骰子'], ['tiles', '數字拼磚'], ['reversi', '黑白棋'], ['redten', '撿紅點'], ['marbles', '彈珠跳棋']]) {
+for (const [g, name] of [['liar', '吹牛骰子'], ['tiles', '數字拼磚'], ['reversi', '黑白棋'], ['redten', '撿紅點'], ['marbles', '彈珠跳棋'], ['ab', '1A2B 猜數字']]) {
   cpSync(`${g}/public`, `dist-portal/${g}`, { recursive: true }); const opt = { bundle: true, outdir: `dist-portal/${g}`, minify: true, target: ['es2020'], legalComments: 'none', metafile: true }, find = (r, re) => Object.keys(r.metafile.outputs).find(f => re.test(f)).replace(`dist-portal/${g}/`, '');
   const css = ['en/games/kit/style.css', 'fleet/public/style.css', 'shared/parlor/parlor.css', `${g}/public/style.css`].map(f => readFileSync(f, 'utf8')).join('\n').replace(/@font-face\{[^}]*\}/g, '').replace(/Bungee,(Figtree,)?|Figtree,/g, '"Noto Sans TC",');
   writeFileSync(`dist-portal/${g}/style.css`, css);

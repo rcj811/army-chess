@@ -7,6 +7,7 @@ import { currentUser, retry } from '../../src/net.js';
 import { joinClub } from '../../shared/club-gate-game.js';
 import { yourTurn, hideYourTurn } from '../../shared/your-turn.js';
 import { toLobby } from '../../portal/club-entry.js';
+import { GAME_NAMES } from '../../portal/club-track.js';
 import * as A from '../../en/games/kit/audio.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,6 +24,7 @@ export function mount(G) {
   let room = null, host = null, view = null, prev = null, T = null, busy = false, due = 0, inGame = false, lobbyKey = '', connT = 0, down = false;
   document.documentElement.style.setProperty('--g', G.color);
   document.body.innerHTML = `<div id="app"></div><div id="over" hidden></div><div id="dlg" hidden></div><div id="conn" role="status" hidden>網路不穩，重新連線中…</div><div id="toasts" role="status"></div>`;
+  GAME_NAMES[G.id] = GAME_NAMES[G.id] || G.name;   // 意見回報、分享卡用的名稱
   const club = joinClub(G.id, VERSION, { back: '../', getNick: () => nick });   // 要在換掉 body 之後，意見標籤才不會被清掉
   addEventListener('pointerdown', A.init, { passive: true });
   const toast = (t, ms = 3200) => { const e = document.createElement('div'); e.textContent = t; $('toasts').append(e); setTimeout(() => e.remove(), ms); return e; };
@@ -36,7 +38,7 @@ export function mount(G) {
   function home() {
     stopGame(); document.body.className = 'home'; const last = store.get('last', null);
     $('app').innerHTML = `<main class="hm"><header><a class="lnk" href="../">${icon('back')}回桌遊俱樂部</a><h1>${G.title}</h1><p>${G.tag}</p>${G.art || ''}</header>
-      <div class="col"><section class="box"><h2>${G.solo.title}</h2><p>${G.hi ? G.hi(esc(nick)) : `${esc(nick)}艦長，選好對手就能出海。`}</p><div id="so"></div><button class="btn" id="sg" type="button">${G.solo.go}</button></section>
+      <div class="col"><section class="box"><h2>${G.solo.title}</h2><p>${G.hi ? G.hi(esc(nick)) : `${esc(nick)}艦長，選好對手就能出海。`}</p><div id="so"></div><button class="btn" id="sg" type="button">${G.solo.go}</button></section>${G.extra ? G.extra() : ''}
       <section class="box"><h2>${G.friendTitle || '跟朋友對戰'}</h2><p>${G.friends}</p><label class="f">房間密碼（4～12 字）<input id="pw" maxlength="12" value="${esc(pw)}" autocomplete="off" spellcheck="false"></label><button class="btn alt" id="mk" type="button">開一間房</button>${last ? `<button class="btn alt" id="bk" type="button">回到房間 ${esc(last.code)}</button>` : ''}
         <form id="jf" class="join"><input id="cd" inputmode="numeric" maxlength="6" placeholder="6 位數房號" aria-label="房號"><input id="cp2" maxlength="12" placeholder="密碼" aria-label="密碼" autocomplete="off"><button class="btn alt" type="submit">加入</button></form></section>
       <section class="box"><h2>怎麼玩</h2><ol class="how">${G.how.map(x => `<li>${x}</li>`).join('')}</ol></section></div></main><p class="ver"><a class="lnk" href="https://portaly.cc/rcj811/support" target="_blank" rel="noopener">${icon('heart')}贊助支持</a><br>${esc(VERSION)}</p>`;
