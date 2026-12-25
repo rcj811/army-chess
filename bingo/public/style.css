@@ -195,3 +195,15 @@ input:not(.sw){background:var(--deep);border:2px solid #7d1d25;border-radius:9px
 .small .sh{flex-wrap:nowrap;align-items:center;gap:10px;margin-bottom:10px}.small .sh h2{font-size:1.4rem;white-space:nowrap}.small .sh p{font-size:.84rem;padding-inline:10px;line-height:1.7}
 .small #foot{background:#1a0b0e}.small .buy{flex-wrap:nowrap;gap:8px;width:100%}.small .buy .btn{white-space:nowrap;padding:.6em .7em}.small [data-m=shop]~#foot .buy .btn:last-child{flex:1;max-width:220px}
 .small .pick[aria-pressed=true]::after{font-size:.82rem;padding:.1em .6em;right:-3px;bottom:-5px}
+
+/* 5～10 張卡：電腦每邊排兩欄，手機超過 4 張往下捲 */
+#main[data-many]:not([data-m=shop]) .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;align-content:center}
+#main[data-many]:not([data-m=shop]) .cards .card{--ar:.68;max-width:min(100%,calc(((100dvh - 386px)/var(--r) - 48px)/.68))!important;font-size:1em}
+#main[data-many="2"]{--r:2}#main[data-many="3"]{--r:3}
+#main[data-many] .card footer{font-size:.62rem}
+@media (min-width:1280px){#main[data-many]:not([data-m=shop]){grid-template-columns:minmax(0,440px) minmax(0,1fr) minmax(0,440px)}}
+@media (max-height:740px) and (min-width:821px){#main[data-many]:not([data-m=shop]) .cards .card{max-width:min(100%,calc(((100dvh - 240px)/var(--r) - 48px)/.68))!important}}
+@media (max-width:820px){body:not(.small) #main[data-many]:not([data-m=shop]) .cards .card{max-width:100%!important}}
+.small #cl .card{order:0!important}
+@media (orientation:portrait){.small #main[data-many]:not([data-m=shop]){--cw:calc(50vw - 19px)}}
+@media (orientation:landscape){.small #main[data-c="5"]:not([data-m=shop]){--k:5}.small #main[data-many] .card footer b{display:none}}

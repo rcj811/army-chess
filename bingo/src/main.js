@@ -25,7 +25,7 @@ try { nick = JSON.parse(localStorage.getItem('club_nick') || 'null') || nick; } 
   if (!invite) try { invite = sessionStorage.getItem('bg_invite'); sessionStorage.removeItem('bg_invite'); } catch { /* 無法存取 */ }
   if (m || params.get('room')) history.replaceState(null, '', location.pathname + (LOCAL ? '?net=local' : '')); }
 nick = String(nick || '玩家' + (100 + G.rnd(900))).slice(0, 12); store.set('nick', nick);
-const pref = { n: 4, gap: 'normal', hide: false, sn: 4, sgap: 'normal', snd: { ...A.set }, ...store.get('pref', {}) }, save = () => store.set('pref', pref); Object.assign(A.set, pref.snd);
+const pref = { n: 4, gap: 'normal', need: 1, hide: false, sn: 4, sgap: 'normal', sneed: 1, snd: { ...A.set }, ...store.get('pref', {}) }, save = () => store.set('pref', pref); Object.assign(A.set, pref.snd);
 
 // ---------- 搖球機 ----------
 const cv = $('cv'), small = () => innerWidth <= 700 || innerHeight <= 560; let globe = null, dead = false, isSmall = small();
@@ -52,10 +52,10 @@ const ball = (n, c = '') => `<span class="ball ${c}" role="img" aria-label="${G.
 
 // ---------- 賓果卡 ----------
 function cardHTML(no, o = {}) {
-  const v = st(), cd = G.card(v.seed, no), hit = o.hit || new Set(), nr = o.hit ? G.near(cd, hit) : null, ln = new Set((o.lines || []).flat()), fresh = o.fresh;
+  const v = st(), cd = G.card(v.seed, no), hit = o.hit || new Set(), need = G.needOf(v), nr = o.hit ? G.near(cd, hit, need) : null, drawn = o.lines || (nr && nr.done && need > 1 ? G.fullLines(cd, hit) : []), ln = new Set((o.lines || []).flat()), fresh = o.fresh;
   const cells = cd.map((n, i) => { const on = !n || hit.has(n); return `<div class="${on ? 'on' : ''} ${n && n === fresh ? 'new' : ''} ${ln.has(i) ? 'ln' : ''} ${nr && !o.done && !on && nr.want.has(n) ? 'want' : ''}">${n ? `<span class="${n < 10 ? 'd1' : 'd2'}">${n}</span>` : '<em>免費</em>'}${on ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><use href="#o${(i + no) % 3}"/></svg>` : ''}</div>`; }).join('');
-  const P = i => [(i % 5) * 20 + 10, Math.floor(i / 5) * 20 + 10], strike = (o.lines || []).map(l => { const [a, b] = P(l[0]), [c, d] = P(l[4]); return `<line x1="${a - Math.sign(c - a) * 7}" y1="${b - Math.sign(d - b) * 7}" x2="${c + Math.sign(c - a) * 7}" y2="${d + Math.sign(d - b) * 7}"/>`; }).join('');
-  const tag = o.lines ? '賓果！' : nr && nr.best === 1 ? `差 1 個：${[...nr.want].sort((a, b) => a - b).slice(0, 4).join('、')}` : nr ? `還差 ${nr.best} 個` : '';
+  const P = i => [(i % 5) * 20 + 10, Math.floor(i / 5) * 20 + 10], strike = drawn.map(l => { const [a, b] = P(l[0]), [c, d] = P(l[4]); return `<line x1="${a - Math.sign(c - a) * 7}" y1="${b - Math.sign(d - b) * 7}" x2="${c + Math.sign(c - a) * 7}" y2="${d + Math.sign(d - b) * 7}"/>`; }).join('');
+  const tag = o.lines ? '賓果！' : nr && nr.best === 1 ? `差 1 個：${[...nr.want].sort((a, b) => a - b).slice(0, 4).join('、')}` : nr ? `${nr.done && need > 1 ? `已連 ${nr.done} 條，` : ''}還差 ${nr.best} 個` : '';
   return `<div class="card p${no % 4} ${nr && nr.best === 1 && !o.done ? 'hot' : ''} ${o.cls || ''}"><div class="bd"><div class="hd">${[...G.LETTERS].map(l => `<b style="--c:${COL[l]}">${l}</b>`).join('')}</div><div class="gr">${cells}${strike ? `<svg class="strike" viewBox="0 0 100 100" preserveAspectRatio="none">${strike}</svg>` : ''}</div></div><footer><span>No.${String(no).padStart(6, '0')}</span><b>${tag}</b></footer></div>`;
 }
 
@@ -71,11 +71,11 @@ function menu() {
   if (!$('menu')) return; const l = store.get('last', null);
   set('menu', `<div class="top"><label>暱稱 <input id="nk" maxlength="12" value="${esc(nick)}" autocomplete="off"></label><a href="../">回桌遊俱樂部</a></div>
   <div class="box"><h2>現在的房間</h2><div id="rooms"></div><form id="jf"><input id="cd" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數房號" aria-label="房號"><button class="btn sm">加入</button></form>${l ? `<button class="btn alt sm" data-a="join" data-c="${esc(l)}" type="button">回到房間 ${esc(l)}</button>` : ''}</div>
-  <div class="box"><h2>開新房間</h2><div class="row"><span>幾個人玩</span>${num('n', pref.n, G.MIN_N)}</div><div class="row"><span>搖球速度</span>${seg('gap', GAP, pref.gap)}</div><div class="row"><span>誰能進來</span>${seg('hide', [[false, '大家都可以'], [true, '有連結的人']], pref.hide)}</div><button class="btn" data-a="create" type="button">開房間</button></div>
-  <div class="box"><h2>自己跟電腦玩</h2><div class="row"><span>幾個人玩</span>${num('sn', pref.sn, G.MIN_N)}</div><div class="row"><span>搖球速度</span>${seg('sgap', GAP, pref.sgap)}</div><button class="btn alt" data-a="solo" type="button">馬上開始</button></div>`); listHTML();
+  <div class="box"><h2>開新房間</h2><div class="row"><span>幾個人玩</span>${num('n', pref.n, G.MIN_N)}</div><div class="row"><span>搖球速度</span>${seg('gap', GAP, pref.gap)}</div><div class="row"><span>連幾條賓果</span>${seg('need', [[1, '1 條'], [2, '2 條'], [3, '3 條']], pref.need)}</div><div class="row"><span>誰能進來</span>${seg('hide', [[false, '大家都可以'], [true, '有連結的人']], pref.hide)}</div><button class="btn" data-a="create" type="button">開房間</button></div>
+  <div class="box"><h2>自己跟電腦玩</h2><div class="row"><span>幾個人玩</span>${num('sn', pref.sn, G.MIN_N)}</div><div class="row"><span>搖球速度</span>${seg('sgap', GAP, pref.sgap)}</div><div class="row"><span>連幾條賓果</span>${seg('sneed', [[1, '1 條'], [2, '2 條'], [3, '3 條']], pref.sneed)}</div><button class="btn alt" data-a="solo" type="button">馬上開始</button></div>`); listHTML();
 }
 const PH = { buy: '買卡中', play: '搖球中', end: '等下一場' };
-const listHTML = () => set('rooms', !rooms ? `<p>登入後就能看到開著的房間。</p><button class="btn sm" data-a="login" type="button">用 Google 登入</button>` : rooms === 'wait' ? '<p>找房間中…</p>' : rooms.length ? rooms.map(r => `<div class="rm"><span><b>${esc(r.name)}的房間</b><small>${r.c}／${r.n} 人，${PH[r.st] || ''}</small></span><button class="btn sm" data-a="join" data-c="${r.code}" type="button" ${r.c >= r.n ? 'disabled' : ''}>${r.c >= r.n ? '滿了' : '進去'}</button></div>`).join('') : '<p>現在沒有公開的房間，開一間等朋友來吧。</p>');
+const listHTML = () => set('rooms', !rooms ? `<p>登入後就能看到開著的房間。</p><button class="btn sm" data-a="login" type="button">用 Google 登入</button>` : rooms === 'wait' ? '<p>找房間中…</p>' : rooms.length ? rooms.map(r => `<div class="rm"><span><b>${esc(r.name)}的房間</b><small>${r.c}／${r.n} 人，連 ${r.w || 1} 條，${PH[r.st] || ''}</small></span><button class="btn sm" data-a="join" data-c="${r.code}" type="button" ${r.c >= r.n ? 'disabled' : ''}>${r.c >= r.n ? '滿了' : '進去'}</button></div>`).join('') : '<p>現在沒有公開的房間，開一間等朋友來吧。</p>');
 async function list() { try { if (await login(false)) { if (!rooms) rooms = 'wait'; listHTML(); const t = await trans(); if (room || unList) return; unList = BgRoom.listen(t, v => { rooms = v; listHTML(); }); } } catch (e) { console.warn(e); rooms = null; set('rooms', `<p>連不上伺服器：${esc(err(e))}</p>`); } }
 async function login(ask) { if (LOCAL) return true; const u = await currentUser(); if (u && !u.isAnonymous) return true; if (!ask) return false; if (invite) try { sessionStorage.setItem('bg_invite', invite); } catch { /* 無法存取 */ } return !!(await googleSignIn()); }
 const trans = async () => T || (T = LOCAL ? await localTransport() : await fbTransport());
@@ -83,9 +83,9 @@ const err = e => ({ 'auth/popup-closed-by-user': '登入視窗被關掉了，請
 let busy = false;
 async function go(f) { if (busy) return; busy = true; document.body.classList.add('busy'); A.init(); try { await f(); } catch (e) { console.error(e); toast(err(e), 4500); } busy = false; document.body.classList.remove('busy'); }
 const needLogin = async () => { if (!(await login(true))) throw new Error('要先登入 Google 才能進房間'); return trans(); };
-const create = () => go(async () => bind(await BgRoom.create(await needLogin(), nick, { n: pref.n, gap: pref.gap }, { hide: pref.hide })));
+const create = () => go(async () => bind(await BgRoom.create(await needLogin(), nick, { n: pref.n, gap: pref.gap, need: pref.need }, { hide: pref.hide })));
 const join = c => go(async () => { try { bind(await BgRoom.join(await needLogin(), c, nick)); invite = null; } catch (e) { if (e.fatal && store.get('last', null) === String(c)) { store.del('last'); menu(); } throw e; } });
-const playSolo = () => go(async () => bind(await BgRoom.create(memTransport(memoryHub(), 'me'), nick, { n: pref.sn, gap: pref.sgap }, { fill: true }), true));
+const playSolo = () => go(async () => bind(await BgRoom.create(memTransport(memoryHub(), 'me'), nick, { n: pref.sn, gap: pref.sgap, need: pref.sneed }, { fill: true }), true));
 
 // ---------- 房間 ----------
 function bind(r, alone = false) {
@@ -105,7 +105,7 @@ function bind(r, alone = false) {
   setTimeout(() => { if (room === r && r.view && !r.me && G.humans(r.view).length >= r.view.cfg.n) { leave(); toast('這間房剛好滿了'); } }, 9000);
 }
 async function leave() { const r = room; store.del('last'); home(); if (r) await r.leave().catch(() => {}); }
-const myNear = h => { const m = room.me; return m && m.cards.length ? Math.min(...m.cards.map(n => G.near(G.card(st().seed, n), h).best)) : 9; };
+const myNear = h => { const m = room.me; return m && m.cards.length ? Math.min(...m.cards.map(n => G.near(G.card(st().seed, n), h, G.needOf(st())).best)) : 9; };
 function onView() {
   const v = st(), key = v.gid + v.round, k = v.balls.length;
   if (key !== rkey) { const first = !rkey; rkey = key; sel = []; page = 0; winOpen = false; endWin(); shown = first ? k : 0; if (globe) { globe.reset(v.balls.slice(0, shown)); globe.idle = 0; } if (first && v.phase === 'end') setTimeout(() => { if (room && rkey === key) openWin(true); }, 300); }
@@ -143,20 +143,20 @@ const endWin = () => { if (god) god.stop(); document.body.classList.remove('won'
 function paint() {
   const v = st(); if (!v || !$('bar')) return; const m = room.me, host = room.isHost, h = hitSet(), over = v.phase === 'end' && shown >= v.balls.length, ph = v.phase === 'end' && !over ? 'play' : v.phase;
   const coins = m ? m.coins - (v.phase === 'end' && !over && v.win.some(w => w.s === m.id) ? v.prize : 0) : 0;
-  set('bar', `<button class="ic" data-a="menu" type="button" aria-label="選單">☰</button><div class="ti"><b>${solo ? '跟電腦玩' : `房號 <em>${room.code}</em>`}</b><small>第 ${v.round} 場${isSmall ? `<span>獎池 <i>${G.pot(v)}</i></span><span>金幣 <i>${coins}</i></span>` : ''}</small></div><div class="pot"><small>獎池</small><b>${G.pot(v)}</b></div><div class="pot me"><small>我的金幣</small><b>${coins}</b></div><button class="ic" data-a="snd" type="button" aria-label="聲音">${pref.snd.sfx || pref.snd.music || pref.snd.voice ? '🔊' : '🔇'}</button>${solo ? '' : `<button class="btn sm" data-a="invite" type="button">${isSmall ? '邀請' : '邀請朋友'}</button>`}`);
+  set('bar', `<button class="ic" data-a="menu" type="button" aria-label="選單">☰</button><div class="ti"><b>${solo ? '跟電腦玩' : `房號 <em>${room.code}</em>`}</b><small>第 ${v.round} 場・連 ${G.needOf(v)} 條${isSmall ? `<span>獎池 <i>${G.pot(v)}</i></span><span>金幣 <i>${coins}</i></span>` : ''}</small></div><div class="pot"><small>獎池</small><b>${G.pot(v)}</b></div><div class="pot me"><small>我的金幣</small><b>${coins}</b></div><button class="ic" data-a="snd" type="button" aria-label="聲音">${pref.snd.sfx || pref.snd.music || pref.snd.voice ? '🔊' : '🔇'}</button>${solo ? '' : `<button class="btn sm" data-a="invite" type="button">${isSmall ? '邀請' : '邀請朋友'}</button>`}`);
   set('ppl', v.seats.map(s => {
-    let t = '', c = ''; if (ph === 'buy') { t = s.ready ? `${s.cards.length} 張，準備好了` : s.cards.length ? `買了 ${s.cards.length} 張` : '選卡中'; c = s.ready ? 'ok' : ''; } else if (s.wait) t = '等下一場'; else if (over) { const w = v.win.some(x => x.s === s.id); t = w ? '大賓果！' : s.ready ? '要玩下一場' : '還沒決定'; c = w ? 'won' : s.ready ? 'ok' : ''; } else { const b = Math.min(...s.cards.map(n => G.near(G.card(v.seed, n), h).best)); const q = b === 1 ? [...new Set(s.cards.flatMap(n => [...G.near(G.card(v.seed, n), h).want]))].sort((x, y) => x - y) : []; t = q.length ? `等 ${q.slice(0, 5).join('、')}${q.length > 5 ? '…' : ''}` : `${s.cards.length} 張，差 ${b} 個`; c = b === 1 ? 'hot' : ''; }
+    let t = '', c = ''; if (ph === 'buy') { t = s.ready ? `${s.cards.length} 張，準備好了` : s.cards.length ? `買了 ${s.cards.length} 張` : '選卡中'; c = s.ready ? 'ok' : ''; } else if (s.wait) t = '等下一場'; else if (over) { const w = v.win.some(x => x.s === s.id); t = w ? '大賓果！' : s.ready ? '要玩下一場' : '還沒決定'; c = w ? 'won' : s.ready ? 'ok' : ''; } else { const b = Math.min(...s.cards.map(n => G.near(G.card(v.seed, n), h, G.needOf(v)).best)); const q = b === 1 ? [...new Set(s.cards.flatMap(n => [...G.near(G.card(v.seed, n), h, G.needOf(v)).want]))].sort((x, y) => x - y) : []; t = q.length ? `等 ${q.slice(0, 5).join('、')}${q.length > 5 ? '…' : ''}` : `${s.cards.length} 張，差 ${b} 個`; c = b === 1 ? 'hot' : ''; }
     if (s.out) t = '離開了，' + (ph === 'play' ? '電腦接手' : ''); else if (s.off) t = '斷線，' + (s.cards.length ? '電腦接手' : '等他回來'); return `<div class="pp ${c} ${s.uid === room.uid ? 'me' : ''} ${s.off ? 'off' : ''}" data-s="${s.id}">${face(s)}<span><b>${esc(s.name)}${s.wins ? `<i>${s.wins} 勝</i>` : ''}</b><small>${t}</small></span></div>`;
   }).join('') + (ph === 'buy' ? `<div class="pp no">${v.seats.length < v.cfg.n ? `還有 ${v.cfg.n - v.seats.length} 個空位` : `${v.cfg.n} 人到齊`}</div>` : ''));
   const bought = m && m.cards.length, mode = ph === 'buy' ? (bought || !m ? 'ready' : 'shop') : 'play';
   if ($('main').dataset.m !== mode) { $('main').dataset.m = mode; $('main')._h = ''; $('main').innerHTML = mode === 'shop' ? '<div class="shop"><div class="sh"><h2>挑你的賓果卡</h2><p id="aid"></p></div><div id="shelf"></div></div>' : `<div id="cl" class="cards"></div><div class="mid">${isSmall ? '' : '<div id="slot"></div>'}<div id="now"></div><div id="rec"></div></div><div id="cr" class="cards"></div><div id="board"></div>`; place.k = ''; scrollTo(0, 0); needGlobe(); }
   if (mode === 'shop') {
-    const nos = shelf(m); set('aid', m.aid ? `金幣不夠了，攤位老闆補你到 ${G.MAX_CARDS * G.PRICE} 金幣。` : isSmall ? `每張 ${G.PRICE} 金幣，最多 ${G.MAX_CARDS} 張` : `一張 ${G.PRICE} 金幣，最多買 ${G.MAX_CARDS} 張，全場每張都不一樣。`);
+    const nos = shelf(m); set('aid', m.aid ? `金幣不夠了，攤位老闆補你到 ${G.MAX_CARDS * G.PRICE} 金幣。` : isSmall ? `每張 ${G.PRICE} 金幣，已選 ${sel.length}／${G.MAX_CARDS}` : `一張 ${G.PRICE} 金幣，最多買 ${G.MAX_CARDS} 張，全場每張都不一樣。已選 ${sel.length} 張，按「換一批」可以繼續挑。`);
     set('shelf', nos.map(n => `<button type="button" class="pick" data-a="pick" data-n="${n}" aria-pressed="${sel.includes(n)}">${cardHTML(n)}</button>`).join(''));
-    set('foot', `<div class="buy"><button class="btn alt" data-a="more" type="button" ${sel.length >= 6 ? 'disabled' : ''}>換一批</button><button class="btn" data-a="buy" type="button" ${sel.length && !room.pend ? '' : 'disabled'}>${sel.length ? (isSmall ? `買 ${sel.length} 張` : `買 ${sel.length} 張，${sel.length * G.PRICE} 金幣`) : isSmall ? '先點卡片' : '先點選卡片'}</button></div>`);
+    set('foot', `<div class="buy"><button class="btn alt" data-a="more" type="button" ${sel.length >= G.MAX_CARDS ? 'disabled' : ''}>換一批</button><button class="btn" data-a="buy" type="button" ${sel.length && !room.pend ? '' : 'disabled'}>${sel.length ? (isSmall ? `買 ${sel.length} 張` : `買 ${sel.length} 張，${sel.length * G.PRICE} 金幣`) : isSmall ? '先點卡片' : '先點選卡片'}</button></div>`);
   } else {
     const cs = m ? m.cards : [], fresh = v.balls[shown - 1], one = (n, i) => { const w = over && v.win.find(x => x.s === m.id && x.c === i); return cardHTML(n, { hit: h, fresh, done: over, ...(w ? { lines: w.l } : {}) }); };
-    $('main').dataset.c = cs.length; set('cl', cs.map((n, i) => (i % 2 ? '' : one(n, i))).join('')); set('cr', cs.map((n, i) => (i % 2 ? one(n, i) : '')).join(''));
+    $('main').dataset.c = Math.min(cs.length, 5); $('main').dataset.many = cs.length > 4 ? (cs.length > 6 ? 3 : 2) : ''; $('main').style.setProperty('--n', cs.length); if (isSmall) { set('cl', cs.map(one).join('')); set('cr', ''); } else { set('cl', cs.map((n, i) => (i % 2 ? '' : one(n, i))).join('')); set('cr', cs.map((n, i) => (i % 2 ? one(n, i) : '')).join('')); }
     const left = v.seats.filter(s => !s.ready && !s.off && s !== m).map(s => s.name);
     set('now', ph === 'buy' ? `<p>${!m ? '入座中…' : !m.ready ? '卡買好了，按「準備好了」' : left.length ? `等 ${esc(left.slice(0, 3).join('、'))}${left.length > 3 ? ` 等 ${left.length} 人` : ''}準備好` : v.seats.length < v.cfg.n && !v.go && !v.led ? `等人進來，還差 ${v.cfg.n - v.seats.length} 位` : v.led ? '大家都準備好了，等主持人按「開始搖獎」' : '要開始搖球了！'}</p>` : !shown ? `<p>${m && m.wait ? '這場已經開始，先看大家玩，下一場就輪到你' : '搖球機轉起來了…'}</p>` : `<p class="call">${ball(fresh, 'xl')}<span><b>${G.letter(fresh)} ${fresh}</b><small>第 ${shown} 顆${m && m.wait ? '，你下一場加入' : ''}</small></span>${over && !winOpen ? '<button class="btn" data-a="openwin" type="button">看結果</button>' : ''}</p>`);
     set('rec', ph === 'buy' ? '' : v.balls.slice(Math.max(0, shown - 7), Math.max(0, shown - 1)).reverse().map(n => ball(n)).join(''));
@@ -165,15 +165,15 @@ function paint() {
   }
   set('foot2', ph === 'buy' ? ctl(v, host) : '');
   // 聽號碼：開出這些號碼就會賓果
-  const want = m && ph === 'play' && !over ? [...new Set(m.cards.flatMap(n => [...G.near(G.card(v.seed, n), h).want]))].sort((a, b) => a - b) : [], min = m && m.cards.length ? myNear(h) : 0;
+  const want = m && ph === 'play' && !over ? [...new Set(m.cards.flatMap(n => [...G.near(G.card(v.seed, n), h, G.needOf(v)).want]))].sort((a, b) => a - b) : [], min = m && m.cards.length ? myNear(h) : 0;
   set('wish', ph !== 'play' || over || !m || !m.cards.length ? '' : want.length ? `<b>開這${want.length > 1 ? '些' : '個'}號碼，你就賓果！</b><span>${want.map(n => ball(n, 'w')).join('')}</span>` : `<small>最快的一張還差 ${min} 個${isSmall ? '' : '號碼，差 1 個時會在這裡顯示要等的號碼'}</small>`); $('wish').className = want.length ? 'on' : ''; $('wish').hidden = ph === 'buy' || !m || !m.cards.length;
   $('win').hidden = !(winOpen && over); if (winOpen && over) set('wi', winHTML(v, m, h));
   if (dlgName === 'menu') menuDlg();
 }
-function shelf(m) { const key = rkey + m.id + page; if (shelf.k !== key) { shelf.k = key; const fresh = []; for (let i = 0; fresh.length < 6 && i < 12; i++) { const n = m.id * 1000 + (page * 6 + i) % 1000; if (!sel.includes(n)) fresh.push(n); } shelf.v = [...sel, ...fresh].slice(0, 6); } return shelf.v; }
+function shelf(m) { const key = rkey + m.id + page; if (shelf.k !== key) { shelf.k = key; const fresh = []; for (let i = 0; fresh.length < 6 && i < 30; i++) { const n = m.id * 1000 + (page * 6 + i) % 1000; if (!sel.includes(n)) fresh.push(n); } shelf.v = [...sel, ...(sel.length >= G.MAX_CARDS ? [] : fresh)]; } return shelf.v; }
 function ctl(v, host) {
   if (!host) return solo ? '' : '<p class="hint">人數和電腦補位由房主設定</p>'; const empty = v.cfg.n - v.seats.length, all = v.seats.length >= 2 && v.seats.every(s => s.ready || (s.off && s.cards.length));
-  return `<div class="ctl"><div class="row"><span>幾個人玩</span>${num('room', v.cfg.n, Math.max(G.MIN_N, G.humans(v).length))}</div><label class="row"><span>空位由電腦補</span><input type="checkbox" class="sw" data-a="fill" ${v.fill ? 'checked' : ''}></label><div class="row"><span>搖球速度</span>${seg('rgap', GAP, v.cfg.gap)}</div>${empty > 0 && all && !v.go ? '<button class="btn sm" data-a="go" type="button">不等了，現在開始</button>' : ''}</div>`;
+  return `<div class="ctl"><div class="row"><span>幾個人玩</span>${num('room', v.cfg.n, Math.max(G.MIN_N, G.humans(v).length))}</div><label class="row"><span>空位由電腦補</span><input type="checkbox" class="sw" data-a="fill" ${v.fill ? 'checked' : ''}></label><div class="row"><span>搖球速度</span>${seg('rgap', GAP, v.cfg.gap)}</div><div class="row"><span>連幾條賓果</span>${seg('rneed', [[1, '1 條'], [2, '2 條'], [3, '3 條']], G.needOf(v))}</div>${empty > 0 && all && !v.go ? '<button class="btn sm" data-a="go" type="button">不等了，現在開始</button>' : ''}</div>`;
 }
 function winHTML(v, m, h) {
   const ws = v.seats.filter(s => v.win.some(w => w.s === s.id)), mine = m && ws.includes(m), act = v.seats.filter(s => !s.ai && !s.off), wait = act.filter(s => !s.ready && s !== m);
@@ -191,15 +191,15 @@ const dlg = (n, h) => { dlgName = n; set('dlg', `<div class="db" role="dialog">$
 const sw = (k, t) => `<label class="row"><span>${t}</span><input type="checkbox" class="sw" data-a="sound" data-k="${k}" ${pref.snd[k] ? 'checked' : ''}></label>`, sndDlg = () => dlg('snd', `<h2>聲音</h2>${sw('voice', '報號語音')}${sw('sfx', '音效')}${sw('music', '背景音樂')}`);
 function menuDlg() {
   const v = st(), o = v.seats.filter(s => !s.ai && s.uid !== room.uid);
-  dlg('menu', `<h2>${solo ? '跟電腦玩' : '房號 ' + room.code}</h2><p><b>怎麼玩：</b>買 1 到 4 張卡，按「準備好了」。全部的人都準備好就開始搖球。開出的號碼會自動畫圈，中間是免費格。橫、直、斜任一條線先滿 5 格就贏，獎池全拿；同一顆球同時連線就平分。</p><p>全部的人都退出，房間就會關閉。</p>${solo ? '' : `<div class="say">${['👍', '😂', '😭', '🔥', '🙏', '快一點'].map(t => `<button type="button" data-a="say" data-t="${t}">${t}</button>`).join('')}</div>`}${room.isHost && o.length && v.phase !== 'play' ? `<p class="kick">${o.map(s => `<button class="lnk" data-a="kick" data-n="${s.id}" type="button">請 ${esc(s.name)} 離開</button>`).join('')}</p>` : ''}<button class="btn alt" data-a="snd" type="button">聲音設定</button><button class="btn alt" data-a="quit" type="button">退出${solo ? '' : '房間'}</button>`);
+  dlg('menu', `<h2>${solo ? '跟電腦玩' : '房號 ' + room.code}</h2><p><b>怎麼玩：</b>買 1 到 10 張卡，按「準備好了」。全部的人都準備好就開始搖球。開出的號碼會自動畫圈。橫、直、斜的線（中間是免費格），一張卡上先連成房主設定的條數（1、2 或 3 條）就贏，獎池全拿；同一顆球同時連線就平分。</p><p>全部的人都退出，房間就會關閉。</p>${solo ? '' : `<div class="say">${['👍', '😂', '😭', '🔥', '🙏', '快一點'].map(t => `<button type="button" data-a="say" data-t="${t}">${t}</button>`).join('')}</div>`}${room.isHost && o.length && v.phase !== 'play' ? `<p class="kick">${o.map(s => `<button class="lnk" data-a="kick" data-n="${s.id}" type="button">請 ${esc(s.name)} 離開</button>`).join('')}</p>` : ''}<button class="btn alt" data-a="snd" type="button">聲音設定</button><button class="btn alt" data-a="quit" type="button">退出${solo ? '' : '房間'}</button>`);
 }
 
 // ---------- 操作 ----------
 const ACT = {
   login: () => go(async () => { await needLogin(); await list(); }), create, solo: playSolo, join: d => join(d.c), menu: menuDlg, snd: sndDlg, close, invite: inviteNow,
-  pref: d => { const v = d.v === 'true' ? true : d.v === 'false' ? false : d.v; if (d.k === 'rgap') room.ctl({ gap: v }); else { pref[d.k] = v; save(); menu(); } },
+  pref: d => { let v = d.v === 'true' ? true : d.v === 'false' ? false : d.v; if (/need$/.test(d.k)) v = +v; if (d.k === 'rgap') room.ctl({ gap: v }); else if (d.k === 'rneed') room.ctl({ need: v }); else { pref[d.k] = v; save(); menu(); } },
   num: d => { if (d.k === 'room') room.ctl({ n: st().cfg.n + +d.d }); else { pref[d.k] = Math.max(G.MIN_N, Math.min(G.MAX_N, pref[d.k] + +d.d)); save(); menu(); } },
-  pick: d => { const n = +d.n, i = sel.indexOf(n), max = Math.min(G.MAX_CARDS, Math.floor(room.me.coins / G.PRICE)); if (i >= 0) sel.splice(i, 1); else if (sel.length >= max) return toast(max < G.MAX_CARDS ? `金幣只夠買 ${max} 張` : '每個人最多買 4 張，先取消一張再換'); else sel.push(n); paint(); },
+  pick: d => { const n = +d.n, i = sel.indexOf(n), max = Math.min(G.MAX_CARDS, Math.floor(room.me.coins / G.PRICE)); if (i >= 0) sel.splice(i, 1); else if (sel.length >= max) return toast(max < G.MAX_CARDS ? `金幣只夠買 ${max} 張` : `每個人最多買 ${G.MAX_CARDS} 張，先取消一張再換`); else sel.push(n); paint(); },
   more: () => { page++; paint(); },
   buy: () => { if (!sel.length) return; A.play('coin'); room.act({ a: 'buy', nos: sel }); paint(); }, unbuy: () => { sel = []; room.act({ a: 'unbuy' }); }, unready: () => room.act({ a: 'unready' }),
   fill: (d, e) => room.ctl({ fill: e.checked }), go: () => room.ctl({ go: true }), ready: () => { room.act({ a: 'ready' }); if (room && $('win') && !room.isHost) { const b = document.querySelector('[data-a=ready]'); if (b) b.disabled = true; } },

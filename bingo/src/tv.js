@@ -122,7 +122,7 @@ function paint() {
   const balls = v.balls.slice(0, shown), hit = new Set(balls), cur = balls.at(-1), over = v.phase === 'end' && shown >= v.balls.length;
   const ph = v.phase === 'end' && !over ? 'play' : v.phase, seats = v.seats, bought = seats.filter(s => s.cards.length);
   $('pot').textContent = G.pot(v).toLocaleString();
-  $('phase').textContent = ph === 'buy' ? `第 ${v.round} 場・等大家買卡（${bought.length}/${seats.length} 人買好）` : ph === 'play' ? `第 ${v.round} 場・開獎中　已開 ${shown} 顆` : `第 ${v.round} 場・開獎結束`;
+  $('phase').textContent = ph === 'buy' ? `第 ${v.round} 場・連 ${G.needOf(v)} 條賓果・等大家買卡（${bought.length}/${seats.length} 人買好）` : ph === 'play' ? `第 ${v.round} 場・連 ${G.needOf(v)} 條賓果・開獎中　已開 ${shown} 顆` : `第 ${v.round} 場・開獎結束`;
   for (let i = 1; i <= 75; i++) { const e = $('n' + i); e.className = hit.has(i) ? (i === cur ? 'on cur' : 'on') : ''; }
   set('now', cur ? `${ballHTML(cur)}<div class="last"><small>最近開出</small>${balls.slice(-6, -1).reverse().map(ballHTML).join('')}</div>` : `<p class="idle">${ph === 'buy' ? '大家買好卡、按「準備好了」，再按下面的「開始搖獎」' : '準備開出第一顆球…'}</p>`);
   const hs = G.humans(v).length;
@@ -130,7 +130,7 @@ function paint() {
   set('tppl', seats.length ? seats.map(s => {
     let tag = '';
     if (ph === 'buy') tag = !s.cards.length ? '挑卡中' : s.ready || s.ai ? `${s.cards.length} 張・準備好了` : `${s.cards.length} 張・還沒準備`;
-    else { const best = s.cards.length ? Math.min(...s.cards.map(c => G.near(G.card(v.seed, c), hit).best)) : 9; tag = over && v.win.some(w => w.s === s.id) ? '賓果！' : best === 1 ? '差 1 個！' : best < 9 ? `還差 ${best} 個` : '沒買卡'; }
+    else { const best = s.cards.length ? Math.min(...s.cards.map(c => G.near(G.card(v.seed, c), hit, G.needOf(v)).best)) : 9; tag = over && v.win.some(w => w.s === s.id) ? '賓果！' : best === 1 ? '差 1 個！' : best < 9 ? `還差 ${best} 個` : '沒買卡'; }
     const hot = /差 1|賓果/.test(tag) ? ' hot' : '', off = s.off ? ' off' : '';
     return `<div class="tp${hot}${off}"><i>${G.FOODS[s.av]}</i><b>${esc(s.name)}</b><small>${tag}${s.off ? '・斷線' : ''}</small></div>`;
   }).join('') : '<p class="empty">還沒有人進來。拿出手機掃左上角的 QR code 就能加入！</p>');
@@ -146,6 +146,7 @@ function ctlPaint(v, ph, over) {
     : over ? '<button type="button" class="pri" data-a="next">開下一場</button>' : '<button type="button" class="pri" disabled>開獎中…</button>';
   ctl(`${main}
     <button type="button" data-a="gap">速度：${GAP[v.cfg.gap]}</button>
+    ${ph === 'buy' ? `<button type="button" data-a="need">賓果：連 ${G.needOf(v)} 條</button>` : ''}
     <button type="button" data-a="fill" aria-pressed="${!!v.fill}">電腦補位：${v.fill ? '開' : '關'}</button>
     <button type="button" data-a="nm" aria-label="人數上限減少">－</button><span class="nv">上限 ${v.cfg.n} 人</span><button type="button" data-a="np" aria-label="人數上限增加">＋</button>
     <button type="button" data-a="snd">聲音：${pref.snd ? '開' : '關'}</button>
@@ -158,6 +159,7 @@ function ctlPaint(v, ph, over) {
 const acts = {
   retry: () => open(),
   go: () => room.ctl({ go: true }),
+  need: () => { const n = G.needOf(st()) % 3 + 1; pref.need = n; save(); room.ctl({ need: n }); },
   next: () => room.ctl({ next: true }),
   gap: () => { const v = st(), g = GAPS[(GAPS.indexOf(v.cfg.gap) + 1) % 3]; pref.gap = g; save(); room.ctl({ gap: g }); },
   fill: () => { const f = !st().fill; pref.fill = f; save(); room.ctl({ fill: f }); },
