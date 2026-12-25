@@ -98,8 +98,9 @@ async function load() {
     if (mono.state === 'ok') {
       const m = mono.io;
       const [mg, mv, mf, me2, mu, mp, mm] = await Promise.all([m.query('games', 3000), m.query('visits', 4000).catch(() => null), m.query('feedback', 1000), m.query('errors', 1000).catch(() => null), m.get('users'), m.get('presence').catch(() => null), m.get('config/maxOnline').catch(() => null)]);
-      D.games.push(...list(mg, 'monopoly', 'mono')); D.visits.push(...list(mv, 'monopoly', 'mono'));
-      D.feedback.push(...list(mf, 'monopoly', 'mono').map(f => ({ ...f, kind: f.kind || 'other' }))); D.errors.push(...list(me2, 'monopoly', 'mono'));
+      const mid = x => ({ ...x, uid: x.uid ? 'm:' + x.uid : x.uid });   // 大富翁的玩家編號加上 m:，跟大富翁的 users 對得起來
+      D.games.push(...list(mg, 'monopoly', 'mono').map(mid)); D.visits.push(...list(mv, 'monopoly', 'mono').map(mid));
+      D.feedback.push(...list(mf, 'monopoly', 'mono').map(f => ({ ...mid(f), kind: f.kind || 'other' }))); D.errors.push(...list(me2, 'monopoly', 'mono').map(mid));
       for (const [uid, u] of Object.entries(mu || {})) D.users['m:' + uid] = { ...u, src: 'mono' };
       D.monoOnline = countOnline(mp, Date.now(), null); D.monoMax = maxOf(mm);
     }
@@ -235,7 +236,17 @@ function draw() {
     for (const x of D.games) { const p = by[x.uid]; p.plays++; p.games[x.g] = (p.games[x.g] || 0) + 1; }
     for (const x of D.visits) { const p = by[x.uid]; p.opens++; p.dev[x.dev || '?'] = 1; }
     for (const [uid, u] of Object.entries(D.users)) { const p = by[uid] = by[uid] || { uid, name: '', last: 0, first: Infinity, games: {}, plays: 0, opens: 0, dev: {} }; p.name = u.nick || p.name || u.name; p.email = u.email; p.last = Math.max(p.last, u.last || 0); p.first = Math.min(p.first, u.first || Infinity); }
-    const ps = Object.values(by).sort((a, b) => b.last - a.last);
+    // 同一個人在桌遊俱樂部、大富翁會有不同編號：先用 Email 合併，沒有 Email 的用同一個暱稱併過去
+    const em = p => (p.email || '').toLowerCase(), nameMail = {};
+    for (const p of Object.values(by)) if (em(p) && p.name) nameMail[p.name] = nameMail[p.name] || em(p);
+    const merged = {};
+    for (const p of Object.values(by)) {
+      const k = em(p) || (p.name && nameMail[p.name]) || (p.name ? 'n:' + p.name : p.uid), q = merged[k];
+      if (!q) { merged[k] = { ...p, games: { ...p.games }, dev: { ...p.dev } }; continue; }
+      q.email = q.email || p.email; q.name = q.name || p.name; q.plays += p.plays; q.opens += p.opens; q.last = Math.max(q.last, p.last); q.first = Math.min(q.first, p.first);
+      for (const [g, n] of Object.entries(p.games)) q.games[g] = (q.games[g] || 0) + n; Object.assign(q.dev, p.dev);
+    }
+    const ps = Object.values(merged).sort((a, b) => b.last - a.last);
     h += `<div class="card scroll"><h2>玩家（${ps.length} 人）</h2><table><tr><th>玩家</th><th>Email</th><th class="num">打開次數</th><th class="num">對局數</th><th>常玩</th><th>裝置</th><th>第一次來</th><th>最近一次</th></tr>
       ${ps.map(p => `<tr><td>${esc(p.name || '（未知）')}</td><td class="small">${esc(p.email || '')}</td><td class="num">${p.opens}</td><td class="num">${p.plays}</td><td>${Object.entries(p.games).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g, n]) => `${esc(gname(g))} ${n}`).join('、')}</td><td>${Object.keys(p.dev).join('、')}</td><td>${dstr(p.first === Infinity ? 0 : p.first)}</td><td>${dstr(p.last)}</td></tr>`).join('')}</table></div>`;
   }
@@ -401,9 +412,13 @@ function bindLobby() {
   document.querySelectorAll('[data-lm]').forEach(b => { b.onclick = () => { const i = +b.dataset.lm, j = i + +b.dataset.d; if (j < 0 || j >= lob.length) return; [lob[i], lob[j]] = [lob[j], lob[i]]; redraw(); }; });
   // 拖拉排序：按住 ⠿ 上下拖，放開就改順序
   document.querySelectorAll('.lrow .grip').forEach(h => { h.onpointerdown = e => {
-    const row = h.closest('.lrow'), box = row.parentNode; e.preventDefault(); h.setPointerCapture(e.pointerId); row.classList.add('drag');
-    h.onpointermove = m => { const rows = [...box.children].filter(r => r !== row); let before = null; for (const r of rows) { const b = r.getBoundingClientRect(); if (m.clientY < b.top + b.height / 2) { before = r; break; } } if (before !== row.nextSibling) box.insertBefore(row, before); };
-    h.onpointerup = h.onpointercancel = () => { h.onpointermove = h.onpointerup = h.onpointercancel = null; row.classList.remove('drag'); const ord = [...box.children].map(r => +r.dataset.i); if (ord.some((v, k) => v !== k)) { lob = ord.map(k => lob[k]); redraw(); const msg = $('lobMsg'); if (msg) msg.textContent = '順序改好了，記得按「儲存」'; } };
+    // 拖拉排序：在整個視窗追蹤指標（列被搬動時不會中斷），可以一次跨很多格；拖到畫面上下邊緣會自動捲動
+    const row = h.closest('.lrow'), box = row.parentNode; e.preventDefault(); row.classList.add('drag'); let y = e.clientY, raf = 0;
+    const place = () => { const rows = [...box.children].filter(r => r !== row); let before = null; for (const r of rows) { const b = r.getBoundingClientRect(); if (y < b.top + b.height / 2) { before = r; break; } } if (before !== row.nextSibling) box.insertBefore(row, before); };
+    const edge = () => { const H = innerHeight, d = y < 80 ? -(80 - y) / 4 : y > H - 80 ? (y - (H - 80)) / 4 : 0; if (d) { scrollBy(0, d); place(); } raf = requestAnimationFrame(edge); };
+    const move = m => { y = m.clientY; place(); };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); cancelAnimationFrame(raf); row.classList.remove('drag'); const ord = [...box.children].map(r => +r.dataset.i); if (ord.some((v, k) => v !== k)) { lob = ord.map(k => lob[k]); redraw(); const msg = $('lobMsg'); if (msg) msg.textContent = '順序改好了，記得按「儲存」'; } };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); raf = requestAnimationFrame(edge);
   }; });
   document.querySelectorAll('[data-lh]').forEach(c => { c.onchange = () => { lob[+c.dataset.lh].hidden = !c.checked; redraw(); }; });
   on('lobReset', 'onclick', () => { lob = GAMES.map(g => ({ g, hidden: false })); redraw(); const m = $('lobMsg'); if (m) m.textContent = '已恢復預設，記得按「儲存」'; });

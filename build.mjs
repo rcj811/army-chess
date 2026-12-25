@@ -238,6 +238,19 @@ console.log('找不同', spApp);
 // 陸軍棋也放在桌遊俱樂部網站底下（/army/），跟其他遊戲共用登入，不用再登入一次
 execSync('node scripts/compress-models.mjs dist/models dist-portal/watermelon/models', { stdio: 'inherit' });   // 3D 模型 meshopt 壓縮（畫質不變）
 cpSync('dist', 'dist-portal/army', { recursive: true });
+// 桌遊俱樂部裡的陸軍棋改用共用 three.js：重新打包一份到 /army/，換掉 index.html 的主程式檔名（陸軍棋自己的網站不變）
+{
+  rmSync('dist-portal/army/chunks', { recursive: true, force: true }); for (const f of readdirSync('dist-portal/army')) if (/^app-[A-Z0-9]+\.js$/.test(f)) rmSync(`dist-portal/army/${f}`);
+  const ar = await portalBuild({
+    define: { __VERSION__: JSON.stringify(VERSION), __AIWORKER__: JSON.stringify(WORKER), __MODELS_V__: JSON.stringify(modelsVer('public/models')) },
+    entryPoints: { app: 'src/main.js' }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/army',
+    minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+  });
+  const aApp = Object.keys(ar.metafile.outputs).find(f => /army\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/army/', '');
+  writeFileSync('dist-portal/army/index.html', readFileSync('dist-portal/army/index.html', 'utf8').replace(app, aApp));
+  console.log('陸軍棋（俱樂部版，共用 three.js）', aApp);
+}
+execSync('node scripts/compress-images.mjs dist-portal', { stdio: 'inherit' });   // 圖片重新壓縮（品質 75，原始檔不動）
 // 台灣大富翁（另一個 repo：rcj811/taiwan-monopoly）也放在桌遊俱樂部網站底下（/monopoly/），大廳登入後直接進去不用再登入。
 // 部署流程會先把大富翁抓下來建置好放在 ext/taiwan-monopoly/dist；本機沒有的話就略過
 {
