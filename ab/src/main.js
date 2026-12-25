@@ -20,7 +20,7 @@ const ab = (a, b) => `<span class="r"><i class="a">${a}A</i><i class="b">${b}B</
 function show() { const v = cur.v, i = D.findIndex(x => x == null); safe.dial(Array.from({ length: v.n }, (_, k) => D[k] ?? 10)); safe.focus(free() ? i : -1); }
 function pad() {
   const v = cur.v, on = free(), set = v.stage === 'set', used = new Set(typing ? D.filter(x => x != null) : []); $('.keys').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(k => `<button type="button" data-d="${k}" class="${used.has(k) ? 'use' : ''} ${marks[k] === 1 ? 'yes' : marks[k] === 2 ? 'no' : ''}" aria-label="${k}${marks[k] === 1 ? '，標記有' : marks[k] === 2 ? '，標記沒有' : ''}">${k}</button>`).join('');
-  $('.keys').classList.toggle('off', !on && !note); $('.keys').classList.toggle('nt', note); $('#nt').setAttribute('aria-pressed', note); $('#nt').textContent = note ? '記好了' : '筆記'; $('#nt').hidden = set; $('#rd').hidden = !set || !on; $('#bk').disabled = !on || !used.size; const ok = $('#ok'); ok.disabled = !on || !typing || !full(); ok.textContent = set ? (on ? '鎖上密碼' : '等對方') : on ? (typing && full() ? `猜 ${str()}` : '猜！') : '等待中';
+  $('.keys').classList.toggle('off', !on && !note); $('.keys').classList.toggle('nt', note); $('#nt').setAttribute('aria-pressed', note); $('#nt').textContent = note ? '標好了' : '標記'; $('#nt').hidden = set; $('#rd').hidden = !set || !on; $('#bk').disabled = !on || !used.size; const ok = $('#ok'); ok.disabled = !on || !typing || !full(); ok.textContent = set ? (on ? '鎖上密碼' : '等對方') : on ? (typing && full() ? `猜 ${str()}` : '猜！') : '等待中';
 }
 function start() { if (typing) return; typing = true; D = Array(cur.v.n).fill(null); safe.lamps(0, 0); }
 function key(k) {
@@ -28,6 +28,8 @@ function key(k) {
   const at = D.indexOf(k); if (at >= 0) D[at] = null; else { const i = D.findIndex(x => x == null); if (i < 0) { cur.toast(`${v.n} 個數字都選好了，點滾輪或再點一次數字可以拿掉`, 2200); return; } D[i] = k; } cur.play('tap'); show(); pad();
 }
 function back() { if (!typing) return; let i = D.length - 1; while (i >= 0 && D[i] == null) i--; if (i >= 0) { D[i] = null; show(); pad(); } }
+/** 清除：選好的數字全部清空 */
+function wipe() { if (!typing || !free()) return; D = Array(cur.v.n).fill(null); cur.play('tap'); show(); pad(); }
 function send() {
   const v = cur.v; if (!free() || !typing || !full()) return; const d = str(); if (v.stage === 'guess' && v.log.some(l => l.d === d && (v.mode !== 'duel' || l.s === v.you))) { cur.toast('這組已經猜過了，換一組吧', 2000); cur.play('bad'); return; } sent = v.step; safe.focus(-1); cur.act({ a: v.stage === 'set' ? 'set' : 'guess', d, step: v.step }); if (cur) pad();
 }
@@ -43,14 +45,14 @@ function told(v) {
 const G = {
   ...R, extra: cabinet, art: '<img class="art" src="hero.webp" width="840" height="470" alt="保險箱和前面的寶物">', name: '1A2B 猜數字', verb: '玩', title: '<span>1A2B</span>', color: '#234b5c', tag: '保險箱上了密碼鎖，四個數字都不重複。綠燈亮代表位置也對，黃燈亮代表數字對、位置不對。推理出密碼，把門打開！', friends: '兩個人互猜對方的密碼，或 2～6 個人輪流搶開同一個保險箱。有人斷線電腦會先接手，回來就交還。', friendTitle: '跟朋友一起玩',
   hi: n => `${n}，選好玩法就能開鎖。`, goText: '開始',
-  how: ['密碼是幾個<strong>不重複</strong>的數字，0 可以放在開頭。', '每猜一次會告訴你幾 A 幾 B：A（綠燈）是數字和位置都對，B（黃燈）是有這個數字但位置不對。', '例如密碼 1234，猜 1325：1 的位置對、2 和 3 位置不對，就是 1A2B。', '兩人互猜：各自設密碼，先猜中的人贏；先猜的人猜中時，另一個人還有最後一次機會。', '輪流搶猜：大家猜同一組密碼，每個人的結果都看得到，誰猜中誰贏。', '按「筆記」再點數字，可以標「一定有」或「一定沒有」。', '猜得越少，星星越多，開出的寶物越稀有。八種寶物都能收進你的寶物櫃。', '每日挑戰：每天一組新密碼，全站玩家都一樣，跟朋友比誰猜得少。'],
+  how: ['密碼是幾個<strong>不重複</strong>的數字，0 可以放在開頭。', '每猜一次會告訴你幾 A 幾 B：A（綠燈）是數字和位置都對，B（黃燈）是有這個數字但位置不對。', '例如密碼 1234，猜 1325：1 的位置對、2 和 3 位置不對，就是 1A2B。', '兩人互猜：各自設密碼，先猜中的人贏；先猜的人猜中時，另一個人還有最後一次機會。', '輪流搶猜：大家猜同一組密碼，每個人的結果都看得到，誰猜中誰贏。', '按「標記」再點數字，可以標「一定有」或「一定沒有」。', '猜得越少，星星越多，開出的寶物越稀有。八種寶物都能收進你的寶物櫃。', '每日挑戰：每天一組新密碼，全站玩家都一樣，跟朋友比誰猜得少。'],
   defaults: { mode: 'duel', n4: 4, size: 2, level: 'normal', timer: 60 }, options: [{ k: 'mode', label: '玩法', opts: [['duel', '兩人互猜'], ['race', '輪流搶猜']] }, DIG, { k: 'size', label: '搶猜人數（不夠電腦補）', opts: [[2, '2 人'], [3, '3 人'], [4, '4 人'], [6, '6 人']] }, TIMER('每次限時', [0, 30, 60, 90]), { k: 'level', label: '電腦實力', opts: LV }],
   ready: (ms, c) => (c.mode === 'duel' && ms.length > 2 ? '互猜只能兩個人，請改選輪流搶猜' : ''),
   solo: { title: '一個人玩', go: '開始猜', options: [{ k: 'mode', label: '玩法', opts: [['daily', '每日挑戰'], ['self', '自己猜'], ['duel', '跟電腦互猜'], ['race', '跟電腦搶猜']] }, DIG, { k: 'level', label: '電腦實力', opts: LV }], seats: n => [{ uid: 'me', name: n }] }, soloDefaults: { mode: 'daily', n4: 4, size: 3, level: 'normal', timer: 0 },
   began: v => v.phase === 'play' && v.log.length < 2,
   open(c) {
-    cur = c; sig = ''; c.root().innerHTML = '<div class="ppls"></div><div class="bd"><div class="c3"></div></div><p class="say turn" role="status"></p><div class="logs"></div><div class="pd"><div class="keys"></div><div class="tools"><button class="btn alt" id="nt" type="button">筆記</button><button class="btn alt" id="rd" type="button">幫我選</button><button class="btn alt" id="bk" type="button">刪掉</button><button class="btn" id="ok" type="button">猜！</button></div></div>';
-    c.root().addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) key(+b.dataset.d); }); $('#nt').onclick = () => { note = !note; pad(); if (note) c.toast('點數字：一下是「有」，兩下是「沒有」，三下清掉', 2600); }; $('#bk').onclick = back; $('#ok').onclick = send; $('#rd').onclick = () => { if (!free()) return; start(); D = [...random(c.v.n)].map(Number); show(); pad(); }; addEventListener('keydown', onKey);
+    cur = c; sig = ''; c.root().innerHTML = '<div class="ppls"></div><div class="bd"><div class="c3"></div></div><p class="say turn" role="status"></p><div class="logs"></div><div class="pd"><div class="keys"></div><div class="tools"><button class="btn alt" id="nt" type="button">標記</button><button class="btn alt" id="rd" type="button">幫我選</button><button class="btn alt" id="bk" type="button">清除</button><button class="btn" id="ok" type="button">猜！</button></div></div>';
+    c.root().addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) key(+b.dataset.d); }); $('#nt').onclick = () => { note = !note; pad(); if (note) c.toast('點數字：一下是「有」，兩下是「沒有」，三下清掉', 2600); }; $('#bk').onclick = wipe; $('#ok').onclick = send; $('#rd').onclick = () => { if (!free()) return; start(); D = [...random(c.v.n)].map(Number); show(); pad(); }; addEventListener('keydown', onKey);
   },
   close() { clearTimeout(tm); removeEventListener('keydown', onKey); if (safe) safe.stop(); safe = null; cur = null; note = false; },
   info: v => `1A2B<small>${v.day ? '每日挑戰' : MODE[v.mode]}・${v.n} 位數${v.mode === 'self' ? '' : `・贏過 ${v.wins[v.you]} 局`}</small>`,
