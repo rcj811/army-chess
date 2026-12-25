@@ -388,17 +388,23 @@ boot();
 let lob = null; // 編輯中的清單 [{ g, hidden }]
 function lobbyHTML() {
   if (!lob) lob = arrangeAll(GAMES, D.lobby);
-  const rows = lob.map((x, i) => `<div class="lrow ${x.hidden ? 'off' : ''}"><span class="no">${i + 1}</span>${x.g.img ? `<img src="../${esc(x.g.img)}" alt="">` : `<span class="ic">${esc(x.g.icon || '🎲')}</span>`}<b>${esc(x.g.name)}</b><span class="small">${esc(x.g.sub || '')}</span><span class="sp"></span>
+  const rows = lob.map((x, i) => `<div class="lrow ${x.hidden ? 'off' : ''}" data-i="${i}"><span class="grip" title="按住拖拉調整順序" aria-label="拖拉調整順序">⠿</span><span class="no">${i + 1}</span>${x.g.img ? `<img src="../${esc(x.g.img)}" alt="">` : `<span class="ic">${esc(x.g.icon || '🎲')}</span>`}<b>${esc(x.g.name)}</b><span class="small">${esc(x.g.sub || '')}</span><span class="sp"></span>
     <button class="btn ghost" data-lm="${i}" data-d="-1" type="button" ${i ? '' : 'disabled'} aria-label="往上移">▲</button><button class="btn ghost" data-lm="${i}" data-d="1" type="button" ${i < lob.length - 1 ? '' : 'disabled'} aria-label="往下移">▼</button>
     <label class="lsw"><input type="checkbox" data-lh="${i}" ${x.hidden ? '' : 'checked'}><span>${x.hidden ? '隱藏' : '顯示'}</span></label></div>`).join('');
-  return `<div class="card"><h2>🎛️ 大廳遊戲排列</h2><p class="small">調整大廳裡遊戲的順序，或把遊戲先隱藏起來（隱藏只是大廳看不到，網址還是能進）。之後新加的遊戲會自動排在最前面。按「儲存」後，玩家下次打開大廳就會照新的順序。</p>
+  return `<div class="card"><h2>🎛️ 大廳遊戲排列</h2><p class="small">按住左邊的 ⠿ 上下拖拉就能調整順序（也可以按 ▲▼），或把遊戲先隱藏起來（隱藏只是大廳看不到，網址還是能進）。之後新加的遊戲會自動排在最前面。按「儲存」後，玩家下次打開大廳就會照新的順序。</p>
     <div class="lob">${rows}</div><div class="row"><button class="btn" id="lobSave" type="button">儲存</button><button class="btn ghost" id="lobReset" type="button">恢復預設（games.js 的順序、全部顯示）</button><span class="small" id="lobMsg"></span></div></div>
-    <style>.lob{display:grid;gap:6px;margin:8px 0}.lrow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.04)}.lrow.off{opacity:.5}.lrow img{width:72px;height:44px;object-fit:cover;border-radius:6px}.lrow .ic{width:72px;text-align:center;font-size:24px}.lrow .no{width:24px;text-align:right;color:#888}.lrow .sp{flex:1}.lrow .btn{min-width:44px;min-height:40px;padding:4px 10px}.lsw{display:flex;align-items:center;gap:6px;min-width:84px;min-height:40px}.lsw input{width:20px;height:20px}@media(max-width:600px){.lrow .small{display:none}.lrow img{width:52px;height:32px}}</style>`;
+    <style>.lob{display:grid;gap:6px;margin:8px 0}.lrow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.04)}.lrow.off{opacity:.5}.lrow .grip{cursor:grab;touch-action:none;user-select:none;font-size:22px;line-height:1;color:#8a7a5a;padding:8px 4px;min-width:28px;text-align:center}.lrow.drag{background:#fff3c4;box-shadow:0 6px 18px rgba(0,0,0,.22);position:relative;z-index:2}.lrow.drag .grip{cursor:grabbing}.lrow img{width:72px;height:44px;object-fit:cover;border-radius:6px}.lrow .ic{width:72px;text-align:center;font-size:24px}.lrow .no{width:24px;text-align:right;color:#888}.lrow .sp{flex:1}.lrow .btn{min-width:44px;min-height:40px;padding:4px 10px}.lsw{display:flex;align-items:center;gap:6px;min-width:84px;min-height:40px}.lsw input{width:20px;height:20px}@media(max-width:600px){.lrow .small{display:none}.lrow img{width:52px;height:32px}}</style>`;
 }
 function bindLobby() {
   const on = (id, ev, f) => { const el = $(id); if (el) el[ev] = f; };
   const redraw = () => { draw(); };
   document.querySelectorAll('[data-lm]').forEach(b => { b.onclick = () => { const i = +b.dataset.lm, j = i + +b.dataset.d; if (j < 0 || j >= lob.length) return; [lob[i], lob[j]] = [lob[j], lob[i]]; redraw(); }; });
+  // 拖拉排序：按住 ⠿ 上下拖，放開就改順序
+  document.querySelectorAll('.lrow .grip').forEach(h => { h.onpointerdown = e => {
+    const row = h.closest('.lrow'), box = row.parentNode; e.preventDefault(); h.setPointerCapture(e.pointerId); row.classList.add('drag');
+    h.onpointermove = m => { const rows = [...box.children].filter(r => r !== row); let before = null; for (const r of rows) { const b = r.getBoundingClientRect(); if (m.clientY < b.top + b.height / 2) { before = r; break; } } if (before !== row.nextSibling) box.insertBefore(row, before); };
+    h.onpointerup = h.onpointercancel = () => { h.onpointermove = h.onpointerup = h.onpointercancel = null; row.classList.remove('drag'); const ord = [...box.children].map(r => +r.dataset.i); if (ord.some((v, k) => v !== k)) { lob = ord.map(k => lob[k]); redraw(); const msg = $('lobMsg'); if (msg) msg.textContent = '順序改好了，記得按「儲存」'; } };
+  }; });
   document.querySelectorAll('[data-lh]').forEach(c => { c.onchange = () => { lob[+c.dataset.lh].hidden = !c.checked; redraw(); }; });
   on('lobReset', 'onclick', () => { lob = GAMES.map(g => ({ g, hidden: false })); redraw(); const m = $('lobMsg'); if (m) m.textContent = '已恢復預設，記得按「儲存」'; });
   on('lobSave', 'onclick', async () => {
