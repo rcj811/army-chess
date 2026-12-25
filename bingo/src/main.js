@@ -151,7 +151,7 @@ function paint() {
   const bought = m && m.cards.length, mode = ph === 'buy' ? (bought || !m ? 'ready' : 'shop') : 'play';
   if ($('main').dataset.m !== mode) { $('main').dataset.m = mode; $('main')._h = ''; $('main').innerHTML = mode === 'shop' ? '<div class="shop"><div class="sh"><h2>挑你的賓果卡</h2><p id="aid"></p></div><div id="shelf"></div></div>' : `<div id="cl" class="cards"></div><div class="mid">${isSmall ? '' : '<div id="slot"></div>'}<div id="now"></div><div id="rec"></div></div><div id="cr" class="cards"></div><div id="board"></div>`; place.k = ''; scrollTo(0, 0); needGlobe(); }
   if (mode === 'shop') {
-    const nos = shelf(m); set('aid', m.aid ? `金幣不夠了，攤位老闆補你到 ${G.MAX_CARDS * G.PRICE} 金幣。` : isSmall ? `每張 ${G.PRICE} 金幣，已選 ${sel.length}／${G.MAX_CARDS}` : `一張 ${G.PRICE} 金幣，最多買 ${G.MAX_CARDS} 張，全場每張都不一樣。已選 ${sel.length} 張，沒選滿會自動補到 ${G.MAX_CARDS} 張。`);
+    const nos = shelf(m); set('aid', m.aid ? `金幣不夠了，攤位老闆補你到 ${G.MAX_CARDS * G.PRICE} 金幣。` : isSmall ? `每張 ${G.PRICE} 金幣，已選 ${sel.length}／${G.MAX_CARDS}` : `一張 ${G.PRICE} 金幣，最多買 ${G.MAX_CARDS} 張，全場每張都不一樣。已自動選好 ${sel.length} 張，點卡片可以取消，或按「換一批」。`);
     set('shelf', nos.map(n => `<button type="button" class="pick" data-a="pick" data-n="${n}" aria-pressed="${sel.includes(n)}">${cardHTML(n)}</button>`).join(''));
     set('foot', `<div class="buy"><button class="btn alt" data-a="more" type="button">換一批</button><button class="btn" data-a="buy" type="button" ${room.pend ? 'disabled' : ''}>${fill(m)}</button></div>`);
   } else {
