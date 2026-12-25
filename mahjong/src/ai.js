@@ -102,11 +102,9 @@ export function aiTurn(v, level = 'normal') {
   for (const k of o.kakan) { c[k]--; const s = shanten(c, op); c[k]++; if (s <= now && !(level === 'hard' && v.ting.some((t, i) => t && i !== v.you) && s > 0)) return { ...a, a: 'kakan', k }; }
   for (const k of o.ankan) { c[k] -= 4; const s = shanten(c, op + 1); c[k] += 4; if (s <= now) return { ...a, a: 'ankan', k }; }
   const d = chooseDiscard(v, level), r = { ...a, a: 'discard', k: d.k };
-  // 規則：要報聽才能胡 → 聽得到就挑剩最多張的打法報聽
-  if (o.ting.length) {
-    const vis = seen(v); let best = null;
-    for (const k of o.ting) { c[k]--; const n = waits(c, op).reduce((s, x) => s + Math.max(0, 4 - vis[x]), 0); c[k]++; if (n > 0 && (!best || n > best.n || (n === best.n && k === d.k))) best = { k, n }; }
-    if (best) return { ...a, a: 'discard', k: best.k, ting: true };
+  if (level !== 'easy' && o.ting.includes(d.k) && v.left > v.n * 4) {
+    c[d.k]--; const w = waits(c, op), vis = seen(v), n = w.reduce((s, k) => s + Math.max(0, 4 - vis[k]), 0); c[d.k]++;
+    if (n >= (level === 'hard' ? 5 : 4)) r.ting = true;
   }
   return r;
 }

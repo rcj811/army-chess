@@ -70,13 +70,6 @@ function play(cfg, lv, check) {
 ok('四人整場模擬（一將）', () => { for (let i = 0; i < 2; i++) { const { st, stat } = play({ n: 4, rounds: 2 }, ['normal', 'hard', 'easy', 'normal'], true); console.log('   ', JSON.stringify(stat), st.score.join(' ')); } });
 ok('兩人整場模擬', () => { for (let i = 0; i < 6; i++) { const { st, stat } = play({ n: 2, rounds: 4, multi: false }, ['hard', 'normal'], true); console.log('   ', JSON.stringify(stat), st.score.join(' ')); } });
 ok('舊的動作（步數不符）會被拒絕', () => { const st = newMatch({ n: 4 }, [1, 2, 3, 4].map(() => ({}))); assert(!act(st, st.turn, { a: 'discard', k: st.hands[st.turn][0], step: st.step - 1 })); assert(!act(st, (st.turn + 1) % 4, { a: 'discard', k: 0, step: st.step })); });
-ok('沒報聽不能胡，報聽才能胡；開局天胡例外', () => {
-  const st = newMatch({ n: 2, base: 100, tai: 20, rounds: 1 }, [{ uid: 'a', name: 'a', z: 'rat' }, { uid: 'b', name: 'b', z: 'ox' }]);
-  st.hands[0] = [0, 1, 2, 3, 4, 5, 9, 10, 11, 18, 19, 20, 14, 15, 27, 27]; st.melds = [[], []]; st.turn = 0; st.phase = 'play'; st.drawn = 16; st.called = true; st.acted = [3, 3]; st.ting = [0, 0];
-  let v = viewFor(st, 0); assert(!v.opt.zimo && v.opt.noTing, '沒報聽卻可以自摸');
-  st.ting = [1, 0]; v = viewFor(st, 0); assert(v.opt.zimo, '報聽了卻不能自摸');
-  st.ting = [0, 0]; st.called = false; st.acted = [0, 0]; v = viewFor(st, 0); assert(v.opt.zimo, '天胡應該可以');
-});
 if (process.argv[2] === 'sim') { const t = [0, 0, 0, 0], N = +process.argv[3] || 10, lv = (process.argv[4] || 'hard,normal,easy,normal').split(','); const a = { hands: 0, flow: 0, self: 0, wins: 0, tai: 0, multi: 0, ting: 0 }; for (let i = 0; i < N; i++) { const { st, stat } = play({ n: lv.length, rounds: 1 }, lv); st.score.forEach((v, j) => { t[j] += v; }); for (const k in a) a[k] += stat[k]; } console.log(lv.join(' '), t.join(' '), JSON.stringify(a)); }
 console.log(`麻將規則測試通過（${n} 項）`);
 // 託管：自己按的只有再按一次才關；連續超時的代打，一出手就恢復

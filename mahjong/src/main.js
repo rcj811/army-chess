@@ -221,11 +221,11 @@ function waitBox() {
   const sum = ws => ws.reduce((t, k) => t + (inSet(v.n, k) ? rest(k) : 0), 0);
   if (live && canPlay() && !managed() && !v.ting[m] && v.opt.ting.length && !v.opt.zimo) {
     const all = [...h, ...(v.drawn != null ? [v.drawn] : [])], rows = v.opt.ting.map(k => { const l = all.slice(); l.splice(l.indexOf(k), 1); const ws = waitsOf(l, op); return { k, ws, n: sum(ws) }; }).sort((x, y) => y.n - x.n);
-    el.className = 'list'; el.innerHTML = '<div class="hd">可以聽牌了<small style="color:#ffd36b">一定要按「報聽」才能胡牌！報聽後只能打剛摸的牌</small></div>' + rows.map(x => `<div class="rw" data-k="${x.k}">打 ${tile(x.k)}<span>聽</span><span class="ws">${waitHTML(x.ws)}</span><small>剩 ${x.n} 張</small><button type="button" data-k="${x.k}">報聽</button></div>`).join('');
+    el.className = 'list'; el.innerHTML = '<div class="hd">可以聽牌了<small>直接打牌＝默聽；按報聽多 1 台，但不能再換牌</small></div>' + rows.map(x => `<div class="rw" data-k="${x.k}">打 ${tile(x.k)}<span>聽</span><span class="ws">${waitHTML(x.ws)}</span><small>剩 ${x.n} 張</small><button type="button" data-k="${x.k}">報聽</button></div>`).join('');
     el.querySelectorAll('button').forEach(b => { b.onclick = () => { if (!canPlay()) return; const k = +b.dataset.k, l = myTiles(), t = l.find(q => q.k === k && q.drawn) || l.find(q => q.k === k); tingMode = true; if (t) discard(t); tingMode = false; }; }); return;
   }
   const ws = live && h.length + op * 3 === 16 && !(canPlay() && !v.ting[m]) ? waitsOf(h, op) : [];
-  el.innerHTML = ws.length ? `${v.ting[m] ? '已報聽' : '聽牌<small style="color:#ff9c7a;display:inline">（沒報聽，不能胡）</small>'} <span class="ws">${waitHTML(ws)}</span><small>剩 ${sum(ws)} 張</small>${v.pass && v.phase !== 'end' ? '<small style="color:#ffb08a">過水中：自己再摸一張牌後，才能胡別人的牌</small>' : ''}` : '';
+  el.innerHTML = ws.length ? `${v.ting[m] ? '已報聽' : '聽牌'} <span class="ws">${waitHTML(ws)}</span><small>剩 ${sum(ws)} 張</small>${v.pass && v.phase !== 'end' ? '<small style="color:#ffb08a">過水中：自己再摸一張牌後，才能胡別人的牌</small>' : ''}` : '';
 }
 function discard(t) {
   if (!canPlay()) return; const v = view, m = v.you, o = v.opt;
@@ -259,14 +259,7 @@ function passByHand() {
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- 吃碰槓胡按鈕 ----------
-// 提醒：沒報聽，能胡的牌也不能胡
-let noTingKey = '';
-function noTingTip(v) {
-  if (!v || v.phase === 'end' || v.phase === 'over' || v.ting[v.you] || managed()) return; const m = v.you, h = v.hands[m]; if (!Array.isArray(h)) return;
-  let k = null; if (v.turn === m && v.opt && v.opt.noTing) k = v.drawn; else if (v.lastDiscard && v.lastDiscard.s !== m && h.length + v.melds[m].length * 3 === 16 && waitsOf(h, v.melds[m].length).includes(v.lastDiscard.k)) k = v.lastDiscard.k;
-  if (k == null) return; const key = v.turn === m && v.opt && v.opt.noTing ? v.gid + 'z' + v.step : v.gid + 'd' + v.lastDiscard.s + ':' + v.river[v.lastDiscard.s].length; if (noTingKey === key) return; noTingKey = key; toast(`${NAMES[k]} 可以胡，但你沒按「報聽」不能胡！下次聽牌記得按報聽`);
-}
-function acts() { if (view) noTingTip(view);
+function acts() {
   const el = $('acts'), v = view, o = managed() || peek ? null : v.opt; let h = ''; chiUse = null; const b = (c, t, d) => `<button type="button" class="act a-${c} ${t.length > 1 ? 'two' : ''}" data-a='${JSON.stringify(d)}' aria-label="${t}"><span>${t}</span></button>`;
   if (o && v.phase === 'claim' && !predicted && sent !== v.gid + v.step) {
     if (skip && !o.hu) { send({ a: 'pass', step: v.step }); el.innerHTML = ''; return; }
@@ -355,7 +348,7 @@ function settings() {
   $('dlg').querySelectorAll('[data-c]').forEach(i => { i.onchange = () => { if (['one', 'big', 'peek'].includes(i.dataset.c)) pref[i.dataset.c] = i.checked; else { pref.snd[i.dataset.c] = i.checked; Object.assign(A.set, pref.snd); A.applyMusic(); } save(); }; }); bindSets($('dlg')); bindSeg($('dlg'), (k, v) => { pref.cloth = v; save(); skin(); });
 }
 function rules() {
-  dlg(`<h2>規則與台數表</h2><p><b>胡牌：</b>手上 16 張，湊成 5 組（順子或刻子）加 1 對將就胡。摸到花牌自動亮出來補一張。</p><p><b>聽牌：</b>可以聽的時候，左下會列出打哪張、聽哪幾張、各剩幾張。一定要按「報聽」才能胡牌（開局第一輪的天胡、地胡、人胡除外）；報聽多 1 台，之後只能打剛摸的牌。</p><p><b>吃碰槓：</b>只能吃上家的牌，碰、槓、胡不限。胡 &gt; 碰槓 &gt; 吃。要吃就點牌組，不要就按「過」或直接打手牌；能胡的時候要按「過」才會放掉。放過可以胡的牌，要等自己下次摸牌後才能再胡別人（過水）。</p><p><b>莊家：</b>莊家胡牌或流局就連莊；每連一次，跟莊家之間的輸贏多 2 台。</p><p><b>算分：</b>底＋台數×每台。放槍一家付，自摸每家都付。</p><p><b>四人：</b>144 張全用，剩 16 張不摸，摸完流局。</p><p><b>兩人：</b>只用萬子、字牌、花牌共 72 張，雙方互為上下家、都能吃；莊家坐東、對家坐西，剩 8 張流局。</p><table class="tai">${TABLE.map(([n, t, d]) => `<tr><td>${n}</td><td>${t} 台</td><td>${d}</td></tr>`).join('')}</table><p><b>操作：</b>電腦用滑鼠點牌就打出去；手機點一下抬起、再點一下（或往上滑）打出去。</p>${CL}`, true);
+  dlg(`<h2>規則與台數表</h2><p><b>胡牌：</b>手上 16 張，湊成 5 組（順子或刻子）加 1 對將就胡。摸到花牌自動亮出來補一張。</p><p><b>聽牌：</b>可以聽的時候，左下會列出打哪張、聽哪幾張、各剩幾張。直接打牌是默聽；按「報聽」多 1 台，之後只能打剛摸的牌。</p><p><b>吃碰槓：</b>只能吃上家的牌，碰、槓、胡不限。胡 &gt; 碰槓 &gt; 吃。要吃就點牌組，不要就按「過」或直接打手牌；能胡的時候要按「過」才會放掉。放過可以胡的牌，要等自己下次摸牌後才能再胡別人（過水）。</p><p><b>莊家：</b>莊家胡牌或流局就連莊；每連一次，跟莊家之間的輸贏多 2 台。</p><p><b>算分：</b>底＋台數×每台。放槍一家付，自摸每家都付。</p><p><b>四人：</b>144 張全用，剩 16 張不摸，摸完流局。</p><p><b>兩人：</b>只用萬子、字牌、花牌共 72 張，雙方互為上下家、都能吃；莊家坐東、對家坐西，剩 8 張流局。</p><table class="tai">${TABLE.map(([n, t, d]) => `<tr><td>${n}</td><td>${t} 台</td><td>${d}</td></tr>`).join('')}</table><p><b>操作：</b>電腦用滑鼠點牌就打出去；手機點一下抬起、再點一下（或往上滑）打出去。</p>${CL}`, true);
 }
 function credits() { dlg(`<h2>素材來源</h2><div class="credit"><p><b>牌面：</b>FluffyStuff/riichi-mahjong-tiles（CC0）、lietxia/mahjong_graphic 與 zddd312/mahjong-tiles（M+ 字型授權，含 I.Mahjong 字型），配色與刻痕另外處理。</p><p><b>玩法參考：</b>datamllab/rlcard、EndlessCheng/mahjong-helper、yuanfengyun/q_algorithm、Equim-chan/Mortal、lonng/nanoserver 的做法與架構；規則、算台、電腦、連線程式都是自行撰寫。</p><p><b>語音：</b>Kokoro-82M 語音模型（Apache 2.0）合成，經 k2-fsa/sherpa-onnx 產生，再調整音高。</p><p><b>音效：</b>牌聲 Kenney Casino Audio（CC0）；狗 felix.blume、雞 cocoricosound、牛 felix.blume、豬 tompallant（Freesound，CC0，取自 ESC-50）；其他叫聲與五行音效為程式合成。</p><p><b>字型：</b>Yuji Boku（SIL OFL 1.1）。生肖角色、牌桌、胡牌特效、過年與緊張兩首配樂為原創。</p></div>${CL}`); }
 function gameMenu() {
