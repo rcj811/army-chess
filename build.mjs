@@ -255,7 +255,23 @@ execSync('node scripts/compress-images.mjs dist-portal', { stdio: 'inherit' }); 
 // 部署流程會先把大富翁抓下來建置好放在 ext/taiwan-monopoly/dist；本機沒有的話就略過
 {
   const md = process.env.MONOPOLY_DIST || 'ext/taiwan-monopoly/dist';
-  if (existsSync(md + '/index.html')) { cpSync(md, 'dist-portal/monopoly', { recursive: true }); console.log('大富翁', readFileSync(md + '/version.txt', 'utf8').trim()); }
+  if (existsSync(md + '/index.html')) {
+    cpSync(md, 'dist-portal/monopoly', { recursive: true }); const mver = readFileSync(md + '/version.txt', 'utf8').trim(); console.log('大富翁', mver);
+    // 桌遊俱樂部裡的大富翁改用共用 three.js：有原始碼就重新打包 /monopoly/ 的主程式（大富翁自己的網站不變）
+    const msrc = md.replace(/dist\/?$/, '') + '/src/main.js';
+    if (existsSync(msrc)) {
+      const oldApp = readdirSync('dist-portal/monopoly').find(f => /^app-[A-Z0-9]+\.js$/.test(f));
+      rmSync('dist-portal/monopoly/chunks', { recursive: true, force: true }); if (oldApp) rmSync('dist-portal/monopoly/' + oldApp);
+      const mr = await portalBuild({
+        define: { __VERSION__: JSON.stringify(mver) },
+        entryPoints: { app: msrc }, bundle: true, splitting: true, format: 'esm', outdir: 'dist-portal/monopoly',
+        minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
+      });
+      const mApp = Object.keys(mr.metafile.outputs).find(f => /monopoly\/app-[A-Z0-9]+\.js$/.test(f)).replace('dist-portal/monopoly/', '');
+      writeFileSync('dist-portal/monopoly/index.html', readFileSync('dist-portal/monopoly/index.html', 'utf8').replace(oldApp, mApp));
+      console.log('大富翁（俱樂部版，共用 three.js）', mApp);
+    }
+  }
   else if (process.env.CI) throw new Error('找不到大富翁的建置結果：' + md);
   else console.log('（本機沒有大富翁建置結果，略過 /monopoly/）');
 }
