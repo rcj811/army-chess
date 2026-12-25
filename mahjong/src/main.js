@@ -136,8 +136,8 @@ function playEvents(evs, fresh) {
   const v0 = view, me = v0.seats[v0.you];
   if (me && !me.auto) {
     const o = v0.opt || {};
-    if (v0.phase === 'play' && v0.turn === v0.you && !v0.ting[v0.you]) setTimeout(() => { if (view && view.gid + view.step === v0.gid + v0.step) yourTurn({ title: o.zimo ? '可以自摸！' : '該你打牌！', sub: o.zimo ? '要胡就按「自摸」' : '選一張牌打出去', color: o.zimo ? '#c0392b' : '#1f8a55', key: 'mj:' + v0.gid + ':' + v0.step }); }, t + 150);
-    else if (v0.phase === 'claim' && (o.hu || o.pon || o.chi || o.kan)) yourTurn({ title: o.hu ? '可以胡！' : '要不要？', sub: o.hu ? '要胡就按「胡」，不要就按「過」' : `可以${[o.chi && '吃', o.pon && '碰', o.kan && '槓'].filter(Boolean).join('、')}，不要就按「過」`, color: o.hu ? '#c0392b' : '#d9480f', key: 'mjc:' + v0.gid + ':' + v0.step });
+    if (v0.phase === 'play' && v0.turn === v0.you && !v0.ting[v0.you]) setTimeout(() => { if (view && view.gid + view.step === v0.gid + v0.step) yourTurn({ root: stage, title: o.zimo ? '可以自摸！' : '該你打牌！', sub: o.zimo ? '要胡就按「自摸」' : '選一張牌打出去', color: o.zimo ? '#c0392b' : '#1f8a55', key: 'mj:' + v0.gid + ':' + v0.step }); }, t + 150);
+    else if (v0.phase === 'claim' && (o.hu || o.pon || o.chi || o.kan)) yourTurn({ root: stage, title: o.hu ? '可以胡！' : '要不要？', sub: o.hu ? '要胡就按「胡」，不要就按「過」' : `可以${[o.chi && '吃', o.pon && '碰', o.kan && '槓'].filter(Boolean).join('、')}，不要就按「過」`, color: o.hu ? '#c0392b' : '#d9480f', key: 'mjc:' + v0.gid + ':' + v0.step });
   }
 }
 

@@ -2,6 +2,7 @@
 // 提醒是「透明可點穿」的，不會擋到點牌、拖棋子
 // 用法：yourTurn({ title: '該你了！', sub: '點一顆棋子', color: '#b3241c', key: 局號 + 步數 })
 //   key：同一個 key 只提醒一次（畫面重畫很多次也不會一直跳）
+//   root：要放進哪個容器（預設 body）
 let cssDone = false, lastKey = null, hideT = 0;
 const CSS = `
 .ytx { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none; }
@@ -20,12 +21,14 @@ const CSS = `
 @keyframes ytxSub { to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ytx.show .ytx-seal { animation: none; opacity: 1; transform: rotate(-5deg); } .ytx.show .ytx-sub { animation: none; opacity: 1; transform: none; } }
 `;
-export function yourTurn({ title = '該你了！', sub = '', color = '', key = null, ms = 1900, vibrate = true } = {}) {
+export function yourTurn({ title = '該你了！', sub = '', color = '', key = null, ms = 1900, vibrate = true, root = null } = {}) {
   if (typeof document === 'undefined') return false;
   if (key != null) { if (key === lastKey) return false; lastKey = key; }
   if (!cssDone) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssDone = true; }
   let el = document.getElementById('ytx');
   if (!el) { el = document.createElement('div'); el.id = 'ytx'; el.className = 'ytx'; el.setAttribute('aria-live', 'assertive'); el.innerHTML = '<div class="ytx-seal"></div><div class="ytx-sub"></div>'; document.body.appendChild(el); }
+  // root：放進遊戲自己的畫面容器（例如手機直拿時整個畫面轉成橫的，提醒才會跟著轉）
+  const host = root || document.body; if (el.parentNode !== host) host.appendChild(el);
   el.querySelector('.ytx-seal').textContent = title;
   el.querySelector('.ytx-sub').textContent = sub;
   if (color) el.style.setProperty('--ytc', color); else el.style.removeProperty('--ytc');
