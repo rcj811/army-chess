@@ -2,16 +2,18 @@
 // 模型：Quaternius Toon Shooter / Tank / Platformer、Kenney Platformer Kit（皆為 CC0 公有領域）
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { NAMES } from './rules.js';
 import { COLOR_HEX, FONT, canvas, tex } from './geom.js';
 import { mergeByParent } from './merge.js';
 
 const FILES = { soldier: 'soldier.glb', engineer: 'engineer.glb', bomb: 'bomb.glb', crate: 'crate.glb', tankA: 'tank-a.glb', tankB: 'tank-b.glb', plane: 'plane.glb' };
+const MV = typeof __MODELS_V__ === 'string' ? '?v=' + __MODELS_V__ : '';   // 模型版本碼，讓瀏覽器長期快取
 export async function loadModels(base = 'models/', onProgress) {
-  const loader = new GLTFLoader(); const out = {}; let done = 0;
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); const out = {}; let done = 0;
   await Promise.all(Object.entries(FILES).map(async ([k, f]) => {
-    try { const g = await loader.loadAsync(base + f); out[k] = k === 'soldier' || k === 'engineer' ? g : g.scene; }
+    try { const g = await loader.loadAsync(base + f + MV); out[k] = k === 'soldier' || k === 'engineer' ? g : g.scene; }
     catch (e) { console.warn('模型載入失敗', f, e); }
     done++; if (onProgress) onProgress(done / Object.keys(FILES).length);
   }));

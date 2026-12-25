@@ -13,7 +13,8 @@ cfg.hosting = [
       { source: '.well-known/assetlinks.json', headers: [{ key: 'Content-Type', value: 'application/json' }] },
       { source: '{club-share,club-track}.js', headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }] },   // 大富翁（別的網站）玩完要載入分享卡
       { source: 'img/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }, { key: 'Access-Control-Allow-Origin', value: '*' }] },   // 陸軍棋（別的網站）做 IG 戰績圖要讀封面
-      { source: 'watermelon/models/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
+      { source: 'vendor/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },   // 共用 three.js（檔名帶雜湊）
+      { source: '@(watermelon|army)/models/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },   // 網址帶 ?v= 版本碼
       { source: 'watermelon/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'watermelon/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'xiangqi/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
@@ -28,7 +29,8 @@ cfg.hosting = [
       { source: 'bingo/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'bingo/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'bingo/@(img|fonts)/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=3600' }] },
-      { source: 'mahjong/@(tiles|fonts)/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
+      { source: 'mahjong/tiles/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },   // 牌面網址帶 ?v=
+      { source: 'mahjong/fonts/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
       { source: 'wild/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'wild/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'wild/@(img|fonts|voice)/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },

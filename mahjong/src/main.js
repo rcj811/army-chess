@@ -38,7 +38,7 @@ try { const c = JSON.parse(localStorage.getItem('club_nick') || 'null'); if (c) 
 if (!nick) nick = '玩家' + Math.floor(100 + Math.random() * 900);
 store.set('nick', nick);
 
-const pref = { z: ZODIAC[Math.floor(Math.random() * 12)].k, tiles: 'classic', cloth: 'green', solo: { n: 4, rounds: 1, level: 'normal' }, room: { ...DEFAULT_CFG }, snd: { sfx: true, voice: true, names: true, music: true }, one: false, big: true, peek: true, ...store.get('pref', {}) };
+const pref = { z: ZODIAC[Math.floor(Math.random() * 12)].k, tiles: 'classic', cloth: 'green', solo: { n: 4, rounds: 1, level: 'normal' }, room: { ...DEFAULT_CFG }, snd: { sfx: true, voice: true, names: true, music: true }, one: false, big: true, peek: true, ...store.get('pref', {}) }; if (!TILES[pref.tiles]) pref.tiles = 'classic';
 const save = () => store.set('pref', pref); Object.assign(A.set, pref.snd); save();
 
 // ---------- 場景 ----------
@@ -324,16 +324,15 @@ const picker = () => `<div class="zs">${ZODIAC.map(x => `<button type="button" d
 function who() { const x = Z[pref.z], e = EL[x.el]; $('who').style.cssText = `--e:${e.c};--e2:${e.c2}`; $('who').innerHTML = `<div class="el">${e.n}</div><div><b>${x.n}・${x.nick}</b><small>屬${e.n}｜${x.tag}</small></div><div class="hear">${[['pon', '碰'], ['kan', '槓'], ['hu', '胡']].map(([k, t]) => `<button type="button" data-h="${k}">🔊 ${t}</button>`).join('')}</div>`; $('who').querySelectorAll('[data-h]').forEach(b => { b.onclick = async () => { await A.init(); demo(b.dataset.h); }; }); }
 function demo(k) { const x = Z[pref.z]; A.say(x.k, k); A.play((k === 'hu' || k === 'kan' ? 'E_' : 'e_') + x.el, { vol: 0.8, delay: 0.1 }); A.play(x.k, { delay: k === 'hu' ? 1.4 : 0.8, vol: 0.7 }); }
 function bindPick(el) { who(); el.querySelectorAll('[data-z]').forEach(b => { b.onclick = async () => { pref.z = b.dataset.z; save(); el.querySelectorAll('[data-z]').forEach(x => x.classList.toggle('on', x === b)); who(); if (room) room.setMe({ z: pref.z }); await A.init(); A.say(pref.z, 'hi'); A.play(pref.z, { delay: 1.8, vol: 0.6 }); }; }); }
-function setsHTML() { return `<div class="sets">${Object.entries(TILES).map(([k, t]) => `<button type="button" data-t="${k}" class="${k === pref.tiles ? 'on' : ''}" style="--atlas:url('${tileUrl(k)}');--back:${t.back}"><div class="pv">${[0, 9, 18, 31].map(q => tile(q)).join('')}</div>${t.n}</button>`).join('')}</div>`; }
-function bindSets(el) { el.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { pref.tiles = b.dataset.t; save(); skin(); el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); }; }); }
+function bindSets() {}
 function home() {
   const m = $('menu'), s = store.get('solo', null), old = s && s.phase !== 'over', last = store.get('last', null); m.hidden = false; tb.hideHand = true;
   m.innerHTML = `<div class="home"><header><h1>台灣麻將</h1><p>十六張・第一人稱 3D 牌桌<br>選一個生肖上桌，喊聲、特效都跟著牠的屬性</p><a class="back" href="../">回桌遊俱樂部</a></header>
   <div class="cols"><section class="box"><h3>選你的生肖</h3>${picker()}</section>
   <section class="go"><button class="btn" id="gOn" type="button">開房／加入房間<small>2 人或 4 人，空位電腦補</small></button>${last ? `<button class="btn alt" id="gBack" type="button">回到房間 ${esc(last.code)}</button>` : ''}
   <div class="box"><h3>自己練習（對電腦）</h3><div class="row"><label>人數</label>${seg('n', [[4, '4 人'], [2, '2 人']], pref.solo.n)}</div><div class="row"><label>長度</label>${seg('rounds', R, pref.solo.rounds)}</div><div class="row"><label>電腦</label>${seg('level', LV, pref.solo.level)}</div><div class="bts" style="margin-top:12px"><button class="btn" id="gSolo" type="button">開始打牌</button>${old ? '<button class="btn alt" id="gCont" type="button">繼續上次</button>' : ''}</div></div></section></div>
-  <div class="cols"><section class="box"><h3>選麻將牌</h3>${setsHTML()}</section><section class="box"><h3>桌布</h3>${seg('cloth', Object.entries(CLOTH).map(([k, c]) => [k, c[2]]), pref.cloth)}<div class="bts" style="justify-content:flex-start;margin-top:14px"><button class="mini" id="gRule" type="button">規則與台數表</button><button class="mini" id="gSet" type="button">聲音與操作設定</button><button class="mini" id="gCred" type="button">素材來源</button></div></section></div><div class="ver">${esc(VERSION)}　分數只是遊戲積分，沒有金錢價值</div></div>`;
-  bindPick(m); bindSets(m); bindSeg(m, (k, v) => { if (k === 'cloth') { pref.cloth = v; skin(); } else pref.solo[k] = v; save(); });
+  <div class="cols"><section class="box"><h3>桌布</h3>${seg('cloth', Object.entries(CLOTH).map(([k, c]) => [k, c[2]]), pref.cloth)}<div class="bts" style="justify-content:flex-start;margin-top:14px"><button class="mini" id="gRule" type="button">規則與台數表</button><button class="mini" id="gSet" type="button">聲音與操作設定</button><button class="mini" id="gCred" type="button">素材來源</button></div></section></div><div class="ver">${esc(VERSION)}　分數只是遊戲積分，沒有金錢價值</div></div>`;
+  bindPick(m); bindSeg(m, (k, v) => { if (k === 'cloth') { pref.cloth = v; skin(); } else pref.solo[k] = v; save(); });
   $('gSolo').onclick = () => solo(pref.solo); if ($('gCont')) $('gCont').onclick = () => solo(null); $('gOn').onclick = () => online(); if ($('gBack')) $('gBack').onclick = () => doJoin(last.code, last.pw);
   $('gRule').onclick = rules; $('gSet').onclick = settings; $('gCred').onclick = credits;
 }
@@ -344,7 +343,7 @@ let screenNow = '';
 const CL = '<div class="bts"><button class="btn" data-close type="button">好</button></div>';
 function settings() {
   const c = (k, t) => `<label class="chk"><input type="checkbox" data-c="${k}" ${['one', 'big', 'peek'].includes(k) ? (pref[k] ? 'checked' : '') : pref.snd[k] ? 'checked' : ''}>${t}</label>`;
-  dlg(`<h2>設定</h2>${c('voice', '生肖語音（喊吃碰槓胡）')}${c('names', '打牌時報牌名')}${c('sfx', '牌聲與五行音效')}${c('music', '背景音樂（聽牌時會變緊張）')}${c('big', '胡牌大特效（天災＋大字，點畫面可跳過）')}${c('peek', '咪牌（聽牌後摸牌慢慢開）')}${c('one', '手機點一下就出牌（不用點兩下）')}<span class="fl">麻將牌</span>${setsHTML()}<span class="fl">桌布</span>${seg('cloth', Object.entries(CLOTH).map(([k, v]) => [k, v[2]]), pref.cloth)}${CL}`, true);
+  dlg(`<h2>設定</h2>${c('voice', '生肖語音（喊吃碰槓胡）')}${c('names', '打牌時報牌名')}${c('big', '胡牌大特效（大字動畫，點畫面可跳過）')}${c('peek', '咪牌（聽牌後摸牌慢慢開）')}${c('one', '手機點一下就出牌（不用點兩下）')}<span class="fl">桌布</span>${seg('cloth', Object.entries(CLOTH).map(([k, v]) => [k, v[2]]), pref.cloth)}${CL}`, true);
   $('dlg').querySelectorAll('[data-c]').forEach(i => { i.onchange = () => { if (['one', 'big', 'peek'].includes(i.dataset.c)) pref[i.dataset.c] = i.checked; else { pref.snd[i.dataset.c] = i.checked; Object.assign(A.set, pref.snd); A.applyMusic(); } save(); }; }); bindSets($('dlg')); bindSeg($('dlg'), (k, v) => { pref.cloth = v; save(); skin(); });
 }
 function rules() {

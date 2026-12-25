@@ -1,6 +1,8 @@
 // 西瓜棋周圍的農田：田地、作物、柵欄、樹、Q 版農夫、拖拉機、稻草人、白雲
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+const MV = typeof __MODELS_V__ === 'string' ? '?v=' + __MODELS_V__ : '';   // 模型版本碼，讓瀏覽器長期快取
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const NATURE = ['crop_melon', 'crops_dirtDoubleRow', 'crops_cornStageD', 'crops_wheatStageB', 'crops_leafsStageB', 'fence_simple', 'tree_oak', 'tree_default', 'tree_fat', 'flower_redA', 'flower_yellowA', 'plant_bush', 'grass_large'];
@@ -24,7 +26,7 @@ function litify(obj) {
 }
 
 export async function loadFarmModels(base, onProgress) {
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const list = [
     ...NATURE.map(n => ['n:' + n, `${base}nature/${n}.glb`]),
     ...CHARS.map(n => ['c:' + n, `${base}chars/character-${n}.glb`]),
@@ -33,7 +35,7 @@ export async function loadFarmModels(base, onProgress) {
   let done = 0;
   const out = {};
   await Promise.all(list.map(async ([k, url]) => {
-    try { out[k] = await loader.loadAsync(url); } catch (e) { console.warn('模型讀取失敗', url, e); }
+    try { out[k] = await loader.loadAsync(url + MV); } catch (e) { console.warn('模型讀取失敗', url, e); }
     done++; if (onProgress) onProgress(done / list.length);
   }));
   return out;

@@ -6,14 +6,9 @@ import { Character, EL, Z } from './zodiac.js';
 import { Aura } from './aura.js';
 
 export const TILES = {
-  classic: { n: '經典象牙', face: '#fcfaf3', back: '#1f8a55', desc: '紅綠藍鮮明，最好認' },
-  ink: { n: '古典米黃', face: '#f8f0de', back: '#c07a2c', desc: '竹背骨牌，老牌風味' },
-  black: { n: '黑曜金', face: '#1e1e22', back: '#c9a23a', desc: '黑底白金，低調奢華', edge: '#2a2a30' },
-  jade: { n: '翡翠描金', face: '#0d5c44', back: '#e9d9a0', desc: '翠玉刻金字', edge: '#0f6b4f' },
-  blue: { n: '青花瓷', face: '#f6faff', back: '#1d49b0', desc: '白瓷青花，清雅' },
-  sakura: { n: '櫻花粉', face: '#fff0f4', back: '#f06a9b', desc: '粉嫩可愛' },
+  classic: { n: '經典象牙', face: '#fcfaf3', back: '#1f8a55', desc: '紅綠藍鮮明，最好認' },   // 只留傳統這一套（省流量）
 };
-export const tileUrl = k => `tiles/${k}.webp?v=3`; // 牌面圖有改就把數字加一，瀏覽器才會抓新的
+export const tileUrl = k => `tiles/${k}.webp?v=3`;
 export const CLOTH = { green: ['#17694a', '#0d4a35', '翠綠'], blue: ['#1f4a86', '#12305e', '寶藍'], red: ['#8a2430', '#5e1520', '棗紅'], purple: ['#4b2e7a', '#2f1b52', '紫檀'] };
 const RS = 1.5, RS2 = 1.64, CZ = 3.15; // 打出的牌放大倍率（四人、兩人）；中央區的半寬
 export const HP = 1.085; // 手牌一張佔的寬度：比牌寬多一點，留縫才不會點錯
