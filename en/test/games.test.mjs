@@ -113,4 +113,8 @@ const bots = (n, level = 'normal') => Array.from({ length: n }, (_, i) => ({ ai:
 { // 斷線 20 秒內不代打，超過才代打，回來立刻交還
   const c = rig(F, { level: 'easy', timer: 0 }, ppl(2)), st = () => c.h.st; if (st().turn === 0) c.h.action(0, { a: 'drop', c: 3, step: st().step }); const n = st().moves.length; c.off.add('u1'); c.go(19000); assert.equal(st().moves.length, n, '20 秒內要等他'); c.go(4000); assert.equal(st().moves.length, n + 1, '太久才由電腦代打'); c.off.delete('u1'); c.go(400); c.h.action(0, { a: 'drop', c: 2, step: st().step }); const k = st().moves.length; if (st().phase === 'play') { c.go(5000); assert.equal(st().moves.length, k, '回來後要把位子還給他'); } c.end();
 }
+{ // 橋牌：開打後才進來的朋友，沒選邊就當落單那個人的搭檔；選了邊就坐那一邊
+  const bot = { ai: true, name: 'x' }, me = z => ({ uid: 'u9', name: 'Benny', z }), at = (seats, z) => { const st = { seats: seats.map(x => (x ? { uid: 'u' + x, name: 'P' + x } : { ...bot })) }; return BR.join(st, me(z)) ? st.seats.findIndex(s => s.uid === 'u9') : -1; };
+  assert.equal(at([1, 0, 0, 0], ''), 2); assert.equal(at([0, 1, 0, 0], ''), 3); assert.equal(at([1, 0, 2, 0], ''), 1); assert.equal(at([1, 2, 0, 3], ''), 2); assert.equal(at([1, 0, 0, 0], 'B'), 1); assert.equal(at([1, 0, 0, 0], 'A'), 2); assert.equal(at([1, 0, 2, 0], 'A'), 1); assert.equal(at([1, 2, 3, 4], ''), -1);
+}
 console.log('七款新遊戲規則測試通過'); process.exit(0);

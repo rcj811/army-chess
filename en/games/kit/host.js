@@ -58,7 +58,9 @@ export function makeRoom(G) {
     roster() { return super.roster().filter(m => !this.kicked.includes(m.uid)); }
     async kick(uid) { if (!this.isHost) return; await this.setCfg({ ...this.meta.cfg, kicked: [...this.kicked, uid] }); if (this.host) this.host.kick(uid); }
     adopt() {
-      const st = this.host && this.host.st; if (!st || !G.join || st.phase === 'over') return; let ch = false;
+      const st = this.host && this.host.st; if (!st) return; let ch = false;
+      for (const s of st.seats) { const m = s.uid && this.members[s.uid]; if (m && m.name && m.name !== s.name) { s.name = m.name; ch = true; } }   // 開局那一瞬間名字還沒更新到，或中途改名：補上
+      if (!G.join || st.phase === 'over') { if (ch) this.host.flush(); return; }
       for (const m of this.roster()) if (m.on && !st.seats.some(s => s.uid === m.uid) && st.seats.filter(s => !s.off && !s.ai).length < G.max && G.join(st, { uid: m.uid, name: m.name, z: m.z })) ch = true;
       if (ch) this.host.flush();
     }

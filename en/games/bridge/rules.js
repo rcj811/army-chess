@@ -42,5 +42,6 @@ export const G = {
     const c = st.c, dm = c ? (c.by + 2) % 4 : -1, open = c && (st.hist.length || st.trick.length), fly = c && pilot(st.seats, c.by) === i && i === dm, see = k => k === i || st.phase === 'show' || st.phase === 'over' || (open && k === dm) || (fly && k === c.by && open);
     return { hands: st.hands.map((h, k) => (see(k) ? (st.phase === 'show' || st.phase === 'over' ? st.full[k] : h) : null)), cnt: st.hands.map(h => h.length), dealer: st.dealer, vul: st.vul, sys: st.sys, A: st.A, c, dm, turn: st.turn, act: st.phase === 'bid' ? st.turn : st.phase === 'play' && !st.done ? who(st, st.turn) : -1, trick: st.trick, w: st.done ? st.w : -1, tricks: st.tricks, last: st.hist.length ? st.hist.at(-1) : null, n: st.n, res: st.res, sheet: st.sheet, tot: st.tot, nx: st.nx, win: st.win };
   },
-  join(st, m) { const k = st.seats.findIndex(x => x.ai); if (k < 0) return false; st.seats[k] = { uid: m.uid, name: m.name, z: m.z }; return true; },
+  // 開打後才進來的朋友：有選邊就坐那一邊，沒選就當落單那個人的搭檔（首頁寫的就是「兩個朋友坐同一隊」）
+  join(st, m) { const side = m.z === 'A' ? 0 : m.z === 'B' ? 1 : -1, pt = k => (side >= 0 ? (k & 1) === side : !st.seats[(k + 2) % 4].ai), F = [0, 1, 2, 3].filter(k => st.seats[k].ai), k = F.find(pt) ?? F[0]; if (k == null) return false; st.seats[k] = { uid: m.uid, name: m.name, z: m.z }; return true; },
 };
