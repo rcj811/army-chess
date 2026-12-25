@@ -207,3 +207,7 @@ input:not(.sw){background:var(--deep);border:2px solid #7d1d25;border-radius:9px
 .small #cl .card{order:0!important}
 @media (orientation:portrait){.small #main[data-many]:not([data-m=shop]){--cw:calc(50vw - 19px)}}
 @media (orientation:landscape){.small #main[data-c="5"]:not([data-m=shop]){--k:5}.small #main[data-many] .card footer b{display:none}}
+
+/* 一批 10 張：電腦 5 欄 × 2 排一次看完 */
+@media (min-width:821px){#shelf{--w:min(clamp(150px,calc(((100dvh - 334px)/2 - 62px)/.68),300px),calc((100vw - 140px)/5))!important;grid-template-columns:repeat(5,var(--w))!important;gap:18px 20px!important}}
+@media (orientation:landscape){.small #shelf{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:14px 10px!important}}

@@ -151,7 +151,7 @@ function paint() {
   const bought = m && m.cards.length, mode = ph === 'buy' ? (bought || !m ? 'ready' : 'shop') : 'play';
   if ($('main').dataset.m !== mode) { $('main').dataset.m = mode; $('main')._h = ''; $('main').innerHTML = mode === 'shop' ? '<div class="shop"><div class="sh"><h2>挑你的賓果卡</h2><p id="aid"></p></div><div id="shelf"></div></div>' : `<div id="cl" class="cards"></div><div class="mid">${isSmall ? '' : '<div id="slot"></div>'}<div id="now"></div><div id="rec"></div></div><div id="cr" class="cards"></div><div id="board"></div>`; place.k = ''; scrollTo(0, 0); needGlobe(); }
   if (mode === 'shop') {
-    const nos = shelf(m); set('aid', m.aid ? `金幣不夠了，攤位老闆補你到 ${G.MAX_CARDS * G.PRICE} 金幣。` : isSmall ? `每張 ${G.PRICE} 金幣，已選 ${sel.length}／${G.MAX_CARDS}` : `一張 ${G.PRICE} 金幣，最多買 ${G.MAX_CARDS} 張，全場每張都不一樣。已選 ${sel.length} 張，按「換一批」可以繼續挑。`);
+    const nos = shelf(m); set('aid', m.aid ? `金幣不夠了，攤位老闆補你到 ${G.MAX_CARDS * G.PRICE} 金幣。` : isSmall ? `每張 ${G.PRICE} 金幣，已選 ${sel.length}／${G.MAX_CARDS}` : `一張 ${G.PRICE} 金幣，最多買 ${G.MAX_CARDS} 張，全場每張都不一樣。已選 ${sel.length} 張，不喜歡就按「換一批」。`);
     set('shelf', nos.map(n => `<button type="button" class="pick" data-a="pick" data-n="${n}" aria-pressed="${sel.includes(n)}">${cardHTML(n)}</button>`).join(''));
     set('foot', `<div class="buy"><button class="btn alt" data-a="more" type="button" ${sel.length >= G.MAX_CARDS ? 'disabled' : ''}>換一批</button><button class="btn" data-a="buy" type="button" ${sel.length && !room.pend ? '' : 'disabled'}>${sel.length ? (isSmall ? `買 ${sel.length} 張` : `買 ${sel.length} 張，${sel.length * G.PRICE} 金幣`) : isSmall ? '先點卡片' : '先點選卡片'}</button></div>`);
   } else {
@@ -170,7 +170,8 @@ function paint() {
   $('win').hidden = !(winOpen && over); if (winOpen && over) set('wi', winHTML(v, m, h));
   if (dlgName === 'menu') menuDlg();
 }
-function shelf(m) { const key = rkey + m.id + page; if (shelf.k !== key) { shelf.k = key; const fresh = []; for (let i = 0; fresh.length < 6 && i < 30; i++) { const n = m.id * 1000 + (page * 6 + i) % 1000; if (!sel.includes(n)) fresh.push(n); } shelf.v = [...sel, ...(sel.length >= G.MAX_CARDS ? [] : fresh)]; } return shelf.v; }
+// 一批 10 張：已選的排前面，其餘補新卡到 10 張
+function shelf(m) { const key = rkey + m.id + page; if (shelf.k !== key) { shelf.k = key; const want = Math.max(0, 10 - sel.length), fresh = []; for (let i = 0; fresh.length < want && i < 40; i++) { const n = m.id * 1000 + (page * 10 + i) % 1000; if (!sel.includes(n)) fresh.push(n); } shelf.v = [...sel, ...fresh]; } return shelf.v; }
 function ctl(v, host) {
   if (!host) return solo ? '' : '<p class="hint">人數和電腦補位由房主設定</p>'; const empty = v.cfg.n - v.seats.length, all = v.seats.length >= 2 && v.seats.every(s => s.ready || (s.off && s.cards.length));
   return `<div class="ctl"><div class="row"><span>幾個人玩</span>${num('room', v.cfg.n, Math.max(G.MIN_N, G.humans(v).length))}</div><label class="row"><span>空位由電腦補</span><input type="checkbox" class="sw" data-a="fill" ${v.fill ? 'checked' : ''}></label><div class="row"><span>搖球速度</span>${seg('rgap', GAP, v.cfg.gap)}</div><div class="row"><span>連幾條賓果</span>${seg('rneed', [[1, '1 條'], [2, '2 條'], [3, '3 條']], G.needOf(v))}</div>${empty > 0 && all && !v.go ? '<button class="btn sm" data-a="go" type="button">不等了，現在開始</button>' : ''}</div>`;
