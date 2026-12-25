@@ -910,7 +910,7 @@
  "{0}／{1} 人，連 {2} 條，{3}": "{0}/{1} players, {2}-line, {3}",
  "第 {0} 場・連 {1} 條{2}": "Round {0} · {1}-line{2}",
  "每張 {0} 金幣，已選 {1}／{2}": "{0} coins each, picked {1}/{2}",
- "一張 {0} 金幣，最多買 {1} 張，全場每張都不一樣。已自動選好 {2} 張，點卡片可以取消，或按「換一批」。": "{0} coins a card, up to {1} cards, every card in the room is different. {2} picked for you; tap a card to drop it, or tap “New batch”.",
+ "一張 {0} 金幣，最多買 {1} 張，全場每張都不一樣。已自動選好 {2} 張。不喜歡哪張就點它，會換成新的一張；按「換一批」整批換掉。": "{0} coins a card, up to {1} cards, every card in the room is different. {2} picked for you. Tap any card to swap it for a new one, or tap “New batch” to replace them all.",
  "買 {0} 張（自動補 {1} 張）": "Buy {0} ({1} auto-picked)",
  "買 {0} 張（自動挑）": "Buy {0} (auto-pick)",
  "買 {0} 張{1}": "Buy {0}{1}",
