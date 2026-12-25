@@ -13,13 +13,13 @@ export class Stage {
     const r = this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: /[?&]shot\b/.test(location.search) });
     r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = exposure; el.append(r.domElement);
     r.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none'; r.domElement.setAttribute('aria-hidden', 'true');
-    const sc = this.sc = new THREE.Scene(), pm = new THREE.PMREMGenerator(r); this.env = pm.fromScene(new RoomEnvironment(), 0.03).texture; sc.environment = this.env; sc.environmentIntensity = env; pm.dispose();
+    const sc = this.sc = new THREE.Scene(), light = () => { const pm = new THREE.PMREMGenerator(r); this.env = sc.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; pm.dispose(); }; light(); sc.environmentIntensity = env;
     this.cam = new THREE.PerspectiveCamera(fov, 1, 0.5, 200);
     const s = this.sun = new THREE.DirectionalLight('#fff0d8', power); s.position.set(...sun); s.castShadow = true; const m = this.lite ? 1536 : 2048; s.shadow.mapSize.set(m, m);
     Object.assign(s.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 50 }); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.03; s.shadow.radius = 4;
     sc.add(s, new THREE.HemisphereLight('#fff6ea', '#5a4a3a', 0.35));
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(el);
-    this.onLost = e => { e.preventDefault(); this.lost = true; }; this.onBack = () => { this.lost = false; this.dirty = true; };
+    this.onLost = e => { e.preventDefault(); this.lost = true; }; this.onBack = () => { this.lost = false; light(); sc.traverse(o => { for (const m of [].concat(o.material || [])) m.needsUpdate = true; }); this.dirty = true; };
     r.domElement.addEventListener('webglcontextlost', this.onLost); r.domElement.addEventListener('webglcontextrestored', this.onBack);
     r.setAnimationLoop(t => this.frame(t));
   }

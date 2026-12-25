@@ -233,6 +233,9 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 封面、首頁圖、珠子圖示：`node scripts/parlor-art.mjs`（需要 Chrome）
 - 吹牛骰子的 3D 呈現方式參考 GitHub crper/dice-game（MIT），程式與素材都是自己寫的
 
+- 測試（先 `npm run build`）：`shared/parlor/test/` 的 `rules` 規則與電腦對打、`screens` 七種螢幕量測、`play` 觸控操作、`net` 斷線重連、`past` 以前踩過的問題
+- 手機直拿、橫拿都能玩，建議直拿；棋盤類的「該你了」放在棋盤外面，不擋下棋
+
 ## 新增遊戲要改的地方
 
 `portal/games.js`（大廳）、`portal/club-track.js` 的 `GAME_NAMES`（後台名稱）、`portal/admin/admin.js` 的 `COLORS` 和 `ORDER`（後台顏色與排序）、`portal/club-share.js` 的 `COVER`（分享圖）、`build.mjs`、`scripts/multisite.mjs`。

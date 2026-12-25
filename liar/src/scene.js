@@ -32,8 +32,8 @@ export class Table {
   }
   place() {
     if (!this.n) return; const s = this.s, tall = s.w < s.h * 1.05, rx = tall ? 5.1 : 8.2, rz = tall ? 6.2 : 5; this.felt.scale.set(rx, rz, 1); this.rim.scale.set(rx, 3, rz);
-    this.seats.forEach((p, i) => { const k = (i - this.me + this.n) % this.n, a = Math.PI / 2 + k * 2 * Math.PI / this.n; p.x = k ? Math.cos(a) * (rx - 1.9) : 0; p.z = k ? Math.sin(a) * (rz - 1.75) : rz - 1.55; if (k && this.n > 4 && !tall) p.x *= 1.04; }); s.finish(); this.lay();
-    s.pts = Array.from({ length: 20 }, (_, i) => new THREE.Vector3(Math.cos(i * Math.PI / 10) * rx * 1.04, i > 10 ? 1.9 * (tall ? 0.6 : 1) : 0, Math.sin(i * Math.PI / 10) * rz * 1.04)); s.pad = [tall ? 4 : 0, 4, 4, 4];
+    this.seats.forEach((p, i) => { const k = (i - this.me + this.n) % this.n, a = Math.PI / 2 + k * 2 * Math.PI / this.n; p.x = k ? Math.cos(a) * (rx - 1.9) : 0; p.z = k ? Math.sin(a) * (rz - 1.75) : rz - 1.55; if (k && this.n > 4 && !tall) p.x *= 1.04; }); s.finish(); this.lay(); if (this.stage === 'show' && this.last) this.count(this.last, 0);
+    s.pts = Array.from({ length: 20 }, (_, i) => new THREE.Vector3(Math.cos(i * Math.PI / 10) * rx * 1.04, i > 10 ? 1.9 * (tall ? 0.6 : 1) : 0, Math.sin(i * Math.PI / 10) * rz * 1.04)); s.pad = [this.s.h < 420 ? 40 : 60, 4, 4, 4]; s.elev = tall ? 54 : 48;
   }
   /** 依目前狀態直接擺好（不含動畫） */
   lay() {
@@ -43,7 +43,7 @@ export class Table {
   }
   die(p, k, y) { const mine = this.seats[this.me] === p, d = p.dice[k], sc = mine ? 1.12 : 0.92; if (mine) d.position.set(p.x + (k - 2) * 1.12, 0.43 * sc + y, p.z); else d.position.set(p.x + SPOT[k][0] * 1.05 + p.jit[k][0], 0.43 * sc + y, p.z + SPOT[k][1] * 1.05 + p.jit[k][1]); d.scale.setScalar(sc); d.quaternion.copy(quat(p.v[k], mine ? p.yaw[k] * 0.12 : p.yaw[k])); }
   update(v, anim) {
-    const s = this.s, was = this.stage; s.finish(); this.stage = v.stage; this.seats.forEach((p, i) => { p.out = !v.dice[i].length; p.v = v.dice[i]; if (v.stage === 'shake') { p.yaw = SPOT.map(() => (Math.random() - 0.5) * 2.2); p.jit = SPOT.map(() => [(Math.random() - 0.5) * 0.14, (Math.random() - 0.5) * 0.14]); } });
+    const s = this.s, was = this.stage; s.finish(); this.stage = v.stage; this.last = v; this.seats.forEach((p, i) => { p.out = !v.dice[i].length; p.v = v.dice[i]; if (v.stage === 'shake') { p.yaw = SPOT.map(() => (Math.random() - 0.5) * 2.2); p.jit = SPOT.map(() => [(Math.random() - 0.5) * 0.14, (Math.random() - 0.5) * 0.14]); } });
     if (!anim) { this.lay(); if (v.stage === 'show') this.count(v, 0); return; }
     if (v.stage === 'shake') { this.lay(); rattle('dice', 1500, 26); this.seats.forEach((p, i) => { if (p.out) return; const a = i * 1.7; s.tween(1700, k => { const e = Math.sin(Math.min(1, k * 1.15) * Math.PI), t = k * 34 + a; p.cup.position.set(p.x + Math.sin(t) * 0.34 * e, Math.abs(Math.sin(t * 0.5)) * 0.3 * e, p.z + Math.cos(t * 0.8) * 0.18 * e); p.cup.rotation.set(Math.cos(t) * 0.12 * e, 0, Math.sin(t) * 0.16 * e); }, { e: ease.lin, done: () => { p.cup.position.set(p.x, 0, p.z); p.cup.rotation.set(0, 0, 0); if (i === this.me) snd('cup'); } }); }); return; }
     if (v.stage === 'bid' && was === 'shake') { this.lay(); const p = this.seats[this.me]; if (p.out) return; p.cup.visible = true; s.tween(620, k => { p.cup.position.set(p.x + 2.6 * k, 3.4 * k, p.z + 1.2 * k); p.cup.rotation.set(-0.8 * k, 0, -0.7 * k); p.cup.scale.setScalar(1 - k * k * 0.999); }, { done: () => { p.cup.visible = false; p.cup.scale.setScalar(1); } }); return; }
