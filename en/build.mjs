@@ -82,6 +82,8 @@ writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<ur
 // 後台（給站長看的，維持中文）：https://plankade.web.app/admin/
 cpSync('portal/admin', `${OUT}/admin`, { recursive: true });
 for (const f of ['auth.js', 'inapp.js', 'club-track.js', 'club-gate.js']) cpSync(`portal/${f}`, `${OUT}/${f}`);
+// 英文站沒有大富翁：登入時不要連到大富翁的專案，給一個什麼都不做的版本
+writeFileSync(`${OUT}/mono.js`, "export const FB = 'https://www.gstatic.com/firebasejs/10.12.5/', MONO_APP = 'monopoly', MONO_CFG = {};\nexport const monoAuth = async () => null, monoOk = () => true, monoWithCredential = async () => false, monoPopup = async () => false, monoSignOut = async () => {};\n");
 writeFileSync(`${OUT}/admin/index.html`, readFileSync(`${OUT}/admin/index.html`, 'utf8').replaceAll('桌遊俱樂部', 'Plankade'));
 
 { // 英文大廳沒有登入按鈕，後台自己放一個；也不連大富翁
@@ -97,7 +99,8 @@ writeFileSync(`${OUT}/admin/index.html`, readFileSync(`${OUT}/admin/index.html`,
   writeFileSync(`${OUT}/admin/games.js`, `export const GAMES = ${JSON.stringify(GAMES.map(g => ({ id: g.id, name: g.name, sub: GAME_NAMES[g.id] || '', img: `img/${g.id}.webp` })))};\n`);
   writeFileSync(f, s.replaceAll('桌遊俱樂部', 'Plankade').replaceAll('rcj-boardgame-club.web.app', 'plankade.web.app'));
   // 中文後台多引用了新檔案、這裡忘了搬的話，頁面會永遠停在「讀取中」：在這裡就擋下來
-  await esbuild.build({ entryPoints: [f, `${OUT}/owner.js`].filter(x => existsSync(x)), bundle: true, write: false, outdir: 'x', format: 'esm', external: ['https://*', '/*'], logLevel: 'error' });
+  await esbuild.build({ entryPoints: [f, `${OUT}/owner.js`].filter(x => existsSync(x)), bundle: true, write: false, outdir: 'x', format: 'esm', external: ['https://*'], logLevel: 'error',
+    plugins: [{ name: 'root', setup(b) { b.onResolve({ filter: /^\// }, a => (a.kind === 'entry-point' ? null : { path: `${process.cwd()}/${OUT}${a.path}` })); } }] });
 }
 
 // Firebase 設定與資料庫規則：英文站是獨立的 Firebase 專案，訪客（匿名）也能進房間
