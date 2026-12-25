@@ -33,13 +33,6 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-25',
   },
   {
-    id: 'tiles', name: '數字拼磚', sub: '拆了重拼・最先出完', icon: '🔢',
-    desc: '同色連號、同號不同色，三張以上就成一組。桌上所有組合都能拆開重新拼，用拖的就能排，卡住還有提示幫你想。',
-    url: 'tiles/', img: 'img/tiles.webp', color: '#1f6f63',
-    cat: ['family', 'puzzle', 'strategy'], players: '2～4 人', time: '10～30 分', modes: ['電腦對手', '線上房間', '拖拉排磚', '提示'],
-    badge: '新遊戲', added: '2026-12-25',
-  },
-  {
     id: 'marbles', name: '彈珠跳棋', sub: '六款玻璃珠・六角星', icon: '🔮',
     desc: '玻璃珠一顆跳過一顆，搶先把十顆送進對面的三角形！貓眼、汽水、星雲、玉石、金屬、糖果，六款珠子和三種棋盤隨你換。',
     url: 'marbles/', img: 'img/marbles.webp', color: '#a8682f',
