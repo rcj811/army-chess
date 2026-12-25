@@ -4,9 +4,9 @@ import { fillSeats, reseat, takeSeat, carry, limit, shuffle } from '../../shared
 export function judge(ans, g) { let a = 0, b = 0; for (let i = 0; i < g.length; i++) { if (g[i] === ans[i]) a++; else if (ans.includes(g[i])) b++; } return [a, b]; }
 export const valid = (d, n) => typeof d === 'string' && d.length === n && /^\d+$/.test(d) && new Set(d).size === n;
 export const random = n => shuffle([...'0123456789']).slice(0, n).join('');
-/** 每日挑戰：同一天全站同一組密碼 */
+/** 每日挑戰：同一天全站同一組密碼；3、4、5 位數各一題，彼此無關（不能從 3 位推出 4 位） */
 export const today = () => { const d = new Date(Date.now() + 8 * 36e5); return d.toISOString().slice(0, 10); };
-export function daily(day, n = 4) { let s = 2166136261; for (const c of 'club1a2b' + day) s = Math.imul(s ^ c.charCodeAt(0), 16777619) >>> 0; const L = [...'0123456789']; for (let i = 9; i > 0; i--) { s = (Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9) >>> 0; const j = s % (i + 1); [L[i], L[j]] = [L[j], L[i]]; } return L.slice(0, n).join(''); }
+export function daily(day, n = 4) { let s = 2166136261; for (const c of 'club1a2b' + day + (n === 4 ? '' : '#' + n)) s = Math.imul(s ^ c.charCodeAt(0), 16777619) >>> 0; const L = [...'0123456789']; for (let i = 9; i > 0; i--) { s = (Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9) >>> 0; const j = s % (i + 1); [L[i], L[j]] = [L[j], L[i]]; } return L.slice(0, n).join(''); }
 const ALL = {}; export function all(n) { if (ALL[n]) return ALL[n]; const out = [], go = s => { if (s.length === n) { out.push(s); return; } for (const c of '0123456789') if (!s.includes(c)) go(s + c); }; go(''); return (ALL[n] = out); }
 export const fits = (c, log) => log.every(l => { const [a, b] = judge(c, l.d); return a === l.a && b === l.b; });
 /** 電腦：簡單常亂猜；普通挑一個說得通的；困難挑「不管答案是什麼，剩下可能最少」的 */
@@ -21,8 +21,8 @@ const begin = (st, now) => { st.stage = 'guess'; st.turn = st.first; due(st, now
 export const G = {
   id: 'ab', min: 1, max: 6, reseat, join: takeSeat,
   newMatch(cfg, seats, prev) {
-    const day = cfg.mode === 'daily' ? today() : null, mode = day ? 'self' : cfg.mode, n = day ? 4 : cfg.n4 || 4, now = Date.now(); seats = mode === 'self' ? seats.slice(0, 1) : fillSeats(mode === 'duel' ? { ...cfg, size: 2 } : cfg, seats, mode === 'duel' ? 2 : 6);
-    const st = { cfg, seats, mode, n, day, first: prev && prev.seats.length === seats.length ? (prev.first + 1) % seats.length : cfg.solo ? 0 : Math.floor(Math.random() * seats.length), turn: 0, sec: mode === 'duel' ? seats.map(s => (s.ai ? random(n) : null)) : [day ? daily(day) : random(n)], log: [], hit: [], phase: 'play', stage: 'set', win: null, wins: carry(prev, seats, 'wins'), step: 0 };
+    const day = cfg.mode === 'daily' ? today() : null, mode = day ? 'self' : cfg.mode, n = cfg.n4 || 4, now = Date.now(); seats = mode === 'self' ? seats.slice(0, 1) : fillSeats(mode === 'duel' ? { ...cfg, size: 2 } : cfg, seats, mode === 'duel' ? 2 : 6);
+    const st = { cfg, seats, mode, n, day, first: prev && prev.seats.length === seats.length ? (prev.first + 1) % seats.length : cfg.solo ? 0 : Math.floor(Math.random() * seats.length), turn: 0, sec: mode === 'duel' ? seats.map(s => (s.ai ? random(n) : null)) : [day ? daily(day, n) : random(n)], log: [], hit: [], phase: 'play', stage: 'set', win: null, wins: carry(prev, seats, 'wins'), step: 0 };
     if (mode === 'duel') due(st, now); else begin(st, now); return st;
   },
   set(st, i, d, now) { st.sec[i] = d; st.step++; if (st.sec.every(Boolean)) begin(st, now); return true; },

@@ -36,6 +36,8 @@ function run(G, cfg, check = () => {}, cap = 20000) {
 }
 { // 1A2B
   const M = await load('ab'), { G } = M; assert.deepEqual(M.judge('1234', '1325'), [1, 2]); assert.deepEqual(M.judge('0123', '0123'), [4, 0]); assert.deepEqual(M.judge('1234', '5678'), [0, 0]); assert.equal(M.all(4).length, 5040); assert(!M.valid('1123', 4) && M.valid('0123', 4) && !M.valid('123', 4)); const T = [];
+  for (const n of [3, 4, 5]) { const d = M.daily('2026-12-25', n); assert(M.valid(d, n)); assert.equal(d, M.daily('2026-12-25', n)); assert.notEqual(d, M.daily('2026-12-26', n)); } assert(!M.daily('2026-12-25', 5).startsWith(M.daily('2026-12-25', 4)));
+  for (const mode of ['daily', 'self', 'duel', 'race']) for (const n4 of [3, 4, 5]) { const st = G.newMatch({ solo: true, mode, n4, size: 3 }, [{ uid: 'a', name: 'a' }], null); assert.equal(st.n, n4, `${mode} 選 ${n4} 位卻變成 ${st.n} 位`); }
   for (const mode of ['self', 'duel', 'race']) for (const n4 of [3, 4, 5]) for (const level of ['easy', 'normal', 'hard']) { let sum = 0; const K = Math.ceil(4 * X); for (let k = 0; k < K; k++) { const st = run(G, { solo: true, mode, n4, size: 4, level }, s => { const v = G.viewFor(s, 0); if (s.phase !== 'over') assert.equal(v.sec, null, '密碼外洩'); }); sum += st.log.length / (mode === 'duel' ? 2 : 1); if (mode === 'duel') { const c = [0, 1].map(i => st.log.filter(l => l.s === i).length); assert(c[st.first] - c[1 - st.first] === 0 || !st.win.s.includes(st.first), '先猜的人多猜一次'); } } if (mode === 'self') T.push(`${n4}位${level[0]}:${(sum / K).toFixed(1)}次`); } log('1A2B：三種玩法都能結束、密碼不外洩；電腦平均 ' + T.join(' '));
 }
 console.log('六款規則測試通過');
