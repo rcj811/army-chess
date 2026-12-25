@@ -151,9 +151,9 @@ function paint() {
   const bought = m && m.cards.length, mode = ph === 'buy' ? (bought || !m ? 'ready' : 'shop') : 'play';
   if ($('main').dataset.m !== mode) { $('main').dataset.m = mode; $('main')._h = ''; $('main').innerHTML = mode === 'shop' ? '<div class="shop"><div class="sh"><h2>挑你的賓果卡</h2><p id="aid"></p></div><div id="shelf"></div></div>' : `<div id="cl" class="cards"></div><div class="mid">${isSmall ? '' : '<div id="slot"></div>'}<div id="now"></div><div id="rec"></div></div><div id="cr" class="cards"></div><div id="board"></div>`; place.k = ''; scrollTo(0, 0); needGlobe(); }
   if (mode === 'shop') {
-    const nos = shelf(m); set('aid', m.aid ? `金幣不夠了，攤位老闆補你到 ${G.MAX_CARDS * G.PRICE} 金幣。` : isSmall ? `每張 ${G.PRICE} 金幣，已選 ${sel.length}／${G.MAX_CARDS}` : `一張 ${G.PRICE} 金幣，最多買 ${G.MAX_CARDS} 張，全場每張都不一樣。已選 ${sel.length} 張，不喜歡就按「換一批」。`);
+    const nos = shelf(m); set('aid', m.aid ? `金幣不夠了，攤位老闆補你到 ${G.MAX_CARDS * G.PRICE} 金幣。` : isSmall ? `每張 ${G.PRICE} 金幣，已選 ${sel.length}／${G.MAX_CARDS}` : `一張 ${G.PRICE} 金幣，最多買 ${G.MAX_CARDS} 張，全場每張都不一樣。已選 ${sel.length} 張，沒選滿會自動補到 ${G.MAX_CARDS} 張。`);
     set('shelf', nos.map(n => `<button type="button" class="pick" data-a="pick" data-n="${n}" aria-pressed="${sel.includes(n)}">${cardHTML(n)}</button>`).join(''));
-    set('foot', `<div class="buy"><button class="btn alt" data-a="more" type="button" ${sel.length >= G.MAX_CARDS ? 'disabled' : ''}>換一批</button><button class="btn" data-a="buy" type="button" ${sel.length && !room.pend ? '' : 'disabled'}>${sel.length ? (isSmall ? `買 ${sel.length} 張` : `買 ${sel.length} 張，${sel.length * G.PRICE} 金幣`) : isSmall ? '先點卡片' : '先點選卡片'}</button></div>`);
+    set('foot', `<div class="buy"><button class="btn alt" data-a="more" type="button" ${sel.length >= G.MAX_CARDS ? 'disabled' : ''}>換一批</button><button class="btn" data-a="buy" type="button" ${room.pend ? 'disabled' : ''}>${fill(m)}</button></div>`);
   } else {
     const cs = m ? m.cards : [], fresh = v.balls[shown - 1], one = (n, i) => { const w = over && v.win.find(x => x.s === m.id && x.c === i); return cardHTML(n, { hit: h, fresh, done: over, ...(w ? { lines: w.l } : {}) }); };
     $('main').dataset.c = Math.min(cs.length, 5); $('main').dataset.many = cs.length > 4 ? (cs.length > 6 ? 3 : 2) : ''; $('main').style.setProperty('--n', cs.length); if (isSmall) { set('cl', cs.map(one).join('')); set('cr', ''); } else { set('cl', cs.map((n, i) => (i % 2 ? '' : one(n, i))).join('')); set('cr', cs.map((n, i) => (i % 2 ? one(n, i) : '')).join('')); }
@@ -171,6 +171,7 @@ function paint() {
   if (dlgName === 'menu') menuDlg();
 }
 // 一批 10 張：已選的排前面，其餘補新卡到 10 張
+const fill = m => { const max = Math.min(G.MAX_CARDS, Math.floor(m.coins / G.PRICE)), k = Math.min(sel.length, max); return k >= max ? `買 ${max} 張${isSmall ? '' : `，${max * G.PRICE} 金幣`}` : k ? `買 ${max} 張（自動補 ${max - k} 張）` : `買 ${max} 張（自動挑）`; };
 function shelf(m) { const key = rkey + m.id + page; if (shelf.k !== key) { shelf.k = key; const want = Math.max(0, 10 - sel.length), fresh = []; for (let i = 0; fresh.length < want && i < 40; i++) { const n = m.id * 1000 + (page * 10 + i) % 1000; if (!sel.includes(n)) fresh.push(n); } shelf.v = [...sel, ...fresh]; } return shelf.v; }
 function ctl(v, host) {
   if (!host) return solo ? '' : '<p class="hint">人數和電腦補位由房主設定</p>'; const empty = v.cfg.n - v.seats.length, all = v.seats.length >= 2 && v.seats.every(s => s.ready || (s.off && s.cards.length));
@@ -202,7 +203,8 @@ const ACT = {
   num: d => { if (d.k === 'room') room.ctl({ n: st().cfg.n + +d.d }); else { pref[d.k] = Math.max(G.MIN_N, Math.min(G.MAX_N, pref[d.k] + +d.d)); save(); menu(); } },
   pick: d => { const n = +d.n, i = sel.indexOf(n), max = Math.min(G.MAX_CARDS, Math.floor(room.me.coins / G.PRICE)); if (i >= 0) sel.splice(i, 1); else if (sel.length >= max) return toast(max < G.MAX_CARDS ? `金幣只夠買 ${max} 張` : `每個人最多買 ${G.MAX_CARDS} 張，先取消一張再換`); else sel.push(n); paint(); },
   more: () => { page++; paint(); },
-  buy: () => { if (!sel.length) return; A.play('coin'); room.act({ a: 'buy', nos: sel }); paint(); }, unbuy: () => { sel = []; room.act({ a: 'unbuy' }); }, unready: () => room.act({ a: 'unready' }),
+  // 沒選滿 10 張：先用這批沒選的補，不夠再拿新卡，自動補到 10 張（金幣不夠就補到買得起的張數）
+  buy: () => { const max = Math.min(G.MAX_CARDS, Math.floor(room.me.coins / G.PRICE)), nos = sel.slice(0, max); for (let i = 0; nos.length < max && i < 1000; i++) { const n = i < shelf.v.length ? shelf.v[i] : room.me.id * 1000 + (page * 10 + i) % 1000; if (!nos.includes(n)) nos.push(n); } if (!nos.length) return; sel = nos; A.play('coin'); room.act({ a: 'buy', nos }); paint(); }, unbuy: () => { sel = []; room.act({ a: 'unbuy' }); }, unready: () => room.act({ a: 'unready' }),
   fill: (d, e) => room.ctl({ fill: e.checked }), go: () => room.ctl({ go: true }), ready: () => { room.act({ a: 'ready' }); if (room && $('win') && !room.isHost) { const b = document.querySelector('[data-a=ready]'); if (b) b.disabled = true; } },
   quit: () => { const v = st(); if (!solo && v && v.phase === 'play' && room.me && room.me.cards.length && dlgName !== 'sure') { dlg('sure', '<h2>這場還沒結束</h2><p>現在退出，你買的卡會由電腦接手到這場結束。</p><button class="btn alt" data-a="quit" type="button">確定退出</button>'); return; } close(); leave(); },
   closewin: () => { winOpen = false; endWin(); paint(); }, openwin: () => openWin(true), skipgod: () => god && god.skip(), kick: d => room.ctl({ kick: +d.n }), say: d => { room.say(d.t); close(); },

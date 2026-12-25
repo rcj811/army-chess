@@ -64,7 +64,7 @@ export function buy(st, s, nos) {
   s.cards = [...nos]; s.ready = false; s.coins -= nos.length * PRICE; return true;
 }
 export function unbuy(st, s) { if (st.phase !== 'buy' || !s.cards.length) return false; s.coins += s.cards.length * PRICE; s.cards = []; s.ready = false; return true; }
-export function aiBuy(st, s) { const a = shuffle([...Array(40).keys()]).slice(0, 1 + rnd(Math.min(MAX_CARDS, 6))); while (a.length * PRICE > s.coins) a.pop(); return buy(st, s, a.map(i => s.id * 1000 + i)) && (s.ready = true); }
+export function aiBuy(st, s) { const a = shuffle([...Array(40).keys()]).slice(0, MAX_CARDS); while (a.length * PRICE > s.coins) a.pop(); return buy(st, s, a.map(i => s.id * 1000 + i)) && (s.ready = true); }
 // 買好卡要按「準備好了」，全部按好才開始（買了卡才斷線的人不用等）
 export function ready(st, s) { if (st.phase === 'buy' ? !s.cards.length : st.phase !== 'end') return false; s.ready = true; return true; }
 export const allReady = st => st.phase === 'buy' && st.seats.length >= MIN_N && st.seats.every(s => s.cards.length && (s.ready || s.off));
