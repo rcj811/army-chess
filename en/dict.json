@@ -916,5 +916,10 @@
  "買 {0} 張{1}": "Buy {0}{1}",
  "，{0} 金幣": ", {0} coins",
  "買 1 到 10 張卡，按「準備好了」。全部的人都準備好就開始搖球。開出的號碼會自動畫圈。橫、直、斜的線（中間是免費格），一張卡上先連成房主設定的條數（1、2 或 3 條）就贏，獎池全拿；同一顆球同時連線就平分。": "Buy 1 to 10 cards and tap “I'm ready”. When everyone is ready the balls start rolling and drawn numbers are circled for you. Rows, columns and diagonals count (the middle is free); the first card to complete the number of lines the host chose (1, 2 or 3) wins the pot. Bingos on the same ball split it.",
- "每個人最多買 {0} 張，先取消一張再換": "You can buy up to {0} cards. Unpick one first."
+ "每個人最多買 {0} 張，先取消一張再換": "You can buy up to {0} cards. Unpick one first.",
+ "挑幾張賓果卡，等賓果機開號。最先連成賓果的人中大賓果！想玩幾場就玩幾場。": "Pick some bingo cards and watch the ball machine draw. First to bingo wins! Play as many rounds as you like.",
+ "第 {0} 場・連 {1} 條": "Round {0} · {1}-line",
+ "已選 {0}／{1}，點卡片可換": "Picked {0}/{1}, tap a card to swap",
+ "已自動選好 {0} 張，全場每張都不一樣。不喜歡哪張就點它換新的；按「換一批」整批換掉。": "{0} cards picked for you, every card in the room is different. Tap any card to swap it, or tap “New batch” to replace them all.",
+ "買 1 到 10 張卡，按「準備好了」。全部的人都準備好就開始搖球。開出的號碼會自動畫圈。橫、直、斜的線（中間是免費格），一張卡上先連成房主設定的條數（1、2 或 3 條）就贏，同一顆球同時連成就一起贏。不用金幣，想玩幾場就玩幾場。": "Buy 1 to 10 cards and tap “I'm ready”. When everyone is ready the balls start rolling and drawn numbers are circled for you. Rows, columns and diagonals count (the middle is free); the first card to complete the number of lines the host chose (1, 2 or 3) wins, and bingos on the same ball all win. No coins needed, so play as long as you like."
 }

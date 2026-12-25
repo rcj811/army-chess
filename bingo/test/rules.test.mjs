@@ -7,7 +7,7 @@ const c = G.card(1, 1); for (const l of G.LINES) { const hit = new Set(l.map(i =
 console.log('  ✓ 12 條線（橫、直、斜、中間免費格）判定正確');
 const st = G.newGame({ n: 4 }); st.fill = true; G.newRound(st); assert.equal(st.seats.length, 4); G.addHuman(st, 'a', 'A'); assert.equal(st.seats.length, 4); const a = st.seats.find(s => s.uid === 'a'), id = a.id * 1000;
 assert(!G.buy(st, a, [id, id])); assert(!G.buy(st, a, [...Array(11).keys()].map(i => id + i))); assert(!G.buy(st, a, [id + 1000])); assert(!G.buy(st, a, [])); assert(!G.canStart(st));
-assert(G.buy(st, a, [...Array(10).keys()].map(i => id + i))); assert.equal(a.coins, 500); assert(!G.buy(st, a, [id + 15])); assert(G.unbuy(st, a)); assert.equal(a.coins, 1000); console.log('  ✓ 買卡：最多 10 張、不能重複、不能買別人的、可退卡');
+assert(G.buy(st, a, [...Array(10).keys()].map(i => id + i))); assert.equal(a.coins, 1000 - 10 * G.PRICE); assert(!G.buy(st, a, [id + 15])); assert(G.unbuy(st, a)); assert.equal(a.coins, 1000); console.log('  ✓ 買卡：最多 10 張、不能重複、不能買別人的、可退卡');
 assert(!G.ready(st, a)); G.buy(st, a, [id]); for (const s of st.seats) if (s.ai) G.aiBuy(st, s); assert(!G.canStart(st)); assert(G.ready(st, a)); assert(G.canStart(st)); console.log('  ✓ 買了卡還要按準備好了，全部按好才能開始'); let balls = 0, ties = 0; const N = 2000;
 for (let g = 0; g < N; g++) {
   for (const s of st.seats) if (!s.cards.length) assert(G.aiBuy(st, s)); assert(st.seats.every(s => s.cards.length >= 1 && s.cards.length <= G.MAX_CARDS)); assert(G.canStart(st)); st.phase = 'play'; const sum = st.seats.reduce((t, s) => t + s.coins, 0) + G.pot(st);

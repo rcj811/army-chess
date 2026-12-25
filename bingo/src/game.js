@@ -1,5 +1,5 @@
 // 賓果規則（純邏輯）：75 顆球、5×5 卡片、中間免費格，最先連成指定條數（1～3 條）的人贏
-export const MAX_CARDS = 10, PRICE = 50, START = 1000, MIN_N = 2, MAX_N = 20;
+export const MAX_CARDS = 10, PRICE = 0, START = 1000, MIN_N = 2, MAX_N = 20;
 export const LETTERS = 'BINGO', letter = n => LETTERS[Math.floor((n - 1) / 15)];
 export const GAPS = { slow: 7000, normal: 5000, fast: 3200 };
 export const DEFAULT_CFG = { n: 4, gap: 'normal', need: 1 }, NEEDS = [1, 2, 3];

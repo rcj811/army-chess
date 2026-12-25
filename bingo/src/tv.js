@@ -27,7 +27,7 @@ const st = () => room && room.view;
 
 // ---------- 畫面骨架 ----------
 $('app').innerHTML = `
-<header class="tvh"><h1>夜市賓果<small>電視搖獎機</small></h1><div class="phase" id="phase">準備中…</div><div class="pot"><small>獎池</small><b id="pot">0</b></div></header>
+<header class="tvh"><h1>夜市賓果<small>電視搖獎機</small></h1><div class="phase" id="phase">準備中…</div></header>
 <section class="left"><div id="slot"></div><div class="now" id="now"></div></section>
 <section class="right">
   <div class="join"><div class="qr" id="qr"></div><div class="code"><small>手機掃描 QR code 加入，或在「夜市賓果」輸入房號</small><b id="code">------</b><span id="cnt"></span></div></div>
@@ -121,7 +121,6 @@ function paint() {
   const v = st(); if (!v) return;
   const balls = v.balls.slice(0, shown), hit = new Set(balls), cur = balls.at(-1), over = v.phase === 'end' && shown >= v.balls.length;
   const ph = v.phase === 'end' && !over ? 'play' : v.phase, seats = v.seats, bought = seats.filter(s => s.cards.length);
-  $('pot').textContent = G.pot(v).toLocaleString();
   $('phase').textContent = ph === 'buy' ? `第 ${v.round} 場・連 ${G.needOf(v)} 條賓果・等大家買卡（${bought.length}/${seats.length} 人買好）` : ph === 'play' ? `第 ${v.round} 場・連 ${G.needOf(v)} 條賓果・開獎中　已開 ${shown} 顆` : `第 ${v.round} 場・開獎結束`;
   for (let i = 1; i <= 75; i++) { const e = $('n' + i); e.className = hit.has(i) ? (i === cur ? 'on cur' : 'on') : ''; }
   set('now', cur ? `${ballHTML(cur)}<div class="last"><small>最近開出</small>${balls.slice(-6, -1).reverse().map(ballHTML).join('')}</div>` : `<p class="idle">${ph === 'buy' ? '大家買好卡、按「準備好了」，再按下面的「開始搖獎」' : '準備開出第一顆球…'}</p>`);
@@ -198,7 +197,7 @@ function showWin() {
   const v = st(); if (!v || v.phase !== 'end' || winKey === rkey) return; winKey = rkey;
   const ws = v.seats.filter(s => v.win.some(w => w.s === s.id));
   $('win').innerHTML = `<div class="wbox"><h2>賓果！</h2><p class="who">${ws.map(s => `<span><i>${G.FOODS[s.av]}</i>${esc(s.name)}</span>`).join('')}</p>
-    <p class="prize">${ws.length > 1 ? `${ws.length} 人平分，每人` : '贏得'} <b>${(v.prize || 0).toLocaleString()}</b> 金幣・開到第 ${v.balls.length} 顆</p>
+    <p class="prize">${ws.length > 1 ? `${ws.length} 人同時賓果・` : ''}開到第 ${v.balls.length} 顆</p>
     <div class="tcards">${v.win.slice(0, 3).map(w => cardHTML(v, v.seats.find(s => s.id === w.s).cards[w.c], w.l)).join('')}</div>
     <div class="twb"><button type="button" class="pri" data-a="next">開下一場</button><button type="button" data-a="closewin">看看號碼</button></div></div>`;
   $('win').hidden = false; A.play('win'); say(`賓果！恭喜 ${ws.map(s => s.name).join('、')}`); confetti();
