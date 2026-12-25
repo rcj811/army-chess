@@ -1,0 +1,29 @@
+name: 同步台灣大富翁到桌遊俱樂部
+
+# 大富翁在另一個 repo（rcj811/taiwan-monopoly），網頁放在桌遊俱樂部 /monopoly/。
+# 每 20 分鐘看一次：大富翁有新版、但桌遊俱樂部上還是舊版，就重新部署桌遊俱樂部。
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 比對版本，有新版就部署
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git ls-remote https://github.com/rcj811/taiwan-monopoly HEAD | cut -c1-7)
+          live=$(curl -fsS "https://rcj-boardgame-club.web.app/monopoly/version.txt?t=$(date +%s)" | sed 's/.*・//' | tr -d '\r\n ' || true)
+          echo "大富翁最新：$sha　桌遊俱樂部上：${live:-（沒有）}"
+          if [ -z "$sha" ] || [ "$sha" = "$live" ]; then echo "已是最新"; exit 0; fi
+          busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --limit 5 --json status -q '[.[] | select(.status != "completed")] | length')
+          if [ "${busy:-0}" != "0" ]; then echo "部署進行中，下次再看"; exit 0; fi
+          gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+          echo "已觸發部署"

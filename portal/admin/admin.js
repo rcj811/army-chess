@@ -18,13 +18,8 @@ const pct = (a, b) => (b ? Math.round(a / b * 100) + '%' : '—');
 const mins = ms => (ms >= 60000 ? Math.round(ms / 60000) + ' 分' : Math.max(1, Math.round(ms / 1000)) + ' 秒');
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
-// 大富翁在另一個 Firebase 專案：後台另外連一條，用同一個 Google 帳號登入（第一次要按一下）
-const FB = 'https://www.gstatic.com/firebasejs/10.12.5/';
-const MONO_CFG = {
-  apiKey: 'AIzaSyCiOmuyV3hxXodrGkFrvwC8KwgZ5m_Ciyg', authDomain: 'taiwan-monopoly-7ddd6.firebaseapp.com',
-  databaseURL: 'https://taiwan-monopoly-7ddd6-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'taiwan-monopoly-7ddd6',
-  storageBucket: 'taiwan-monopoly-7ddd6.firebasestorage.app', messagingSenderId: '42329049509', appId: '1:42329049509:web:e097de92a5c9984171004c',
-};
+// 大富翁在另一個 Firebase 專案：後台另外連一條，用同一個 Google 帳號登入（大廳登入時通常已經幫忙登入好）
+import { FB, MONO_CFG, MONO_APP } from '../mono.js';
 let mono = { state: 'off' };
 function dbIO(db, d) {
   return {
@@ -39,7 +34,7 @@ async function monoConnect(interactive) {
   if (isLocal) return { state: 'local' };
   try {
     const [app, auth, db] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-database.js')]);
-    const ap = app.getApps().find(x => x.name === 'monopoly') || app.initializeApp(MONO_CFG, 'monopoly');
+    const ap = app.getApps().find(x => x.name === MONO_APP) || app.initializeApp(MONO_CFG, MONO_APP);
     const a = auth.getAuth(ap);
     await a.authStateReady();
     if (!a.currentUser || a.currentUser.isAnonymous) {

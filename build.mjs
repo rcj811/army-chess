@@ -1,6 +1,6 @@
 import * as esbuild from 'esbuild';
 import { createHash } from 'crypto';
-import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'fs';
+import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, existsSync } from 'fs';
 rmSync('dist', { recursive: true, force: true }); mkdirSync('dist');
 cpSync('public', 'dist', { recursive: true });
 import { execSync } from 'child_process';
@@ -223,5 +223,13 @@ writeFileSync('dist-portal/spot/index.html', spHtml);
 console.log('找不同', spApp);
 // 陸軍棋也放在桌遊俱樂部網站底下（/army/），跟其他遊戲共用登入，不用再登入一次
 cpSync('dist', 'dist-portal/army', { recursive: true });
+// 台灣大富翁（另一個 repo：rcj811/taiwan-monopoly）也放在桌遊俱樂部網站底下（/monopoly/），大廳登入後直接進去不用再登入。
+// 部署流程會先把大富翁抓下來建置好放在 ext/taiwan-monopoly/dist；本機沒有的話就略過
+{
+  const md = process.env.MONOPOLY_DIST || 'ext/taiwan-monopoly/dist';
+  if (existsSync(md + '/index.html')) { cpSync(md, 'dist-portal/monopoly', { recursive: true }); console.log('大富翁', readFileSync(md + '/version.txt', 'utf8').trim()); }
+  else if (process.env.CI) throw new Error('找不到大富翁的建置結果：' + md);
+  else console.log('（本機沒有大富翁建置結果，略過 /monopoly/）');
+}
 writeFileSync('dist-portal/version.txt', VERSION + '\n');
 console.log('西瓜棋', wmApp, WM_WORKER);

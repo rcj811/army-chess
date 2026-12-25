@@ -45,6 +45,8 @@ cfg.hosting = [
       { source: '{ab,liar,tiles,reversi,redten,marbles}/**/*.webp', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
       { source: '{bigtwo,doudizhu}/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: '{bigtwo,doudizhu}/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: 'monopoly/app-*.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: 'monopoly/chunks/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: 'xiangqi/fonts/**', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
     ],
   },

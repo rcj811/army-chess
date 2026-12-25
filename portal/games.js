@@ -84,7 +84,7 @@ export const GAMES = [
   {
     id: 'monopoly', name: '台灣大富翁', sub: '現金流', icon: '🎲',
     desc: '走遍台灣各縣市買地蓋房子，還要學會投資理財——被動收入超過每月支出就贏！',
-    url: 'https://taiwan-monopoly-7ddd6.web.app/', img: 'img/monopoly.webp', color: '#e0a21e',
+    url: 'monopoly/', img: 'img/monopoly.webp', color: '#e0a21e',
     cat: ['family', 'strategy'], players: '2～6 人', time: '30～90 分', modes: ['電腦對手', '線上房間', '3D 立體'],
     badge: '熱門', added: '2026-12-01',
   },

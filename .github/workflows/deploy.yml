@@ -17,6 +17,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: 抓台灣大富翁（放在桌遊俱樂部 /monopoly/）
+        uses: actions/checkout@v5
+        with:
+          repository: rcj811/taiwan-monopoly
+          path: ext/taiwan-monopoly
+          fetch-depth: 0
+      - name: 建置台灣大富翁
+        working-directory: ext/taiwan-monopoly
+        env:
+          GITHUB_SHA: ''
+        run: npm ci && npm run build
       - name: 規則測試與電腦對戰模擬
         run: npm test
       - name: 建置

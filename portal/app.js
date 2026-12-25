@@ -3,6 +3,7 @@ import { GAMES, COMING, CATS } from './games.js';
 import { arrange } from './lobby-config.js';
 const ALL_GAMES = GAMES.slice();   // 後台可以調整排序、隱藏遊戲；這份保留 games.js 的原始清單
 import { initAuth, signIn, signOut, gameUrl, clubIO, isLocal } from './auth.js';
+import { monoAuth, monoOk, monoPopup } from './mono.js';
 import { captureRef, processRef } from './club-ref.js';
 captureRef();   // 找不同分享連結（?ref=&sid=）：先收起來，登入後幫分享人加道具券
 import { clubGate, countOnline, maxOf, DEFAULT_MAX } from './club-gate.js';
@@ -92,7 +93,7 @@ function drawPlayer(err = '') {
       const b = $('glogin'); b.disabled = true; blip(700);
       try {
         const u = await signIn(); if (!u) return;
-        user = u; enterClub();
+        user = u; enterClub(); prepMono();
         if (!getNick()) store.set('nick', (u.name || '').slice(0, 12) || NICK_A[Math.floor(Math.random() * 10)] + NICK_B[Math.floor(Math.random() * 10)]);
         lockScreen(false); fanfare(); drawPlayer(); toast(`歡迎，${getNick() || user.name}！`);
         if (goNext()) return;
@@ -132,8 +133,11 @@ async function launch(g, x, y) {
     p.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('請先在上面用 Google 登入'); blip(200, 0.15, 'square', 0.05); return false;
   }
   const data = { n: getNick() || user.name };
+  // 大富翁（另一個 Firebase 專案）：大廳還沒幫它登入過，就趁這次點擊跳一次 Google 視窗（帶入同一個帳號），之後都不用再登入
+  const ask = g.id === 'monopoly' && !isLocal && monoReady && !monoOk(user.email) ? monoPopup(user.email) : null;
   remember(g.id); fanfare(); confetti(x, y);
-  setTimeout(() => { location.href = gameUrl(g.url, data); }, 550);
+  const go = () => { location.href = gameUrl(g.url, data); };
+  if (ask) { toast('正在用大廳的帳號登入大富翁…'); ask.then(() => setTimeout(go, 200)); } else setTimeout(go, 550);
   return true;
 }
 
@@ -286,6 +290,7 @@ const NEXT = (() => {
   if (n.startsWith('/') && !n.startsWith('//')) return n;
   try {   // 別的網站的遊戲（大富翁、陸軍棋）：只接受遊戲清單裡的網址
     const u = new URL(n);
+    if (u.origin === location.origin) return u.pathname + u.search + u.hash;   // 本站的遊戲（大富翁從舊網址轉過來時是完整網址）
     if (u.protocol === 'https:' && GAMES.some(g => /^https:/.test(g.url) && new URL(g.url).origin === u.origin)) return n;
   } catch { /* 格式不對 */ }
   return null;
@@ -304,6 +309,9 @@ function goNext() {
   setTimeout(() => { location.replace(gameUrl(NEXT, { n: getNick() || user.name })); }, 500);
   return true;
 }
+// 先把大富翁的登入準備好（點大富翁時才能立刻跳出登入視窗，不會被瀏覽器擋掉）
+let monoReady = false;
+function prepMono() { if (!user || isLocal || monoReady) return; monoAuth().then(() => { monoReady = true; }).catch(e => console.warn('大富翁登入準備', e)); }
 // 沒登入時整個畫面只顯示登入（網頁、App 都一樣）
 function lockScreen(on) { document.body.classList.toggle('locked', !!on); }
 
@@ -312,7 +320,7 @@ drawCats(); drawGrid(); drawRecent();
 // 舊版遊戲按「從桌遊俱樂部登入」會帶 ?relink= 回來
 const relink = new URLSearchParams(location.search).get('relink');
 initAuth().then(r => {
-  user = r.user; lockScreen(!user); drawPlayer(); enterClub();
+  user = r.user; lockScreen(!user); drawPlayer(); enterClub(); prepMono();
   if (user) goNext();
   if (relink) {   // 舊版遊戲會帶 ?relink= 回來，現在只要清掉網址就好
     history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).get('net') ? '?net=local' : ''));

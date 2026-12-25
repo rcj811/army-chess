@@ -1,8 +1,9 @@
 // 桌遊俱樂部的登入：在大廳用 Google 登入。同網站的遊戲（西瓜棋、山水象棋…）共用登入狀態；
-// 其他網站的遊戲（大富翁、陸軍棋）在遊戲裡自己按一次 Google 登入。
+// 陸軍棋、大富翁也放在本站（/army/、/monopoly/）；大富翁是另一個專案，由 mono.js 幫它登入。
 // 安全：登入憑證、Email 一律不放進網址交給別的網站（會被當成釣魚手法）。
 // 網址加 ?net=local 時用假登入（本機測試）。
 import { blockInApp, popupFailed, IN_APP_ERROR } from './inapp.js';
+import { monoWithCredential, monoSignOut } from './mono.js';
 const FB = 'https://www.gstatic.com/firebasejs/10.12.5/';
 const LOCAL = new URLSearchParams(location.search).get('net') === 'local';
 let fb = null;        // { auth, a }
@@ -36,16 +37,19 @@ export async function signIn() {
   }
   const { auth, a } = fb;
   const p = new auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
-  try { await auth.signInWithPopup(a, p); }
+  let res;
+  try { res = await auth.signInWithPopup(a, p); }
   catch (e) {
     throw popupFailed(e);
   }
+  // 同一次登入順便登入大富翁（另一個 Firebase 專案，網頁在本站 /monopoly/），進大富翁就不用再登入
+  try { await Promise.race([monoWithCredential(auth.GoogleAuthProvider.credentialFromResult(res)), new Promise(r => setTimeout(r, 6000))]); } catch (e) { console.warn('大富翁自動登入', e); }
   return toUser(a.currentUser);
 }
 export async function signOut() {
   try { sessionStorage.removeItem('club_gt'); } catch { /* 無法存取 */ }   // 清掉舊版存的憑證
   if (LOCAL) { sessionStorage.removeItem('club_fakeuser'); return; }
-  await fb.auth.signOut(fb.a);
+  await Promise.all([fb.auth.signOut(fb.a), monoSignOut()]);
 }
 // 把暱稱接在遊戲網址後面（# 後面的東西不會傳到伺服器，遊戲讀完會馬上從網址拿掉）
 export function gameUrl(url, data) {
