@@ -132,7 +132,7 @@ export async function makeCard(g, info = {}) {
   for (let i = 0; i < 22; i++) { const x = 110 + i * ((W - 220) / 21); for (const y of [82, 248]) { c.fillStyle = i % 2 ? '#ffe9a0' : '#ffb84a'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); } }
   // 遊戲封面（拿不到就畫骰子）
   const here = location.origin === new URL(LOBBY).origin || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const img = COVER[g] ? await loadImg((here ? location.origin + '/' : LOBBY) + 'img/' + COVER[g] + '.webp') : null;
+  const img = COVER[g] ? await loadImg((here ? location.origin + '/' : LOBBY) + 'img/' + COVER[g] + '.webp?d=' + new Date().toISOString().slice(0, 10)) : null;
   c.save(); rr(c, 140, 310, W - 280, 470, 26); c.clip();
   if (img) { const k = Math.max((W - 280) / img.width, 470 / img.height); c.drawImage(img, W / 2 - img.width * k / 2, 545 - img.height * k / 2, img.width * k, img.height * k); }
   else { c.fillStyle = '#0f4a33'; c.fillRect(140, 310, W - 280, 470); c.font = `200px ${F}`; c.fillText('🎲', W / 2, 545); }

@@ -1,6 +1,6 @@
 import * as esbuild from 'esbuild';
 import { createHash } from 'crypto';
-import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, existsSync } from 'fs';
+import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'fs';
 rmSync('dist', { recursive: true, force: true }); mkdirSync('dist');
 cpSync('public', 'dist', { recursive: true });
 import { execSync } from 'child_process';
@@ -33,8 +33,14 @@ console.log('entry', app);
 writeFileSync('dist/version.txt', VERSION + '\n');
 
 // ===== 桌遊俱樂部網站（dist-portal）：大廳首頁 + 西瓜棋 /watermelon/ =====
+// 圖片網址帶版本碼：圖片一換網址就變，玩家不會看到瀏覽器留著的舊圖
+const sum = fs => { const h = createHash('sha1'); for (const f of fs) h.update(readFileSync(f)); return h.digest('hex').slice(0, 8); };
+const picVer = g => sum(readdirSync(`dist-portal/${g}`, { recursive: true }).map(String).filter(f => f.endsWith('.webp')).sort().map(f => `dist-portal/${g}/${f}`));   // 圖片複製過去之後才算
+const picUrls = (t, v) => t.replace(/\.webp(?=["'`)])/g, `.webp?v=${v}`);
+const picPlugin = g => ({ name: 'pic', setup(b) { const v = picVer(g); b.onLoad({ filter: /\.js$/ }, a => (a.path.replace(/\\/g, '/').includes(`/${g}/src/`) ? { contents: picUrls(readFileSync(a.path, 'utf8'), v), loader: 'js' } : null)); } });
 rmSync('dist-portal', { recursive: true, force: true }); mkdirSync('dist-portal');
 cpSync('portal', 'dist-portal', { recursive: true, filter: src => !/(^|[\\/])portal[\\/]test([\\/]|$)/.test(src) });
+writeFileSync('dist-portal/games.js', readFileSync('portal/games.js', 'utf8').replace(/'(img\/[\w-]+\.webp)'/g, (_, f) => `'${f}?v=${sum([`portal/${f}`])}'`));
 cpSync('watermelon/public', 'dist-portal/watermelon', { recursive: true });
 const ww = await esbuild.build({
   entryPoints: { aiworker: 'watermelon/src/aiworker.js' }, bundle: true, format: 'esm', outdir: 'dist-portal/watermelon', minify: true, target: ['es2020'],
@@ -188,25 +194,25 @@ for (const [g, name] of [['bigtwo', '大老二'], ['doudizhu', '鬥地主']]) {
 for (const [g, name] of [['fleet', '海戰棋'], ['four', '4子球']]) {
   cpSync(`${g}/public`, `dist-portal/${g}`, { recursive: true }); cpSync(`en/assets/${g}`, `dist-portal/${g}`, { recursive: true });
   const css = ['en/games/kit/style.css', `en/games/${g}/style.css`].map(f => readFileSync(f, 'utf8')).join('\n').replace(/@font-face\{[^}]*\}/g, '').replace(/Bungee,(Figtree,)?|Figtree,/g, '"Noto Sans TC",') + readFileSync(`${g}/public/style.css`, 'utf8');
-  writeFileSync(`dist-portal/${g}/style.css`, css);
+  writeFileSync(`dist-portal/${g}/style.css`, picUrls(css, picVer(g)));
   const r = await esbuild.build({
-    define: { __VERSION__: JSON.stringify(VERSION), __WORKER__: '""' },
+    plugins: [picPlugin(g)], define: { __VERSION__: JSON.stringify(VERSION), __WORKER__: '""' },
     entryPoints: { app: `${g}/src/main.js` }, bundle: true, splitting: true, format: 'esm', outdir: `dist-portal/${g}`,
     minify: true, target: ['es2020'], chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]', legalComments: 'none', metafile: true,
   });
   const app = Object.keys(r.metafile.outputs).find(f => /\/app-[A-Z0-9]+\.js$/.test(f)).replace(`dist-portal/${g}/`, '');
-  writeFileSync(`dist-portal/${g}/index.html`, readFileSync(`dist-portal/${g}/index.html`, 'utf8').replace('src="app.js"', `src="${app}"`)
-    .replace('href="style.css"', `href="style.css?v=${createHash('sha1').update(css).digest('hex').slice(0, 8)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
+  writeFileSync(`dist-portal/${g}/index.html`, picUrls(readFileSync(`dist-portal/${g}/index.html`, 'utf8'), picVer(g)).replace('src="app.js"', `src="${app}"`)
+    .replace('href="style.css"', `href="style.css?v=${createHash('sha1').update(css + picVer(g)).digest('hex').slice(0, 8)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
   console.log(name, app);
 }
 // 吹牛骰子、數字拼磚、黑白棋、撿紅點、彈珠跳棋：首頁與房間用 fleet/src/kit.js，3D 舞台、音效、座位用 shared/parlor
 for (const [g, name] of [['liar', '吹牛骰子'], ['tiles', '數字拼磚'], ['reversi', '黑白棋'], ['redten', '撿紅點'], ['marbles', '彈珠跳棋'], ['ab', '1A2B 猜數字']]) {
   cpSync(`${g}/public`, `dist-portal/${g}`, { recursive: true }); const opt = { bundle: true, outdir: `dist-portal/${g}`, minify: true, target: ['es2020'], legalComments: 'none', metafile: true }, find = (r, re) => Object.keys(r.metafile.outputs).find(f => re.test(f)).replace(`dist-portal/${g}/`, '');
   const css = ['en/games/kit/style.css', 'fleet/public/style.css', 'shared/parlor/parlor.css', `${g}/public/style.css`].map(f => readFileSync(f, 'utf8')).join('\n').replace(/@font-face\{[^}]*\}/g, '').replace(/Bungee,(Figtree,)?|Figtree,/g, '"Noto Sans TC",');
-  writeFileSync(`dist-portal/${g}/style.css`, css);
+  writeFileSync(`dist-portal/${g}/style.css`, picUrls(css, picVer(g)));
   const worker = ['tiles', 'reversi'].includes(g) ? find(await esbuild.build({ ...opt, format: 'iife', define: { __WORKER__: '""' }, entryPoints: { aiworker: `${g}/src/aiworker.js` }, entryNames: 'chunks/[name]-[hash]' }), /aiworker-[A-Z0-9]+\.js$/) : '';
-  const app = find(await esbuild.build({ ...opt, format: 'esm', splitting: true, define: { __VERSION__: JSON.stringify(VERSION), __WORKER__: JSON.stringify(worker) }, entryPoints: { app: `${g}/src/main.js` }, chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]' }), /\/app-[A-Z0-9]+\.js$/);
-  writeFileSync(`dist-portal/${g}/index.html`, readFileSync(`${g}/public/index.html`, 'utf8').replace('src="app.js"', `src="${app}"`).replace('href="style.css"', `href="style.css?v=${createHash('sha1').update(css).digest('hex').slice(0, 8)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
+  const app = find(await esbuild.build({ ...opt, plugins: [picPlugin(g)], format: 'esm', splitting: true, define: { __VERSION__: JSON.stringify(VERSION), __WORKER__: JSON.stringify(worker) }, entryPoints: { app: `${g}/src/main.js` }, chunkNames: 'chunks/[name]-[hash]', entryNames: '[name]-[hash]' }), /\/app-[A-Z0-9]+\.js$/);
+  writeFileSync(`dist-portal/${g}/index.html`, picUrls(readFileSync(`${g}/public/index.html`, 'utf8'), picVer(g)).replace('src="app.js"', `src="${app}"`).replace('href="style.css"', `href="style.css?v=${createHash('sha1').update(css + picVer(g)).digest('hex').slice(0, 8)}"`).replace('</head>', `<meta name="app-version" content="${VERSION}">\n</head>`));
   console.log(name, app, worker);
 }
 // 找不同 /spot/
