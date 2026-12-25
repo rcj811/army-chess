@@ -47,9 +47,9 @@ export const GAMES = [
     badge: '新遊戲', added: '2026-12-25',
   },
   {
-    id: 'reversi', name: '黑白棋', sub: '夾住就翻面', icon: '⚪',
-    desc: '夾住對方的棋子，整排像骨牌一樣翻成自己的顏色！胡桃木框配綠絨布，三種棋力的電腦，也能開房跟朋友對戰。',
-    url: 'reversi/', img: 'img/reversi.webp', color: '#1f7a4d',
+    id: 'reversi', name: '黑白棋', sub: '紫檀嵌金・墨玉白玉', icon: '⚪',
+    desc: '夾住對方的棋子，整排像骨牌一樣翻成自己的顏色！紫檀嵌金棋盤、青瓷格配墨玉白玉棋子，三種棋力的電腦，也能開房跟朋友對戰。',
+    url: 'reversi/', img: 'img/reversi.webp', color: '#8e2f22',
     cat: ['strategy', 'puzzle', 'family'], players: '2 人', time: '5～15 分', modes: ['電腦對手', '線上房間', '3D 立體', '三種棋力'],
     badge: '新遊戲', added: '2026-12-25',
   },

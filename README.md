@@ -229,6 +229,7 @@ GitHub 的 `FIREBASE_SERVICE_ACCOUNT` 秘密放服務帳戶金鑰 JSON，部署�
 - 共用：`shared/parlor/stage.js` 3D 舞台、`sfx.js` 即時合成音效、`seats.js` 座位與補位、`parlor.css` 版面；首頁、房間、連線用 `fleet/src/kit.js`
 - 數字拼磚的電腦與提示：由 1 掃到 13 的動態規劃，找出能出最多張的拆拼法，在背景執行緒計算
 - 撿紅點計分：兩人只算紅牌（基本分 105）、三人加黑桃 A 30（80）、四人再加梅花 A 40（70），參考 pagat.com 的 Chinese Ten
+- 黑白棋是古風書房場景（紫檀嵌金棋盤、青瓷格、墨玉／白玉棋子），`reversi/src/patterns.js` 的回紋、雲紋、壽字紋取自 GitHub enhaopang-dot/chinese-patterns（MIT）
 - 彈珠跳棋六款珠子在 `marbles/src/glass.js`；棋盤木紋沿用 `gomoku/src/wood.js`
 - 封面、首頁圖、珠子圖示：`node scripts/parlor-art.mjs`（需要 Chrome）
 - 吹牛骰子的 3D 呈現方式參考 GitHub crper/dice-game（MIT），程式與素材都是自己寫的
