@@ -25,9 +25,7 @@ jobs:
           fetch-depth: 0
       - name: 建置台灣大富翁
         working-directory: ext/taiwan-monopoly
-        env:
-          GITHUB_SHA: ''
-        run: npm ci && npm run build
+        run: npm ci && GITHUB_SHA=$(git rev-parse HEAD) npm run build   # 版本號要用大富翁自己的 commit，自動同步才比對得到
       - name: 規則測試與電腦對戰模擬
         run: npm test
       - name: 建置
